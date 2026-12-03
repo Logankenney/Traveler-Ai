@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Traveler Ai is a travel tracker and assistant. Log past and planned journeys by flight, train, boat, bicycle, car and on foot, and keep every trip's hotels, transport, activities, day trips, restaurants, food, drinks, bars, landmarks and expenses in one place, with Rova, its AI agent.">
+<link rel="canonical" href="https://logankenney.github.io/Traveler-Ai/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Traveler Ai">
+<meta property="og:title" content="Traveler Ai · every trip, every leg, on record">
+<meta property="og:description" content="Log past and planned journeys by flight, train, boat, bicycle, car and on foot, and keep each trip's stays, activities, meals and spend in one place, with Rova, its AI agent.">
+<meta property="og:url" content="https://logankenney.github.io/Traveler-Ai/">
+<meta name="theme-color" content="#f7f4f6">
+<title>Traveler Ai · every trip, every leg, on record</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#app">Skip to the app</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Traveler Ai home">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="15" cy="17" r="10" fill="none" stroke="currentColor" stroke-width="2.2"/><ellipse cx="15" cy="17" rx="4.5" ry="10" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".7"/><path d="M3 22 Q15 -2 28 13" fill="none" stroke="#a0308f" stroke-width="2.4" stroke-dasharray="3 2.5" stroke-linecap="round"/><circle cx="28" cy="13" r="2.6" fill="#a0308f"/></svg>
+      <span class="brand-text">Traveler Ai</span>
+    </a>
+    <nav class="primary" aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#app">Open the app</a>
+      <a href="#rova">Rova</a>
+      <a href="#privacy">Privacy</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero wrap">
+    <div class="hero-copy">
+      <p class="eyebrow">Traveler Ai · travel tracker and assistant</p>
+      <h1>Every trip. Every leg. <em>On record.</em></h1>
+      <p class="lede">Log where you have been and where you are going: flights, trains, boats, bike rides, drives and walks. Keep each trip's hotels, transport, activities, day trips, restaurants, food, drinks, bars, landmarks and spend in one place. Rova, its AI agent, keeps an eye on what is next.</p>
+      <p class="cta"><a class="btn" href="#app">Start a trip log</a> <a class="btn ghost" href="#how">See how it works</a></p>
+    </div>
+    <figure class="hero-mee">
+      <canvas id="rova-hero" width="360" height="420" role="img" aria-label="Rova, the Traveler Ai agent, waving and holding a boarding pass"></canvas>
+      <figcaption>Rova · AI agent <button type="button" class="pause" data-pause="hero" aria-pressed="false">Pause animation</button></figcaption>
+    </figure>
+  </section>
+
+  <section id="how" class="wrap band">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><strong>Make a trip.</strong> Give it a name, a destination and dates. Past, current and upcoming trips sort themselves.</li>
+      <li><strong>Add the legs.</strong> Flight, train, boat, bicycle, car or walking, past or planned. Pick known cities and Traveler Ai estimates the distance.</li>
+      <li><strong>Track the trip.</strong> Hotels, transportation, activities, day trips, restaurants, food, drinks, bars, landmarks and other expenses, each with its date, place, cost and a rating.</li>
+      <li><strong>Ask Rova.</strong> What is next, what it costs so far, how far you have gone by train, what to pack for a ferry day.</li>
+    </ol>
+    <ul class="modes" aria-label="Ways to travel">
+      <li><span aria-hidden="true">✈</span> Flights</li><li><span aria-hidden="true">🚆</span> Trains</li><li><span aria-hidden="true">⛴</span> Boats</li>
+      <li><span aria-hidden="true">🚲</span> Bicycles</li><li><span aria-hidden="true">🚗</span> Cars</li><li><span aria-hidden="true">🚶</span> Walking</li>
+    </ul>
+  </section>
+
+  <section id="app" class="app wrap-wide" aria-label="Traveler Ai app">
+    <div class="app-head">
+      <h2>Your travel log</h2>
+      <div class="tabs" role="tablist" aria-label="Views">
+        <button role="tab" id="tab-trips" aria-controls="view-trips" aria-selected="true">Trips</button>
+        <button role="tab" id="tab-legs" aria-controls="view-legs" aria-selected="false">Journeys</button>
+        <button role="tab" id="tab-stats" aria-controls="view-stats" aria-selected="false">Stats</button>
+        <button role="tab" id="tab-rova" aria-controls="view-rova" aria-selected="false">Ask Rova</button>
+      </div>
+    </div>
+
+    <div role="tabpanel" id="view-trips" aria-labelledby="tab-trips">
+      <div class="toolbar">
+        <button type="button" class="btn" id="new-trip">New trip</button>
+        <label class="inline">Show <select id="trip-filter"><option value="all">all trips</option><option value="upcoming">upcoming</option><option value="current">on now</option><option value="past">past</option></select></label>
+      </div>
+      <div id="trip-list" class="list"></div>
+      <div id="trip-detail" hidden></div>
+    </div>
+
+    <div role="tabpanel" id="view-legs" aria-labelledby="tab-legs" hidden>
+      <div class="toolbar">
+        <button type="button" class="btn" id="new-leg">Add a journey</button>
+        <label class="inline">Mode <select id="leg-mode-filter"><option value="all">all</option></select></label>
+        <label class="inline">When <select id="leg-when-filter"><option value="all">past and future</option><option value="future">upcoming</option><option value="past">past</option></select></label>
+      </div>
+      <div id="leg-list" class="list"></div>
+    </div>
+
+    <div role="tabpanel" id="view-stats" aria-labelledby="tab-stats" hidden>
+      <div id="stats"></div>
+    </div>
+
+    <div role="tabpanel" id="view-rova" aria-labelledby="tab-rova" hidden>
+      <div class="rova-panel">
+        <div class="rova-side"><canvas id="rova-chat" width="200" height="240" role="img" aria-label="Rova, the Traveler Ai agent"></canvas><p class="small">Rova · AI agent <button type="button" class="pause" data-pause="chat" aria-pressed="false">Pause animation</button></p></div>
+        <div class="chat">
+          <div id="chat-log" class="chat-log" aria-live="polite"></div>
+          <div class="chips" id="chips"></div>
+          <form id="chat-form" class="chat-form"><label for="chat-q" class="sr">Ask Rova</label><input id="chat-q" autocomplete="off" placeholder="Ask about your trips, e.g. what is next?"><button class="btn">Ask</button></form>
+        </div>
+      </div>
+    </div>
+
+    <div class="data-bar">
+      <span id="saved-note">Saved on this device only.</span>
+      <button type="button" class="link" id="export-json">Export (JSON)</button>
+      <button type="button" class="link" id="export-csv">Export trip items (CSV)</button>
+      <label class="link file">Import (JSON)<input type="file" id="import-json" accept="application/json,.json"></label>
+      <button type="button" class="link" id="load-sample">Load a sample trip</button>
+      <button type="button" class="link danger" id="clear-all">Clear everything</button>
+    </div>
+  </section>
+
+  <section id="rova" class="wrap band">
+    <h2>Meet Rova</h2>
+    <p>Rova is the Traveler Ai agent: an AI character in an aviator cap with a compass in hand and a boarding pass at its shoulder. Rova answers from your own log and says so when it does not know. It logs, sums up and reminds. It never books, pays, messages anyone or shares your data: you do the booking.</p>
+    <p class="small">Rova is an AI agent, not a person. Answers come from the trips and journeys saved in this browser; nothing you type here is sent to a server.</p>
+  </section>
+
+  <section id="privacy" class="wrap band">
+    <h2>Privacy</h2>
+    <p>Your log is kept in this browser's local storage on this device. Traveler Ai has no account, no server database, no tracking cookies and no analytics. Export a copy to keep it or move it to another device; clearing your browser data clears the log.</p>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <p>Traveler Ai · a project built and kept in Jarvis. Rova is drawn by <code>mee/rova.js</code>, published from Jarvis Mee Agents.</p>
+  <p class="small">Distances are straight-line estimates between known cities; enter your own for exact figures. Not travel, visa, health or legal advice.</p>
+</footer>
+
+<dialog id="dlg">
+  <form method="dialog" id="dlg-form">
+    <h3 id="dlg-title"></h3>
+    <div id="dlg-body"></div>
+    <p class="dlg-err" id="dlg-err" role="alert"></p>
+    <div class="dlg-actions"><button value="cancel" class="btn ghost" formnovalidate>Cancel</button><button value="ok" class="btn" id="dlg-ok">Save</button></div>
+  </form>
+</dialog>
+
+<datalist id="cities"></datalist>
+<script src="mee/rova.js"></script>
+<script src="cities.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
