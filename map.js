@@ -9,7 +9,7 @@
 // (Space, arrows, Home, F); full screen; click a place for its journeys; an empty state that gets you started; a sharper
 // poster drawn at poster size. The Windows app shows the same page.
 // Rev 3 (the Travel Map page redesign, 64h edit 14): a year to play on its own, a totals strip for what is shown (distance,
-// times around the Earth, places, the longest journey, a rough carbon figure, distance by mode), and a poster of the
+// times around the Earth, places, the longest journey, distance by mode; no carbon figure is shown), and a poster of the
 // route to save as a picture, made on this device.
 // It draws from cities.js and world.js on this page. Nothing is fetched and nothing leaves the device.
 (function () {
@@ -346,7 +346,6 @@
       tile(s.aroundEarth.toFixed(s.aroundEarth < 10 ? 2 : 1) + '\u00d7', 'around the Earth') +
       tile(n(s.places), s.places === 1 ? 'place' : 'places') +
       (lg && lg.km ? tile(n(lg.km) + ' km', 'longest', v.modeOf(lg.mode).icon + ' ' + lg.from + ' to ' + lg.to) : '') +
-      tile((Math.round(s.co2Kg / 100) / 10).toLocaleString() + ' t', 'CO2e', 'a rough guide', 'Typical kg of CO2e per passenger-km for each way of travelling') +
       '<div class="tile wide"><span class="mix">' + modes.map(function (m) { var mo = v.modeOf(m);
         return '<i class="mix-' + m + '" style="width:' + (100 * s.modes[m].km / all).toFixed(1) + '%" title="' + esc(mo.label + ': ' + n(s.modes[m].km) + ' km') + '"></i>'; }).join('') + '</span>' +
       '<span class="lbl">' + modes.map(function (m) { var mo = v.modeOf(m); return '<span>' + mo.icon + ' ' + esc(mo.label) + ' ' + n(s.modes[m].km) + ' km</span>'; }).join('') + '</span></div>';
