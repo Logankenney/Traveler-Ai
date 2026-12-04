@@ -298,7 +298,7 @@
       return Object.assign(o, f.extra || {}); }
     var seen = {}, out = days(t).map(function (d) { var st = [];
       d.events.forEach(function (e) { var l = e.leg, it = e.item;
-        if (l && e.kind === 'leg') st.push(step('journey', 'legs', l, { title: x.modeOf(l.mode).label + ' ' + l.from + ' → ' + l.to, time: l.departTime, place: l.from, extra: { to: l.to, km: x.num(l.distanceKm), carrier: l.carrier || '', number: l.ref || '' } }));
+        if (l && e.kind === 'leg') st.push(step('journey', 'legs', l, { title: x.modeOf(l.mode).label + ' ' + l.from + ' → ' + l.to, time: l.departTime, place: l.from, extra: { to: l.to, km: x.num(l.distanceKm) || x.estimate(l.from, l.to) || 0, carrier: l.carrier || '', number: l.ref || '' } }));
         else if (it && e.kind === 'checkin') st.push(step('stay', 'items', it, { title: it.name, time: '15:00', place: it.place, extra: { until: it.endDate || '', nights: it.endDate ? x.daysBetween(it.date, it.endDate) : 1 } }));
         else if (it && e.kind === 'item' && !seen[it.id]) { seen[it.id] = 1; st.push(step(KIND[it.category] || 'activity', 'items', it, { title: it.name, time: it.receiptTime || '', place: it.place, extra: it.rating ? { rating: +it.rating } : null })); } });
       x.db.reminders.filter(function (r) { return r.tripId === id && r.date === d.date; }).forEach(function (r) { st.push(step('reminder', 'reminders', r, { title: r.title || r.kind || 'Reminder', extra: { done: !!r.done } })); });

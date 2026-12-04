@@ -111,7 +111,7 @@
       '<div class="tb-acts"><button class="btn small" id="tb-card">Share card</button><button class="btn small ghost" id="tb-caption">Copy caption</button>' +
       '<button class="btn small ghost" id="tb-text">Copy itinerary</button><button class="btn small ghost" id="tb-map">Play on map</button><button class="btn small ghost" id="tb-edit">Edit trip</button></div></div>' +
       '<p class="small tb-note" id="tb-note" role="status"></p>' +
-      '<div class="map-stats tb-stats">' + tile(m.days, m.days === 1 ? 'day' : 'days', m.nights ? m.nights + ' nights booked' : (m.free ? m.free + ' free' : '')) +
+      '<div class="map-stats tb-stats">' + tile(m.days, m.days === 1 ? 'day' : 'days', m.nights ? m.nights + (m.nights === 1 ? ' night' : ' nights') + ' booked' : (m.free ? m.free + ' free' : '')) +
         tile(m.places, m.places === 1 ? 'place' : 'places', m.placeNames.slice(0, 3).join(', ')) +
         tile(n(m.km) + ' km', n(m.km * 0.621371) + ' miles', m.journeys + ' journey' + (m.journeys === 1 ? '' : 's') + ' ' + Object.keys(m.modes).map(function (k) { return x.modeOf(k).icon; }).join('')) +
         tile(x.money(m.mainSpend, m.currency), 'spent', [m.perDay ? x.money(m.perDay, m.currency) + ' a day' : '', Object.keys(m.other).length ? '+ ' + x.moneyList(m.other) : ''].filter(Boolean).join(' · ')) +
