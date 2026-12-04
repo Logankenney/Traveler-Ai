@@ -1,0 +1,46 @@
+# Name guard: the site names no private backend, tool or system, in its files or in what is merged to main. The words
+# looked for are kept as SHA-256 hashes, so this file names nothing either. A pull request fails if any word of any file
+# matches; main fails if a commit message on it does. Merge pull requests with "Squash and merge" and a clean title.
+name: Name guard
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+      - name: No blocked name in the files
+        run: |
+          python3 - <<'PY'
+          import hashlib, pathlib, re, sys
+          BLOCKED = {"dda820158d142a0b73380cd3efa9ff7d9fa11336e9ba4b3693098964537d61a3"}
+          def hit(text):                                # every 6-letter stretch of every word, so a name inside a longer word counts
+              runs = set(re.findall(r"[a-z]{6,}", text))
+              return any(hashlib.sha256(r[i:i + 6].encode()).hexdigest() in BLOCKED for r in runs for i in range(len(r) - 5))
+          bad = []
+          for p in pathlib.Path(".").rglob("*"):
+              if ".git" in p.parts or not p.is_file() or p.suffix in (".woff2", ".wasm", ".gz", ".png", ".ico"):
+                  continue
+              text = p.read_text(encoding="utf-8", errors="ignore").lower() + " " + str(p).lower()
+              if hit(text):
+                  bad.append(str(p))
+          print("\n".join(bad) or "clean")
+          sys.exit(1 if bad else 0)
+          PY
+      - name: No blocked name in the commit just merged to main
+        if: github.event_name == 'push'
+        run: |
+          python3 - <<'PY'
+          import hashlib, re, subprocess, sys
+          BLOCKED = {"dda820158d142a0b73380cd3efa9ff7d9fa11336e9ba4b3693098964537d61a3"}
+          msg = subprocess.run(["git", "log", "-1", "--format=%B"], capture_output=True, text=True).stdout.lower()
+          hit = any(hashlib.sha256(r[i:i + 6].encode()).hexdigest() in BLOCKED for r in set(re.findall(r"[a-z]{6,}", msg)) for i in range(len(r) - 5))
+          print("blocked name in the commit message" if hit else "clean")
+          sys.exit(1 if hit else 0)
+          PY

@@ -1,4 +1,4 @@
-// Traveler Ai: Destinations, a map layer of every destination added up from everyone's journeys (Action Log 64h edit 27).
+// Traveler Ai: Destinations, a map layer of every destination added up from everyone's journeys (edit 27).
 // Logan 2026-12-04 11:26Z: "all adds and edits will be public, showing who created them but all will be aggregated under
 // destinations, individual trips and journeys". Each place anyone arrived at, or set as a trip's destination, becomes one
 // point: its arrivals, the travellers who went (by the profile or credit name), favourites (anything rated 4 or 5 there),

@@ -10,6 +10,10 @@ the npm registry on 2026-12-04 with Logan's approval (10:48Z, "lets install mapl
 npm integrity sha512-7manvqXeNoN0mKRzenYDopkb3VW9j7iag45RvopkOVFZ7c+La7CBWtK8eBS5bKrI6NyxqAIxPxIG1PMcotcY1w== matched.
 Map data (c) OpenStreetMap contributors, shown on the map.
 
+fonts are Traveler Ai's two typefaces, Fraunces (headings) and Nunito (text), served by this site so no font service is
+reached (`fonts/fonts.css`, linked in the page head). Downloaded from the npm registry on 2026-12-04 with Logan's approval
+(11:37Z, "yes please"); npm integrity matched. Latin and latin-ext variable fonts only.
+
 | Path | Package | Version | License |
 |---|---|---|---|
 | zxing/reader.js, zxing/zxing_reader.wasm | zxing-wasm (dist/iife/reader, dist/reader) | 3.1.8 | MIT (zxing/LICENSE); ZXing-C++ Apache-2.0 |
@@ -17,10 +21,20 @@ Map data (c) OpenStreetMap contributors, shown on the map.
 | tesseract/core/tesseract-core-simd-lstm.wasm.js | tesseract.js-core | 7.0.0 | Apache-2.0 (tesseract/core/LICENSE) |
 | tesseract/lang/eng.traineddata.gz | @tesseract.js-data/eng (4.0.0_best_int) | 1.0.0 | package MIT; Tesseract tessdata Apache-2.0 |
 | maplibre/maplibre-gl.mjs, maplibre/maplibre-gl-worker.mjs, maplibre/maplibre-gl.css | maplibre-gl (dist) | 6.20.0 | BSD-3-Clause (maplibre/LICENSE) |
+| fonts/fraunces-latin-full-normal.woff2, fonts/fraunces-latin-ext-full-normal.woff2 | @fontsource-variable/fraunces | 5.3.0 | SIL OFL 1.1 (fonts/OFL-Fraunces.txt) |
+| fonts/nunito-latin-wght-normal.woff2, fonts/nunito-latin-ext-wght-normal.woff2 | @fontsource-variable/nunito | 5.3.0 | SIL OFL 1.1 (fonts/OFL-Nunito.txt) |
+| fonts/fonts.css | written for this site | | the @font-face rules for the four files |
 
 SHA-256:
 
 ```
+6e2a81198b1748396a2f533534957c34683bf9cf9d901794fc657c34439f90cf *fonts/fonts.css
+e9521563d0935c9bda4277e242cc88c75993a77878f5f7eed537989e94f976c9 *fonts/fraunces-latin-ext-full-normal.woff2
+7e744849028e2219e2aa1bc467dc4032980dc4487c9c3da3010081cd72d3b103 *fonts/fraunces-latin-full-normal.woff2
+2c8d792869818ecb253a46bc3c63c7013df7aac2f69291c3c85e5cdc94160960 *fonts/nunito-latin-ext-wght-normal.woff2
+ba344451eab25b217a165363b1982048a5e5830a0daf36577973955a04cac793 *fonts/nunito-latin-wght-normal.woff2
+cd3384cafac6f2bddc3955273958a2e029f97027c8037ac539ef5744a77b579e *fonts/OFL-Fraunces.txt
+40991bfa02ac620aae16dc527f3c47765a25e43f270d4c301ee6ab663a8d9015 *fonts/OFL-Nunito.txt
 ee5fc05a0677eaf69601d2c7db0d9ecd6cc27c3abc1d0733bc9ed34707cf8ef2 *maplibre/LICENSE
 03106a5a6e0cff7d459d36f6ca0c3fdea15cfcacec85b5ad19370a49512de598 *maplibre/maplibre-gl-worker.mjs
 a90798a1953017790e590f7e1bd35ff103a8a4263972cb47290b78adf86f8c20 *maplibre/maplibre-gl.css
