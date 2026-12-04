@@ -384,3 +384,13 @@ i.pin { display: inline-block; width: 10px; height: 10px; border-radius: 50% 50%
 .tb-share { display: block; height: 4px; max-width: 220px; border-radius: 3px; background: var(--bg-2); margin-top: 4px; overflow: hidden; } .tb-share i { display: block; height: 100%; background: var(--accent); }
 .tb-copy { white-space: pre-wrap; background: #fff; border-radius: 12px; padding: 12px; box-shadow: 0 0 0 1px var(--rule); font-size: 14px; }
 @media (max-width: 640px) { .tb-step { grid-template-columns: 30px 1fr; } .tb-step .acts { grid-column: 2; } .tb-acts .btn { flex: 1 1 auto; } }
+/* sign-in and the owner's access report (account.js) */
+.acct-btn { margin-left: 10px; white-space: nowrap; }
+.acct-dlg { width: min(420px, 94vw); border: 0; border-radius: 18px; padding: 22px 22px 18px; box-shadow: 0 24px 60px rgba(29,22,34,.28); }
+.acct-dlg.wide { width: min(860px, 96vw); } .acct-dlg::backdrop { background: rgba(13,27,46,.45); }
+.acct-dlg h3 { font: 600 1.35rem var(--display); margin: 0 0 6px; } .acct-dlg .tm-x { position: absolute; right: 12px; top: 10px; }
+.acct-form { display: grid; gap: 10px; margin-top: 10px; } .acct-form input[type=email], .acct-form input[type=password] { font: inherit; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; }
+.acct-ok { display: flex; gap: 8px; align-items: flex-start; } .acct-msg { min-height: 1.2em; margin: 0; } .acct-msg.bad { color: #b3261e; }
+.acct-alt { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 0; } .acct-acts { display: flex; gap: 8px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
+.acct-report h4 { margin: 18px 0 6px; font-size: 1rem; } .acct-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.acct-table th, .acct-table td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--rule); } .acct-table th { font-weight: 700; color: var(--fg-2); }

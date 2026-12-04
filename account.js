@@ -1,0 +1,165 @@
+// Traveler Ai accounts and access reports (Logan 2026-12-04 10:50Z "can we create a log in for tracking and pull acess
+// reporting?", 11:05Z "2 for now": a hosted sign-in on the site). Sign-in is optional and the site works the same without
+// it. A signed-in traveller's visits are counted: signing in and out, which page they open (Home, Travel Map, the app,
+// a trip page, Rova, FAQ) and which feature they use (Share & save, scan, import, add, tour, map look). Only the page or
+// feature name and the time go to the account service, never a trip, a place, a journey or a picture: the travel log
+// stays in this browser. The owner sees the Access report (who signed in, when last seen, the pages and features used,
+// by day) and can save it as CSV. The rules that keep each person to their own rows and the report to the owner live in
+// the database (docs/traveler-ai/account/supabase.sql). Until account-config.js names the service, nothing here shows
+// and nothing is sent. The Windows app does not sign in.
+(function () {
+  'use strict';
+  var C = window.TA_ACCOUNT || {}, TA = window.TravelerAi || {};
+  if (!C.url || !C.key || window.TA_HOOK || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(C.url)) return;
+  var KEY = 'ta.session', store = window.localStorage, queue = [], flushT = 0, admin = false, btn, dlg;
+  var FEATURES = { 'map-poster': 'share-save', 'map-tour': 'tour', 'map-look': 'map-look', 'map-follow': 'follow', 'map-fit': 'whole-route',
+    'scan-open': 'scan', 'import-open': 'import', 'add-open': 'add', 'tb-card': 'trip-share-card', 'tb-caption': 'trip-caption', 'tb-text': 'trip-itinerary', 'tb-map': 'trip-on-map' };
+
+  // ---- the account service (Supabase Auth and its REST API; only this host, with the publishable key) -------------
+  function call(path, o, token) {
+    o = o || {}; var h = { apikey: C.key, 'Content-Type': 'application/json' }; if (token) h.Authorization = 'Bearer ' + token;
+    Object.assign(h, o.headers || {});
+    return fetch(C.url + path, { method: o.method || 'GET', headers: h, body: o.body ? JSON.stringify(o.body) : undefined, credentials: 'omit',
+      referrerPolicy: 'no-referrer', keepalive: !!o.keepalive }).then(function (r) {
+      return r.text().then(function (t) { var d = null; try { d = t ? JSON.parse(t) : null; } catch (e) { d = t; }
+        if (!r.ok) throw new Error((d && (d.msg || d.error_description || d.message || d.error)) || ('Error ' + r.status)); return d; });
+    });
+  }
+  function session() { try { return JSON.parse(store.getItem(KEY) || 'null'); } catch (e) { return null; } }
+  function keep(d) { if (!d || !d.access_token) return null;
+    var s = { token: d.access_token, refresh: d.refresh_token, until: Date.now() + (d.expires_in || 3600) * 1000 - 60000, email: (d.user && d.user.email) || (session() || {}).email || '', uid: (d.user && d.user.id) || (session() || {}).uid || '' };
+    store.setItem(KEY, JSON.stringify(s)); return s; }
+  function fresh() {                                             // a session with a live token, refreshed when it runs out
+    var s = session(); if (!s) return Promise.resolve(null);
+    if (Date.now() < s.until) return Promise.resolve(s);
+    return call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh } }).then(keep, function () { store.removeItem(KEY); paint(); return null; });
+  }
+
+  // ---- the access log: page and feature names only, sent in small batches -----------------------------------------
+  function page() { var h = (location.hash || '#top').slice(1).split('/')[0] || 'top'; return /^[a-z-]{1,20}$/.test(h) ? h : 'other'; }
+  function profile() {                                          // the active travel profile's id (never its name), when profiles are on
+    try { var P = TA.profiles, a = P && P.active && P.active(); a = a && typeof a === 'object' ? a.id : a; return /^[\w-]{1,40}$/.test(a || '') ? a : null; } catch (e) { return null; }
+  }
+  function link(uuid) {                                         // this account goes with the profile in use: the account's id only, no email
+    var id = profile(); if (!id || !uuid) return;
+    try { if (TA.profiles.link) TA.profiles.link(id, uuid); else { var m = JSON.parse(store.getItem('traveler-ai-accounts') || '{}'); m[id] = uuid; store.setItem('traveler-ai-accounts', JSON.stringify(m)); } } catch (e) { /* profiles not ready */ }
+  }
+  function log(event, detail) {
+    if (!session()) return; queue.push({ event: event, page: page(), detail: String(detail || '').slice(0, 40), profile: profile(), at: new Date().toISOString() });
+    clearTimeout(flushT); flushT = setTimeout(flush, 8000); if (queue.length >= 20) flush();
+  }
+  function flush(leaving) {
+    if (!queue.length) return; var rows = queue.splice(0, 50);
+    fresh().then(function (s) { if (s) return call('/rest/v1/ta_access', { method: 'POST', body: rows, headers: { Prefer: 'return=minimal' }, keepalive: !!leaving }, s.token); })
+      .catch(function () { if (!leaving && queue.length < 200) queue = rows.concat(queue); });
+  }
+  window.addEventListener('hashchange', function () { log('page'); });
+  document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('button[id], a[id], [data-fmt], [data-out]'); if (!b) return;
+    var f = FEATURES[b.id] || (b.dataset.fmt ? 'picture-' + b.dataset.fmt : '') || (b.dataset.out && b.dataset.out !== 'close' ? 'output-' + b.dataset.out : ''); if (f) log('feature', f); }, true);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(true); });
+
+  // ---- the header button and the dialog ---------------------------------------------------------------------------
+  function el(tag, attrs, text) { var e = document.createElement(tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text != null) e.textContent = text; return e; }
+  function build() {
+    var hdr = document.querySelector('.site-header .hdr-spacer'); if (!hdr) return false;
+    btn = el('button', { type: 'button', id: 'acct-btn', class: 'btn small ghost acct-btn' }); hdr.parentNode.insertBefore(btn, hdr.nextSibling);
+    dlg = el('dialog', { id: 'acct-dlg', class: 'acct-dlg', 'aria-labelledby': 'acct-h' }); document.body.appendChild(dlg);
+    btn.addEventListener('click', open); return true;
+  }
+  function paint() { var s = session(); if (!btn) return; btn.textContent = s ? 'Account' : 'Sign in'; btn.title = s ? 'Signed in as ' + s.email : 'Sign in to Traveler Ai'; }
+  function open() { var s = session(); if (s) signedIn(s); else signInForm(); if (!dlg.open) dlg.showModal(); }
+  function clear() { while (dlg.firstChild) dlg.removeChild(dlg.firstChild); var x = el('button', { type: 'button', class: 'tm-x', 'aria-label': 'Close' }, '×'); x.onclick = function () { dlg.close(); }; dlg.appendChild(x); }
+  function say(msg, bad) { var p = dlg.querySelector('.acct-msg'); if (p) { p.textContent = msg; p.classList.toggle('bad', !!bad); } }
+  function signInForm(mode) {
+    mode = mode || 'in'; clear();
+    dlg.appendChild(el('h3', { id: 'acct-h' }, mode === 'up' ? 'Create your account' : mode === 'reset' ? 'Reset your password' : 'Sign in'));
+    dlg.appendChild(el('p', { class: 'small' }, 'Optional. Your travel log stays in this browser either way; signing in only lets us see which pages and features you use, never your trips.'));
+    var f = el('form', { class: 'acct-form' }), em = el('input', { type: 'email', name: 'email', required: '', autocomplete: 'email', placeholder: 'you@example.com', 'aria-label': 'Email' }),
+        pw = el('input', { type: 'password', name: 'password', minlength: '8', autocomplete: mode === 'up' ? 'new-password' : 'current-password', placeholder: 'Password (8 or more characters)', 'aria-label': 'Password' });
+    f.appendChild(em); if (mode !== 'reset') { pw.required = true; f.appendChild(pw); }
+    if (mode === 'up') { var lab = el('label', { class: 'small acct-ok' }), cb = el('input', { type: 'checkbox', required: '' }); lab.appendChild(cb); lab.appendChild(document.createTextNode(' I agree that my sign-ins and the pages and features I use are recorded (see "Where is my log kept?" in the FAQ).')); f.appendChild(lab); }
+    f.appendChild(el('button', { type: 'submit', class: 'btn' }, mode === 'up' ? 'Create account' : mode === 'reset' ? 'Email me a reset link' : 'Sign in'));
+    f.appendChild(el('p', { class: 'small acct-msg', role: 'status' }));
+    var alt = el('p', { class: 'small acct-alt' });
+    [['in', 'Sign in'], ['up', 'Create an account'], ['reset', 'Forgot password?']].filter(function (m) { return m[0] !== mode; }).forEach(function (m) {
+      var a = el('button', { type: 'button', class: 'link' }, m[1]); a.onclick = function () { signInForm(m[0]); }; alt.appendChild(a); alt.appendChild(document.createTextNode(' ')); });
+    f.appendChild(alt); dlg.appendChild(f);
+    f.onsubmit = function (ev) {
+      ev.preventDefault(); var email = em.value.trim().toLowerCase(); say('One moment…');
+      var go = mode === 'reset' ? call('/auth/v1/recover', { method: 'POST', body: { email: email } }).then(function () { say('If that email has an account, a reset link is on its way.'); })
+        : mode === 'up' ? call('/auth/v1/signup', { method: 'POST', body: { email: email, password: pw.value, data: { consent: 'access-log-v1', consent_at: new Date().toISOString() } } }).then(function (d) {
+            if (d && d.access_token) { keep(d); done('sign_up'); } else say('Check your email to confirm the account, then sign in.'); })
+        : call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: email, password: pw.value } }).then(function (d) { keep(d); done('sign_in'); });
+      go.catch(function (e) { say(e.message, true); });
+    };
+    em.focus();
+  }
+  function done(ev) { var s = session(); if (s) link(s.uid); paint(); log(ev); flush(); checkAdmin().then(function () { signedIn(session()); }); }
+  function signedIn(s) {
+    clear(); dlg.appendChild(el('h3', { id: 'acct-h' }, 'Your account'));
+    dlg.appendChild(el('p', {}, 'Signed in as ' + s.email + '.'));
+    dlg.appendChild(el('p', { class: 'small' }, 'We count the pages and features you open here. Your trips, places and pictures stay in this browser.'));
+    var row = el('div', { class: 'acct-acts' }), out = el('button', { type: 'button', class: 'btn small ghost' }, 'Sign out'); row.appendChild(out);
+    if (admin) { var rep = el('button', { type: 'button', class: 'btn small', id: 'acct-report' }, 'Access report'); row.insertBefore(rep, out); rep.onclick = report; }
+    dlg.appendChild(row);
+    out.onclick = function () { log('sign_out'); flush(true); fresh().then(function (t) { if (t) return call('/auth/v1/logout', { method: 'POST' }, t.token); }).catch(function () {}).then(function () { store.removeItem(KEY); admin = false; paint(); dlg.close(); }); };
+  }
+  function checkAdmin() { return fresh().then(function (s) { if (!s) return false; return call('/rest/v1/rpc/ta_is_admin', { method: 'POST', body: {} }, s.token); }).then(function (v) { admin = v === true; return admin; }, function () { admin = false; return false; }); }
+
+  // ---- the owner's access report ----------------------------------------------------------------------------------
+  function report() {
+    clear(); dlg.classList.add('wide'); dlg.appendChild(el('h3', { id: 'acct-h' }, 'Access report'));
+    var pick = el('select', { 'aria-label': 'Period' }); [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days']].forEach(function (o) { pick.appendChild(el('option', { value: o[0] }, o[1])); });
+    pick.value = '30'; var csv = el('button', { type: 'button', class: 'btn small ghost' }, 'Save as CSV'), body = el('div', { class: 'acct-report' }, 'Loading…');
+    var bar = el('div', { class: 'acct-acts' }); bar.appendChild(pick); bar.appendChild(csv); dlg.appendChild(bar); dlg.appendChild(body);
+    var rows = [];
+    var load = function () { body.textContent = 'Loading…';
+      fresh().then(function (s) { return call('/rest/v1/rpc/ta_access_report', { method: 'POST', body: { days: +pick.value } }, s.token); }).then(function (r) { rows = r || []; draw(body, rows); }, function (e) { body.textContent = e.message; }); };
+    pick.onchange = load; csv.onclick = function () { saveCsv(rows); }; load();
+    dlg.addEventListener('close', function () { dlg.classList.remove('wide'); }, { once: true });
+  }
+  function draw(body, rows) {
+    while (body.firstChild) body.removeChild(body.firstChild);
+    if (!rows.length) { body.textContent = 'No visits in this period yet.'; return; }
+    var people = {}, pages = {}, feats = {}, days = {};
+    rows.forEach(function (r) { var p = people[r.email] = people[r.email] || { email: r.email, n: 0, last: '', signins: 0 }; p.n += r.n; if (r.last > p.last) p.last = r.last; if (r.event === 'sign_in' || r.event === 'sign_up') p.signins += r.n;
+      if (r.event === 'page') pages[r.page] = (pages[r.page] || 0) + r.n; if (r.event === 'feature') feats[r.detail] = (feats[r.detail] || 0) + r.n; days[r.day] = (days[r.day] || 0) + r.n; });
+    var tiles = el('div', { class: 'map-stats' }), tile = function (b, l) { var t = el('div', { class: 'tile' }); t.appendChild(el('b', {}, String(b))); t.appendChild(el('span', { class: 'lbl' }, l)); tiles.appendChild(t); };
+    tile(Object.keys(people).length, 'people signed in'); tile(rows.reduce(function (a, r) { return a + r.n; }, 0), 'things recorded'); tile(Object.keys(days).length, 'active days'); body.appendChild(tiles);
+    var table = function (title, head, list) { body.appendChild(el('h4', {}, title)); var t = el('table', { class: 'acct-table' }), tr = el('tr');
+      head.forEach(function (h) { tr.appendChild(el('th', {}, h)); }); t.appendChild(tr);
+      list.forEach(function (r) { var row = el('tr'); r.forEach(function (c) { row.appendChild(el('td', {}, String(c))); }); t.appendChild(row); }); body.appendChild(t); };
+    table('People', ['Email', 'Sign-ins', 'Recorded', 'Last seen'], Object.keys(people).map(function (k) { return people[k]; }).sort(function (a, z) { return z.last.localeCompare(a.last); })
+      .map(function (p) { return [p.email, p.signins, p.n, new Date(p.last).toLocaleString()]; }));
+    var top = function (o) { return Object.keys(o).sort(function (a, z) { return o[z] - o[a]; }).map(function (k) { return [k, o[k]]; }); };
+    table('Pages opened', ['Page', 'Times'], top(pages)); table('Features used', ['Feature', 'Times'], top(feats));
+    table('By day', ['Day', 'Recorded'], Object.keys(days).sort().reverse().map(function (d) { return [d, days[d]]; }));
+  }
+  function saveCsv(rows) {
+    var q = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var text = ['day,email,event,page,detail,times,last'].concat(rows.map(function (r) { return [r.day, r.email, r.event, r.page, r.detail, r.n, r.last].map(q).join(','); })).join('\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = 'traveler-ai-access-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+
+  // a reset or confirmation link from the email lands here with the session in the address (#access_token=...)
+  function fromLink() {
+    var h = location.hash; if (!/access_token=/.test(h)) return false;
+    var p = {}; h.slice(1).split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) p[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1)); });
+    history.replaceState(null, '', location.pathname + location.search + '#top');
+    var s = keep({ access_token: p.access_token, refresh_token: p.refresh_token, expires_in: +p.expires_in || 3600 });
+    return call('/auth/v1/user', {}, s.token).then(function (u) { s.email = u.email; s.uid = u.id; store.setItem(KEY, JSON.stringify(s)); if (p.type === 'recovery') newPassword(s); else done('sign_in'); }, function () {});
+  }
+  function newPassword(s) {
+    clear(); dlg.appendChild(el('h3', { id: 'acct-h' }, 'Choose a new password'));
+    var f = el('form', { class: 'acct-form' }), pw = el('input', { type: 'password', required: '', minlength: '8', autocomplete: 'new-password', 'aria-label': 'New password' });
+    f.appendChild(pw); f.appendChild(el('button', { type: 'submit', class: 'btn' }, 'Save password')); f.appendChild(el('p', { class: 'small acct-msg', role: 'status' })); dlg.appendChild(f);
+    f.onsubmit = function (ev) { ev.preventDefault(); call('/auth/v1/user', { method: 'PUT', body: { password: pw.value } }, s.token).then(function () { done('password_reset'); }, function (e) { say(e.message, true); }); };
+    if (!dlg.open) dlg.showModal();
+  }
+
+  if (!build()) return;
+  paint(); fromLink();
+  if (session()) { checkAdmin(); log('visit'); }
+  TA._account = function () { return { on: true, signedIn: !!session(), admin: admin, queued: queue.length }; };
+})();
