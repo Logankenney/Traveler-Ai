@@ -51,6 +51,8 @@
     if (!hp) return [];
     var cities = (window.TA_CITIES || []).filter(function (c) { return !all.places[c[0]]; }).map(function (c) { var p = PL.of(c[0]); return { c: c, p: p, km: Math.round(x.haversine(hp, c)) }; }).filter(function (o) { return o.p; });
     var out = [], used = {};
+    (x.db.wishes || []).filter(function (w) { return w.kind === 'go'; }).forEach(function (w) { var c = x.place(w.place); if (c && !all.places[c[0]] && !used[c[0]] && PL.of(c[0]) && out.length < 2) {
+      used[c[0]] = 1; out.push({ city: c[0], p: PL.of(c[0]), km: Math.round(x.haversine(hp, c)), why: 'on your wish list' }); } });
     function pick(list, why) { var o = list.filter(function (q) { return !used[q.c[0]]; })[0]; if (o) { used[o.c[0]] = 1; out.push({ city: o.c[0], p: o.p, km: o.km, why: why }); } }
     pick(cities.filter(function (o) { return o.km > 80; }).sort(function (a, b) { return a.km - b.km; }), 'the closest place you have not been');
     pick(cities.filter(function (o) { return !all.countries[o.p.code] && all.continents[o.p.continent]; }).sort(function (a, b) { return a.km - b.km; }), 'a new country on a continent you know');
@@ -89,6 +91,7 @@
     html += subsBlock(x, esc);
     var fav = x.db.items.filter(function (i) { return +i.rating >= 5; }).slice(-8).reverse();
     if (fav.length) html += '<h3>Your five-star places</h3><ul class="records">' + fav.map(function (i) { return '<li><span>' + x.catOf(i.category).icon + ' ' + esc(i.name) + '</span><b>' + esc(i.place || '') + '</b></li>'; }).join('') + '</ul>';
+    html += wishBlock(x, esc);
     var wn = whereNext(all); if (wn.length) html += '<h3>Where next?</h3><div class="facts">' + wn.map(function (w) { return '<div class="fact"><h5><span aria-hidden="true">' + w.p.flag + '</span> ' + esc(w.city) + '</h5><p class="small">' + esc(w.p.country) + ' · ' + w.km.toLocaleString() + ' km from home</p><p>' + esc(w.why[0].toUpperCase() + w.why.slice(1)) + '.</p><button class="btn small ghost" data-plan-city="' + esc(w.city) + '">Plan a trip there</button></div>'; }).join('') + '</div>' +
       '<p class="small">From home in ' + esc(TA.plan ? TA.plan.homeGuess() : '') + (TA.plan && TA.plan.homeCity() ? '' : ' (worked out from where your trips start)') + '; set it in Plan, Budget, Your exchange rates.</p>';
     root.innerHTML = html; }
@@ -109,9 +112,23 @@
     g.font = '400 24px Nunito, Arial, sans-serif'; g.globalAlpha = .7; g.fillText('Trip Planner · Travel Tracker · Trip Recorder · your Travel Hacker', 80, H - 60); g.globalAlpha = 1;
     var url = c.toDataURL('image/png'), a = document.createElement('a'); a.href = url; a.download = 'travel-wrapped-' + (year === 'all' ? 'all-time' : year) + '.png'; document.body.appendChild(a); a.click(); a.remove(); }
 
+  // the wish list (Logan 11:26Z: "favorites, want to do and destination desires"): places to go, things to do and
+  // favourite places, kept in the log's wishes list and credited like every record. The Windows app learns from them
+  // (the destination feed) to suggest places a traveller has not been; Where next? puts the places to go first.
+  var KINDS = [['go', '📍', 'A place I want to go'], ['do', '🎯', 'Something I want to do'], ['fav', '❤', 'A favourite place']];
+  function wishBlock(x, esc) { var ws = x.db.wishes || [];
+    return '<h3>Wish list</h3><form class="inline-form" data-form="wish"><label class="field">Kind<select name="kind">' + KINDS.map(function (k) { return '<option value="' + k[0] + '">' + k[1] + ' ' + k[2] + '</option>'; }).join('') + '</select></label>' +
+      '<label class="field">What<input name="title" maxlength="80" required placeholder="e.g. Kyoto in autumn, the Northern Lights"></label><label class="field">Where<input name="place" list="cities" maxlength="80" placeholder="a city"></label><button class="btn small">Add</button></form>' +
+      (ws.length ? '<ul class="records wishes">' + ws.map(function (w) { var k = KINDS.filter(function (q) { return q[0] === w.kind; })[0] || KINDS[1];
+        return '<li><span>' + k[1] + ' ' + esc(w.title) + (w.place ? ' <small>' + esc(w.place) + '</small>' : '') + '</span><b><button type="button" class="link" data-wish-del="' + esc(w.id) + '">Remove</button></b></li>'; }).join('') + '</ul>'
+        : '<p class="small">Add the places you want to go, the things you want to do and your favourite places. Where next? starts with them.</p>'); }
+  root.addEventListener('submit', function (e) { var f = e.target.closest && e.target.closest('[data-form="wish"]'); if (!f) return; e.preventDefault();
+    var x = X(), el = f.elements, t = el.namedItem('title').value.trim().slice(0, 80); if (!t) return; x.db.wishes = x.db.wishes || [];
+    var kind = el.namedItem('kind').value; x.db.wishes.push({ id: x.uid(), kind: kind, title: t, place: el.namedItem('place').value.trim().slice(0, 80) || (kind !== 'do' ? t : ''), notes: '' }); x.save(); x.render(); render(); });
   root.addEventListener('change', function (e) { if (e.target.id === 'ins-year') { year = e.target.value; render(); } });
   root.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.act === 'wrapped') wrapped();
+    else if (b.dataset.wishDel) { var xw = X(); xw.db.wishes = (xw.db.wishes || []).filter(function (w) { return w.id !== b.dataset.wishDel; }); xw.save(); xw.render(); render(); }
     else if (b.dataset.planCity) { var x = X(), id = x.uid(); x.db.trips.push({ id: id, name: 'Idea: ' + b.dataset.planCity, destination: b.dataset.planCity, start: '', end: '', currency: (PL.of(b.dataset.planCity) || {}).currency && /^[A-Z]{3}$/.test(PL.of(b.dataset.planCity).currency) ? PL.of(b.dataset.planCity).currency : 'USD', notes: 'A trip idea from Where next?' });
       x.save(); x.render(); x.openTrip(id); } });
   TA.hooks.push(function () { if (!$('#view-insights').hidden) render(); });

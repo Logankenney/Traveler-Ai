@@ -60,8 +60,8 @@
   // EXTRA: lists added in Rev 3 (Make Traveler AI 100x better, 2026-12-04): reminders (document and date reminders,
   // never a document number), checks (packing list lines) and settings (home currency, exchange rates, home city), each
   // a list of flat records with an id, like trips, legs and items. A log without them is still a log.
-  var EXTRA = ['reminders', 'checks', 'settings'];
-  function blank() { return { version: 1, trips: [], legs: [], items: [], reminders: [], checks: [], settings: [] }; }
+  var EXTRA = ['reminders', 'checks', 'settings', 'wishes'];   // wishes (11:26Z): places to go, things to do, favourites
+  function blank() { return { version: 1, trips: [], legs: [], items: [], reminders: [], checks: [], settings: [], wishes: [] }; }
   function valid(d) { return d && typeof d === 'object' && Array.isArray(d.trips) && Array.isArray(d.legs) && Array.isArray(d.items); }
   function norm(d) { EXTRA.forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; }); return d; }
   // Profiles (TA-PAGE-10; Logan 2026-12-04 11:09Z "log all travel logs in a profile based system ... journeys will be tied
@@ -76,14 +76,25 @@
   function loadLog(id) { try { var d = JSON.parse(localStorage.getItem(logKey(id))); return valid(d) ? norm(d) : blank(); } catch (e) { return blank(); } }
   var DEMO = typeof window.TA_DEMO === 'function';                     // the sample map on the open page (demo.js, edit 25): a sample log, nothing saved
   var db = DEMO ? norm(window.TA_DEMO()) : loadLog(prof.active);
+  // credit (Logan 11:26Z: "all adds and edits will be public, showing who created them"): every record but a setting gets
+  // by (the profile's id), byName, created and updated (ISO 8601 UTC) when it is saved; an edit moves updated only.
+  var CREDITED = ['trips', 'legs', 'items', 'reminders', 'checks', 'wishes'], seenRec = {};
+  function recKey(r) { var c = {}; Object.keys(r).forEach(function (k) { if (k !== 'updated') c[k] = r[k]; }); return JSON.stringify(c); }
+  function remember() { seenRec = {}; CREDITED.forEach(function (k) { (db[k] || []).forEach(function (r) { seenRec[k + ':' + r.id] = recKey(r); }); }); }
+  function credit() { var now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), p = prof.profiles.filter(function (q) { return q.id === prof.active; })[0] || {};
+    CREDITED.forEach(function (k) { (db[k] || []).forEach(function (r) { var key = k + ':' + r.id;
+      if (!r.created) { r.created = r.updated = now; if (!r.by) { r.by = prof.active; r.byName = p.name || ''; } }
+      else if (seenRec[key] != null && seenRec[key] !== recKey(r)) r.updated = now;
+      seenRec[key] = recKey(r); }); }); }
+  remember();
   var storageOk = true;
   // The Windows app loads sync.js before this file: window.TA_HOOK is told of every save and
   // syncs the log; window.TravelerAi.replace() shows the merged log. On the website neither exists.
   var hook = DEMO ? null : (window.TA_HOOK || null);
-  function save() { if (DEMO) return; try { localStorage.setItem(logKey(prof.active), JSON.stringify(db)); storageOk = true; } catch (e) { storageOk = false; }
+  function save() { if (DEMO) return; credit(); try { localStorage.setItem(logKey(prof.active), JSON.stringify(db)); storageOk = true; } catch (e) { storageOk = false; }
     $('#saved-note').textContent = hook ? hook.note(storageOk) : (storageOk ? 'Saved on this device only.' : 'Could not save in this browser (private mode or storage full): export a copy.');
     if (hook) { try { hook.saved(db); } catch (e) { /* a sync fault never stops the app */ } } }
-  window.TravelerAi = { replace: function (d) { if (DEMO || !valid(d)) return false; db = norm(d); if (openTrip && !db.trips.some(function (t) { return t.id === openTrip; })) openTrip = null;
+  window.TravelerAi = { replace: function (d) { if (DEMO || !valid(d)) return false; db = norm(d); remember(); if (openTrip && !db.trips.some(function (t) { return t.id === openTrip; })) openTrip = null;
     try { localStorage.setItem(logKey(prof.active), JSON.stringify(db)); } catch (e) { /* the copy in the app folder is the one kept */ } render(); return true; },
     note: function (text) { $('#saved-note').textContent = text; },
     // map.js reads the log through view() and is told of each render and each tab change (route map, P118 item 8)
@@ -380,7 +391,7 @@
     if (hook && hook.profiles) { try { hook.profiles(JSON.parse(JSON.stringify(prof))); } catch (e) { /* a sync fault never stops the app */ } } }
   function useProfile(id) { if (!pFind(id)) return false; if (id === prof.active) return true;
     save(); if (hook && hook.profile) { try { hook.profile(id); } catch (e) { /* the app keeps the last profile's sync */ } }
-    prof.active = id; pSave(); db = loadLog(id); openTrip = null; catFilter = 'all'; render(); profileChip();
+    prof.active = id; pSave(); db = loadLog(id); remember(); openTrip = null; catFilter = 'all'; render(); profileChip();
     try { window.dispatchEvent(new CustomEvent('ta:profile', { detail: { id: id } })); } catch (e) { /* an old browser */ } return true; }
   window.TravelerAi.profiles = {
     list: function () { return JSON.parse(JSON.stringify(prof.profiles)); },
@@ -404,7 +415,7 @@
     b.innerHTML = '<span aria-hidden="true">' + esc(p.emoji || '🧭') + '</span> ' + esc(p.name) + (prof.profiles.length > 1 ? ' <small>· ' + prof.profiles.length + ' profiles</small>' : '') + ' <span aria-hidden="true">▾</span>';
     b.title = 'Whose travel log this is. Switch or add a profile.'; }
   function profilesDialog() { var P = window.TravelerAi.profiles;
-    openDialog('Profiles', '<p class="small">Each profile has its own trips, journeys and log. No sign-in is needed: profiles stay on this device' + (hook ? ' and sync to Jarvis' : '') + '.</p>' +
+    openDialog('Profiles', '<p class="small">Each profile has its own trips, journeys and log. No sign-in is needed: profiles stay on this device' + (hook ? ' and sync to the Windows app' : '') + '.</p>' +
       '<div class="list">' + prof.profiles.map(function (p) { var on = p.id === prof.active, n = p.id === prof.active ? db : loadLog(p.id);
         return '<div class="row"><span class="ico" aria-hidden="true">' + esc(p.emoji || '🧭') + '</span><div><span class="title">' + esc(p.name) + '</span>' + (on ? ' <span class="pill current">Showing</span>' : '') +
           '<br><span class="meta">' + n.trips.length + (n.trips.length === 1 ? ' trip · ' : ' trips · ') + n.legs.length + (n.legs.length === 1 ? ' journey' : ' journeys') + (p.homeCity ? ' · home ' + esc(p.homeCity) : '') + (p.account ? ' · signed in' : '') + '</span></div>' +
@@ -420,7 +431,7 @@
     if (b.dataset.profileEdit) { var p = pFind(b.dataset.profileEdit); dlg.close();
       return openDialog('Rename ' + p.name, '<div class="three">' + field('emoji', 'Emoji', 'text', p.emoji || '', 'maxlength="8"') + field('name', 'Name', 'text', p.name, 'required maxlength="40"') + field('homeCity', 'Home city', 'text', p.homeCity || '', 'list="cities" maxlength="80"') + '</div>',
         function (d) { if (!d.name) return 'Give it a name.'; P.rename(p.id, d.name, d.emoji, d.homeCity); return null; }); }
-    if (b.dataset.profileDel) { var q = pFind(b.dataset.profileDel); if (q && confirm('Delete the profile "' + q.name + '" and its log on this device? Export it first if you want a copy.' + (hook ? ' Its copy in Jarvis is kept.' : ''))) { P.remove(q.id); dlg.close(); profilesDialog(); } } });
+    if (b.dataset.profileDel) { var q = pFind(b.dataset.profileDel); if (q && confirm('Delete the profile "' + q.name + '" and its log on this device? Export it first if you want a copy.' + (hook ? ' Its copy in the Windows app is kept.' : ''))) { P.remove(q.id); dlg.close(); profilesDialog(); } } });
 
   function totals() { var t = { modes: {}, places: {}, spend: {}, cats: {}, subs: {} }, L = subs();
     MODES.forEach(function (m) { t.modes[m.id] = { past: 0, future: 0, kmPast: 0, kmFuture: 0 }; });
@@ -483,10 +494,10 @@
     if (/hello|hi\b|hey|who are you|what are you/.test(s)) return ['Hi, I am Rova, the Traveler Ai agent. I am an AI, not a person. I answer from the trips and journeys saved in this browser, and I never book, pay or send anything.', 'wave'];
     return ['I can only answer from your log. Try: what is next, how much have I spent, how far have I gone by train, where have I been, what should I pack, which countries have I been to, or check my trip.', 'point', true];
   }
-  // Rova Live (Windows app only, Rev 3): a question Rova's own rules do not cover goes to Jarvis's local model through the
-  // app (hook.ask); Jarvis answers from the log it keeps, on the laptop. On the website there is no hook, nothing is sent.
+  // Rova Live (Windows app only, Rev 3): a question Rova's own rules do not cover goes to the Windows app's local model through the
+  // app (hook.ask); it answers from the log it keeps, on the laptop. On the website there is no hook, nothing is sent.
   function ask(q) { q = String(q || '').trim().slice(0, 300); if (!q) return; say('me', q); var a = answer(q);
-    if (a[2] && hook && hook.ask) { say('rova', 'Let me think about that with Jarvis\'s local model…'); rovaPose = { right: 'compass', until: performance.now() / 1000 + 20 };
+    if (a[2] && hook && hook.ask) { say('rova', 'Let me think about that with the Windows app\'s local model…'); rovaPose = { right: 'compass', until: performance.now() / 1000 + 20 };
       hook.ask(q, function (text) { say('rova', text || a[0]); rovaPose = { right: text ? 'thumb' : a[1], until: performance.now() / 1000 + 6 }; }); return; }
     say('rova', a[0]); rovaPose = { right: a[1], until: performance.now() / 1000 + 6 }; }
   var CHIPS = ['What is next?', 'How much have I spent?', 'How far by train?', 'Where have I been?', 'What should I pack?'];
