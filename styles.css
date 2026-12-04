@@ -256,7 +256,7 @@ dialog form { padding: 20px 22px; }
 .tm-icon:hover, .tm-icon[aria-expanded="true"] { background: var(--bg-2); }
 .tm-icon:focus-visible, .tm-bar select:focus-visible, .tm-seek input:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
 .tm-canvas { position: relative; }
-.tm-card[hidden], .tm-empty[hidden], .tm-drop[hidden], .tm-key[hidden], .map-skipped[hidden] { display: none; }
+.tm-dests[hidden], .tm-card[hidden], .tm-empty[hidden], .tm-drop[hidden], .tm-key[hidden], .map-skipped[hidden] { display: none; }
 .route-map { display: block; width: 100%; height: auto; background: #eef4f9; touch-action: manipulation; }
 .tm-bottom { border-top: 1px solid var(--rule); }
 .tm-stage.is-empty .tm-bottom, .tm-stage.is-empty #map-poster { opacity: .4; pointer-events: none; }
@@ -294,6 +294,26 @@ dialog form { padding: 20px 22px; }
 .sw-hl { border: 0; height: 8px; background: #0b3d91; box-shadow: none; border-radius: 4px; }
 .map-notes .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #0b3d91; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #5d9fd8; margin: 0 3px; }
 .map-notes canvas.mi { width: 30px; height: 30px; }
+/* Travel Map Rev 5 (64h edit 18): destinations and zoom */
+.tm-dests { display: flex; gap: 6px; align-items: center; overflow-x: auto; padding: 0 12px 10px; scrollbar-width: thin; }
+.tm-dests-h { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-2); white-space: nowrap; margin-right: 4px; }
+.tm-dest { font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--rule); background: #fff; color: var(--fg-2); border-radius: 99px; padding: 5px 12px 5px 9px; cursor: pointer; }
+.tm-dest small { font-size: 11.5px; color: var(--fg-2); font-weight: 700; }
+.tm-dest:hover { border-color: #5d9fd8; } .tm-dest:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+.tm-dest.on { color: var(--fg); border-color: #0b3d91; } .tm-dest.now { border-color: #e05cd8; box-shadow: 0 0 0 2px rgba(224,92,216,.25); }
+.tm-dest.main { font-size: 15px; }
+.tm-tour { font: inherit; font-size: 13px; font-weight: 800; border: 0; border-radius: 99px; padding: 6px 13px; background: #e05cd8; color: #fff; cursor: pointer; white-space: nowrap; }
+.tm-tour[aria-pressed="true"] { background: #1d1622; } .tm-tour:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+i.pin { display: inline-block; width: 10px; height: 10px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #fff; box-shadow: inset 0 0 0 2px #5d9fd8; flex: none; margin: 0 2px; }
+.tm-dest.on i.pin, .map-notes i.pin { background: #0b3d91; box-shadow: inset 0 0 0 2px #0b3d91; }
+.tm-zoom { position: absolute; right: 12px; bottom: 12px; z-index: 3; display: flex; flex-direction: column; gap: 0; background: rgba(255,255,255,.96); border-radius: 14px; box-shadow: 0 6px 22px rgba(29,22,34,.16); overflow: hidden; }
+.tm-zoom button { font: inherit; font-size: 18px; font-weight: 700; line-height: 1; min-width: 40px; height: 38px; border: 0; border-top: 1px solid var(--rule); background: transparent; color: var(--fg); cursor: pointer; }
+.tm-zoom button:first-child { border-top: 0; } .tm-zoom button:hover { background: var(--bg-2); } .tm-zoom button:focus-visible { outline: 2px solid var(--sky); outline-offset: -2px; }
+.tm-zoom .tm-follow { font-size: 11px; letter-spacing: .02em; padding: 0 6px; }
+.tm-zoom .tm-follow[aria-pressed="true"] { background: #0b3d91; color: #fff; }
+.tm-stage.is-empty .tm-zoom { display: none; }
+@media (max-width: 640px) { .tm-zoom { right: 8px; bottom: 8px; } .tm-zoom button { min-width: 36px; height: 34px; font-size: 16px; } .tm-zoom .tm-follow { font-size: 10px; } .tm-dest { font-size: 13.5px; } }
+.tm-card .tm-role { font-size: 13px; font-weight: 700; color: #0b3d91; margin: 0 0 4px; }
 .tm-stage:fullscreen { border-radius: 0; display: flex; flex-direction: column; background: #fff; }
 .tm-stage:fullscreen .tm-canvas { flex: 1; }
 @media (max-width: 640px) {
@@ -315,6 +335,30 @@ dialog form { padding: 20px 22px; }
 .row .acts { flex-wrap: wrap; justify-content: end; }
 @media (max-width: 560px) { .row { grid-template-columns: auto 1fr; } .row .acts { grid-column: 1 / -1; justify-content: start; } }
 
+/* Trip breakdown page (#trip/<id>, trip.js): headline numbers, highlights, then each day with its steps */
+.trip-page { padding-top: 26px; }
+.tb-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin: 10px 0 14px; }
+.tb-head h2 { margin: 0; }
+.tb-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.tb-note:empty { display: none; } .tb-note { margin: -6px 0 12px; }
+.tb-top { background: #fff; border-radius: 16px; padding: 12px 18px; box-shadow: 0 0 0 1px var(--rule); margin: 0 0 18px; }
+.tb-top h3, .tb-bar h3 { margin: 0 0 6px; font: 600 1.25rem var(--display); }
+.tb-top ol { margin: 0; padding-left: 1.3em; } .tb-top li { margin: 2px 0; } .tb-top .meta { color: var(--fg-2); font-size: 14px; }
+.tb-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
+.tb-days { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.tb-day { background: #fff; border-radius: 16px; box-shadow: 0 0 0 1px var(--rule); padding: 10px 14px 6px; }
+.tb-day.today { box-shadow: 0 0 0 2px var(--accent); }
+.tb-dh { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding-bottom: 6px; }
+.tb-dh .meta { color: var(--fg-2); font-size: 14px; }
+.tb-day ul { list-style: none; margin: 0; padding: 0; }
+.tb-step { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: start; padding: 8px 0; border-top: 1px solid var(--rule); }
+.tb-step .ico { font-size: 22px; line-height: 34px; text-align: center; } .tb-step canvas.mi { width: 34px; height: 34px; }
+.tb-step .title { font-weight: 700; } .tb-step .meta { color: var(--fg-2); font-size: 14px; }
+.tb-flag { display: inline-block; font-size: 12.5px; color: var(--warn); background: #fbeee6; border-radius: 99px; padding: 0 8px; margin: 2px 4px 0 0; }
+.tb-role { font-size: 12.5px; color: var(--sky); }
+.tb-share { display: block; height: 4px; max-width: 220px; border-radius: 3px; background: var(--bg-2); margin-top: 4px; overflow: hidden; } .tb-share i { display: block; height: 100%; background: var(--accent); }
+.tb-copy { white-space: pre-wrap; background: #fff; border-radius: 12px; padding: 12px; box-shadow: 0 0 0 1px var(--rule); font-size: 14px; }
+@media (max-width: 640px) { .tb-step { grid-template-columns: 30px 1fr; } .tb-step .acts { grid-column: 2; } .tb-acts .btn { flex: 1 1 auto; } }
 /* Rev 3 (Logan 2026-12-04, "make this program 100x better"): Plan, Reminders, Insights, smart import, offline app */
 .badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; margin-left: 4px; vertical-align: 1px; }
 .subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 16px; }

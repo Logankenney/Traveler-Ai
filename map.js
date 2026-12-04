@@ -1,17 +1,18 @@
-// Traveler Ai route map (Logan 2026-12-04: "an animation feature that shows the travel from one location to the next,
-// animated by the type of travel and highlights the route traveled"). It plays a trip's journeys in date order: each one
-// is drawn in the style of its mode, a marker moves along it, and the part already travelled is highlighted.
-// Rev 2 (Logan 2026-12-04, through the project coordinator): the marker is the traveller in the mode of travel (a plane,
-// a train, a boat, a bicycle, a car, or on foot), the whole route is highlighted light blue before it is travelled and
-// turns dark blue as it is travelled, and every destination is a dot on the map.
-// Rev 4 (Logan 08:32Z: "next clean the travel map site and app (to match) ... 1000x functionality and user experience"):
-// one stage with its controls on it; a timeline to drag, with a tick per journey; step journey by journey; keyboard
-// (Space, arrows, Home, F); full screen; click a place for its journeys; an empty state that gets you started; a sharper
-// poster drawn at poster size. The Windows app shows the same page.
-// Rev 3 (the Travel Map page redesign, 64h edit 14): a year to play on its own, a totals strip for what is shown (distance,
-// times around the Earth, places, the longest journey, distance by mode; no carbon figure is shown), and a poster of the
-// route to save as a picture, made on this device.
-// It draws from cities.js and world.js on this page. Nothing is fetched and nothing leaves the device.
+// Traveler Ai Travel Map: plays the journeys shown in date order, each drawn in the style of its mode, with the traveller
+// moving along it and the route turning from light blue (to travel) to dark blue (travelled). Logan 2026-12-04:
+//   Rev 1 "an animation feature that shows the travel from one location to the next, animated by the type of travel and
+//         highlights the route traveled".
+//   Rev 2 the traveller in the mode of travel (plane, train, boat, bicycle, car, on foot); every destination on the map.
+//   Rev 3 (64h edit 14) a year to play on its own, a totals strip, a poster saved as a picture.
+//   Rev 4 (08:32Z, edit 15) one stage with its controls; a timeline with a tick per journey; step journey by journey;
+//         keyboard (Space, arrows, Home, F); full screen; click a place for its journeys; an empty state.
+//   Rev 5 (09:51Z, edit 18) "make destinations more important, zoom in function for actions": pins sized by times
+//         reached, labels that never overlap, destination chips, an arrival pulse; a camera that follows each journey,
+//         flies to places and steps, and zooms by wheel, pinch, double click, keys and buttons, with drag to pan.
+//   Rev 6 (09:51Z "lets ramp it up and clean it up", edit 19) an overview of the whole route while zoomed in (click it
+//         to go there), nearby cities named for context when close, a destination tour, and the code tidied.
+// Logged as TA-ALG-09, 10 and 14. It draws from cities.js and world.js on this page. Nothing is fetched and nothing
+// leaves the device.
 (function () {
   'use strict';
   var TA = window.TravelerAi, cv = document.getElementById('route-map');
@@ -23,7 +24,8 @@
       nowEl = $('#map-now'), notesEl = $('#map-notes'), view = $('#view-map'),
       yearSel = $('#map-year'), statsEl = $('#map-stats'), posterBtn = $('#map-poster'), shown = [],
       prevBtn = $('#map-prev'), nextBtn = $('#map-next'), seek = $('#map-seek'), ticksEl = $('#map-ticks'), keyBtn = $('#map-key'), fullBtn = $('#map-full'),
-      cardEl = $('#map-card'), emptyEl = $('#map-empty'), skippedEl = $('#map-skipped'), dots = [], dragging = false, forced = null;
+      cardEl = $('#map-card'), emptyEl = $('#map-empty'), skippedEl = $('#map-skipped'), dots = [], dragging = false, forced = null,
+      zinBtn = $('#map-zin'), zoutBtn = $('#map-zout'), fitBtn = $('#map-fit'), followBtn = $('#map-follow'), destsEl = $('#map-dests');
 
   // How each mode is drawn. bend bows the line (a flight arcs up, a boat swings out); ties draws rails; loop is for an
   // outing that starts and ends in the same place.
@@ -45,6 +47,9 @@
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var legs = [], skipped = [], total = 0, t = 0, playing = false, last = 0, sig = '', W = 0, H = 0, fit = null, shownLeg = -1, started = false, DPR = 0;
+  // the camera: where the map looks (lon, lat) and how close (z, 1 = the whole route); it glides to goal
+  var cam = { lon: 0, lat: 0, z: 1 }, goal = { lon: 0, lat: 0, z: 1 }, follow = true, followed = -2, camRun = false, camLast = 0, ZMAX = 64,
+      places = {}, home = null, inset = null, tour = null;
 
   // ---- geometry --------------------------------------------------------------------------------------------------
   function rad(d) { return d * Math.PI / 180; }
@@ -86,7 +91,9 @@
       total += dur + GAP;
     });
     total = Math.max(0, total - GAP);
+    placesOf(v, id); stopTour(true);
     fitBounds();
+    renderDests();
     notes();
     totalsStrip();
     ticks();
@@ -101,9 +108,74 @@
     if (!legs.length) { lo = -170; hi = 190; la = -50; ha = 75; }
     var cLon = (lo + hi) / 2, cLat = (la + ha) / 2, spanLon = Math.max(hi - lo, 6), spanLat = Math.max(ha - la, 4);
     fit = { cLon: cLon, cLat: cLat, spanLon: spanLon, spanLat: spanLat, cos: Math.max(0.35, Math.cos(rad(Math.max(-70, Math.min(70, cLat))))) };
+    cam = fitFrame(); goal = fitFrame(); followed = -2;
   }
   function scale() { return Math.min(W * 0.8 / (fit.spanLon * fit.cos), H * 0.7 / fit.spanLat); }
-  function project(lon, lat, k) { return [W / 2 + (lon - fit.cLon) * fit.cos * k, H / 2 - (lat - fit.cLat) * k]; }
+  function project(lon, lat, k) { return [W / 2 + (lon - cam.lon) * fit.cos * k * cam.z, H / 2 - (lat - cam.lat) * k * cam.z]; }
+
+  // ---- places: where the route starts, the destinations (reached by a journey) and how often each is reached ------
+  function placesOf(v, tripId) {
+    places = {}; home = legs.length ? legs[0].from : null;
+    legs.forEach(function (g, i) {
+      [[g.from, g.geo[0], 0], [g.to, g.geo[g.geo.length - 1], 1]].forEach(function (c) {
+        var p = places[c[0]] || (places[c[0]] = { name: c[0], lon: c[1][0], lat: c[1][1], arrivals: 0, first: -1, main: false });
+        if (c[2] && !g.loop) { p.arrivals++; if (p.first < 0) p.first = i; }
+      });
+    });
+    var trip = v.db.trips.filter(function (x) { return x.id === tripId; })[0], d = trip && trip.destination && v.place(trip.destination);
+    Object.keys(places).forEach(function (n) { var p = places[n]; p.role = n === home ? 'start' : p.arrivals ? 'destination' : 'stop'; p.main = !!(d && d[0] === n);
+      p.rank = p.arrivals * 2 + (p.main ? 6 : 0) + (p.role === 'destination' ? 1 : 0); });
+  }
+  function dests() { return Object.keys(places).map(function (n) { return places[n]; }).filter(function (p) { return p.role === 'destination'; }).sort(function (a, b) { return a.first - b.first; }); }
+  function reachedAt(name) { return legs.some(function (g) { return !g.loop && g.to === name && t >= g.start + g.dur - 0.01; }); }
+  function renderDests() {
+    if (!destsEl) return; var ds = dests(); destsEl.hidden = !ds.length;
+    destsEl.innerHTML = ds.length ? '<span class="tm-dests-h">' + ds.length + (ds.length === 1 ? ' destination' : ' destinations') + '</span>' +
+      (ds.length > 1 ? '<button type="button" class="tm-tour" data-tour aria-pressed="false" title="Visit each destination in turn (T)">Tour</button>' : '') + ds.map(function (p) {
+      return '<button type="button" class="tm-dest' + (p.main ? ' main' : '') + '" data-dest="' + esc(p.name) + '" title="' + esc('Zoom to ' + p.name + (p.arrivals > 1 ? ', reached ' + p.arrivals + ' times' : '')) + '">' +
+        '<i class="pin" aria-hidden="true"></i>' + esc(p.name) + (p.arrivals > 1 ? ' <small>' + p.arrivals + '\u00d7</small>' : '') + '</button>'; }).join('') : '';
+  }
+
+  // ---- the camera: frames for each action, gliding to them, zoom and pan ------------------------------------------
+  function fitFrame() { return { lon: fit.cLon, lat: fit.cLat, z: 1 }; }
+  function frameBox(lo, hi, la, ha, minLon, minLat) {          // the closest view that holds the box with room around it
+    size(); var k = scale(), sl = Math.max(hi - lo, minLon), sa = Math.max(ha - la, minLat), side = 56;   // side: the zoom buttons' strip on the right
+    var z = Math.min(ZMAX, Math.min((W - side) * 0.62 / (sl * fit.cos * k), H * 0.5 / (sa * k)));
+    return z <= 1.05 ? fitFrame() : { lon: (lo + hi) / 2 + side / 2 / (fit.cos * k * z), lat: (la + ha) / 2, z: z };
+  }
+  function frameLeg(i) {
+    var lo = Infinity, hi = -Infinity, la = Infinity, ha = -Infinity;
+    legs[i].geo.forEach(function (p) { lo = Math.min(lo, p[0]); hi = Math.max(hi, p[0]); la = Math.min(la, p[1]); ha = Math.max(ha, p[1]); });
+    return frameBox(lo, hi, la, ha, 1.6, 1);
+  }
+  function framePlace(name) { var p = places[name]; if (!p) return goal; var f = frameBox(p.lon - 2.5, p.lon + 2.5, p.lat - 1.6, p.lat + 1.6, 0, 0);
+    var z = Math.max(goal.z, f.z); return { lon: p.lon + 28 / (fit.cos * scale() * z), lat: p.lat, z: z }; }
+  function legAt() { if (t >= total - 1e-6) return -1; for (var i = 0; i < legs.length; i++) if (t < legs[i].start + legs[i].dur + GAP) return i; return -1; }
+  function followNow() { if (!follow || !legs.length) return; var i = legAt(); if (i !== followed) { followed = i; goal = i >= 0 ? frameLeg(i) : fitFrame(); } }
+  function camStep(dt) {                                       // glide: centre straight, zoom in steps of equal ratio
+    if (still) { cam = { lon: goal.lon, lat: goal.lat, z: goal.z }; return true; }
+    var f = 1 - Math.exp(-dt * 4.2), lz = Math.log(cam.z), gz = Math.log(goal.z);
+    cam = { lon: cam.lon + (goal.lon - cam.lon) * f, lat: cam.lat + (goal.lat - cam.lat) * f, z: Math.exp(lz + (gz - lz) * f) };
+    if (Math.abs(goal.lon - cam.lon) * cam.z < 0.01 && Math.abs(goal.lat - cam.lat) * cam.z < 0.01 && Math.abs(gz - lz) < 0.003) { cam = { lon: goal.lon, lat: goal.lat, z: goal.z }; return true; }
+    return false;
+  }
+  function moving() { return cam.lon !== goal.lon || cam.lat !== goal.lat || cam.z !== goal.z; }
+  function kick() { if (camRun || playing || !moving()) return; camRun = true; camLast = performance.now(); requestAnimationFrame(camTick); }
+  function camTick(now) {
+    if (playing) { camRun = false; return; }                   // the player's own frames move the camera
+    var done = camStep(Math.min(0.1, Math.max(0, (now - camLast) / 1000))); camLast = now; draw();
+    if (done) camRun = false; else requestAnimationFrame(camTick);
+  }
+  function setFollow(on) { follow = on; followed = -2; if (followBtn) { followBtn.setAttribute('aria-pressed', String(on)); followBtn.title = on ? 'Following each journey up close (Z). Press to stop.' : 'Follow each journey up close (Z)'; } }
+  function zoomBy(f, x, y, now) {                              // zoom about a point on the map, keeping it under the pointer
+    if (!legs.length) return; size(); var k = scale(), b = now ? cam : goal; if (x == null) { x = W / 2; y = H / 2; }
+    var z = Math.max(0.7, Math.min(ZMAX, b.z * f)), lon = b.lon + (x - W / 2) / (fit.cos * k * b.z), lat = b.lat - (y - H / 2) / (k * b.z);
+    goal = { lon: lon - (x - W / 2) / (fit.cos * k * z), lat: Math.max(-80, Math.min(80, lat + (y - H / 2) / (k * z))), z: z };
+    setFollow(false); if (now) { cam = { lon: goal.lon, lat: goal.lat, z: goal.z }; draw(); } else { kick(); draw(); }
+  }
+  function pan(dx, dy) { var k = scale(); cam = { lon: cam.lon - dx / (fit.cos * k * cam.z), lat: Math.max(-80, Math.min(80, cam.lat + dy / (k * cam.z))), z: cam.z };
+    goal = { lon: cam.lon, lat: cam.lat, z: cam.z }; draw(); }
+  function flyTo(g) { goal = g; kick(); draw(); }
 
   // screen points of a journey, with its mode's bow, or a small round outing for a loop
   function screenPath(g, k) {
@@ -256,9 +328,9 @@
   function land(k) {
     ctx.fillStyle = SEA; ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = 'rgba(43, 123, 191, .08)'; ctx.lineWidth = 1; if (ctx.setLineDash) ctx.setLineDash([]);
-    var step = fit.spanLon > 120 ? 30 : fit.spanLon > 30 ? 10 : fit.spanLon > 8 ? 2 : 1;
-    for (var lon = Math.floor((fit.cLon - 400) / step) * step; lon <= fit.cLon + 400; lon += step) { var x = project(lon, 0, k)[0]; if (x < 0 || x > W) continue; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-    for (var lat = -80; lat <= 80; lat += step) { var y = project(0, lat, k)[1]; if (y < 0 || y > H) continue; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    var span = fit.spanLon / cam.z, step = span > 120 ? 30 : span > 30 ? 10 : span > 8 ? 2 : span > 2 ? 1 : 0.25;
+    for (var lon = Math.floor((cam.lon - Math.min(400, span * 2)) / step) * step; lon <= cam.lon + Math.min(400, span * 2); lon += step) { var x = project(lon, 0, k)[0]; if (x < 0 || x > W) continue; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (var lat = Math.max(-80, Math.floor((cam.lat - span) / step) * step); lat <= Math.min(80, cam.lat + span); lat += step) { var y = project(0, lat, k)[1]; if (y < 0 || y > H) continue; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
     (window.TA_WORLD || []).forEach(function (poly) {
       [-360, 0, 360].forEach(function (off) {
         ctx.beginPath(); poly.forEach(function (p, i) { var q = project(p[0] + off, p[1], k); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
@@ -266,15 +338,32 @@
       });
     });
   }
-  function label(text, x, y, strong) {
-    ctx.font = (strong ? '600 ' : '') + '12px system-ui, -apple-system, Segoe UI, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255,255,255,.9)'; if (ctx.setLineDash) ctx.setLineDash([]);
-    ctx.strokeText(text, x + 8, y - 9); ctx.fillStyle = strong ? '#1d1622' : '#5a5060'; ctx.fillText(text, x + 8, y - 9);
+  function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  // a place name: destinations on a white label centred above their pin, other places small beside their dot; a label
+  // that would cover another is left out (the most important are placed first), unless it must show
+  function tag(text, x, y, o, boxes, must) {
+    ctx.font = o.weight + ' ' + o.size + 'px system-ui, -apple-system, Segoe UI, sans-serif'; if (ctx.setLineDash) ctx.setLineDash([]);
+    var m = ctx.measureText && ctx.measureText(text), w = (m && m.width || text.length * o.size * 0.55) + (o.pill ? 14 : 4), h = o.size + (o.pill ? 8 : 4), bx = o.pill ? x - w / 2 : x + 7, by = o.pill ? y - h : y - 9 - h / 2;
+    if (!must && boxes.some(function (b) { return bx < b[0] + b[2] && bx + w > b[0] && by < b[1] + b[3] && by + h > b[1]; })) return;
+    boxes.push([bx - 2, by - 2, w + 4, h + 4]); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (o.pill) { rr(bx, by, w, h, h / 2); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill(); ctx.lineWidth = o.ring ? 2 : 1; ctx.strokeStyle = o.ring || 'rgba(29,22,34,.14)'; ctx.stroke(); }
+    else { ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(text, bx + w / 2, by + h / 2); }
+    ctx.fillStyle = o.color; ctx.fillText(text, bx + w / 2, by + h / 2 + 0.5);
+  }
+  function pin(x, y, r, on, ring) {                             // a map pin with its tip on the place
+    var cy = y - r * 1.85;
+    ctx.beginPath(); ctx.ellipse ? ctx.ellipse(x, y, r * 0.7, r * 0.25, 0, 0, Math.PI * 2) : ctx.arc(x, y, r * 0.4, 0, Math.PI * 2); ctx.fillStyle = 'rgba(29,22,34,.18)'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.bezierCurveTo(x - r * 0.3, y - r * 0.8, x - r, cy + r * 0.6, x - r, cy); ctx.arc(x, cy, r, Math.PI, 0);
+    ctx.bezierCurveTo(x + r, cy + r * 0.6, x + r * 0.3, y - r * 0.8, x, y); ctx.closePath();
+    ctx.fillStyle = on ? DONE : '#fff'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = ring || (on ? '#fff' : TODO_LINE); ctx.stroke();
+    circle(ctx, x, cy, r * 0.38); ctx.fillStyle = on ? '#fff' : TODO_LINE; ctx.fill();
+    return cy - r;
   }
 
   function draw() {
     if ((view && view.hidden) || !cv.clientWidth) return;            // nothing to draw while its page is not shown
-    size(); var k = scale(); land(k); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; dots = [];
+    size(); followNow(); kick(); var k = scale(); land(k); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; dots = [];
+    if (cv.style) { cv.style.touchAction = cam.z > 1.02 ? 'none' : 'pan-y'; }
     var reached = {}, head = null, current = -1;
     var paths = legs.map(function (g) { return screenPath(g, k); }), heading = 0, mode = null, lastAt = null;
     paths.forEach(function (pts, i) {                                                          // the whole route, light blue
@@ -294,41 +383,95 @@
       if (f < 1 || (t - g.start - g.dur) < GAP) { head = done[done.length - 1]; current = i; heading = h; mode = g.mode; }
     });
     if (t >= total) { current = -1; if (lastAt) { head = lastAt.at; heading = lastAt.heading; mode = lastAt.mode; } }
-    // every place is a dot: dark blue once reached, white ringed light blue before; the next destination is ringed
-    var seen = {}, next = current >= 0 ? legs[current].to : null;
-    legs.forEach(function (g) {
-      [[g.from, g.geo[0]], [g.to, g.geo[g.geo.length - 1]]].forEach(function (c) {
-        if (seen[c[0]]) return; seen[c[0]] = true; var p = project(c[1][0], c[1][1], k), on = reached[c[0]]; dots.push({ name: c[0], x: p[0], y: p[1] });
-        if (ctx.setLineDash) ctx.setLineDash([]);
-        if (c[0] === next && !on) { ctx.beginPath(); ctx.arc(p[0], p[1], 10, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = TODO_LINE; ctx.stroke(); }
-        ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, Math.PI * 2); ctx.fillStyle = on ? DONE : '#fff'; ctx.fill();
-        ctx.lineWidth = 2.5; ctx.strokeStyle = on ? '#fff' : TODO_LINE; ctx.stroke();
-        label(c[0], p[0], p[1], on);
-      });
+    // destinations are pins, larger the more often they are reached (the trip's own destination largest), dark blue once
+    // reached; the start and places only left from are dots. The next destination is ringed in orchid; an arrival pulses.
+    var next = current >= 0 && !legs[current].loop ? legs[current].to : null, boxes = [], all = Object.keys(places).map(function (n) { return places[n]; });
+    if (ctx.setLineDash) ctx.setLineDash([]);
+    legs.forEach(function (g) { var a = t - g.start - g.dur, p = places[g.to]; if (g.loop || still || a < 0 || a > 1.4 || !p) return;
+      var q = project(p.lon, p.lat, k); circle(ctx, q[0], q[1], 10 + a * 38); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(224,92,216,' + (1 - a / 1.4).toFixed(2) + ')'; ctx.stroke(); });
+    all.sort(function (a, b) { return a.rank - b.rank; }).forEach(function (p) {
+      var q = project(p.lon, p.lat, k), on = !!reached[p.name]; p.x = q[0]; p.y = q[1];
+      if (p.role !== 'destination') { circle(ctx, q[0], q[1], 5); ctx.fillStyle = on ? DONE : '#fff'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = on ? '#fff' : TODO_LINE; ctx.stroke();
+        dots.push({ name: p.name, x: q[0], y: q[1] }); boxes.push([q[0] - 6, q[1] - 6, 12, 12]); p.top = q[1]; return; }
+      var r = 7 + Math.min(3, p.arrivals - 1) * 1.3 + (p.main ? 2.5 : 0), isNext = p.name === next && !on;
+      if (isNext) { circle(ctx, q[0], q[1] - r * 1.85, r + 5 + Math.sin(t * 6) * 1.5); ctx.lineWidth = 2.5; ctx.strokeStyle = RIDER; ctx.stroke(); }
+      p.top = pin(q[0], q[1], r, on, isNext ? RIDER : null); dots.push({ name: p.name, x: q[0], y: q[1] - r * 1.6 }); boxes.push([q[0] - r, p.top, r * 2, q[1] - p.top]);
     });
+    all.sort(function (a, b) { return (b.name === next) - (a.name === next) || b.rank - a.rank; }).forEach(function (p) {
+      var on = !!reached[p.name];
+      if (p.role === 'destination') tag(p.name, p.x, p.top - 4, { pill: true, size: p.main ? 15 : 13.5, weight: 700, color: on ? '#1d1622' : '#5a5060', ring: p.name === next && !on ? RIDER : p.main ? DONE : null }, boxes, p.name === next || p.main);
+      else tag(p.name, p.x, p.y, { size: 11.5, weight: 600, color: '#5a5060' }, boxes, false);
+    });
+    if (cam.z >= 3) nearby(k, boxes);
     // the traveller, in the mode of the journey under way (and resting at the last place when the route is done)
     if (head && mode) marker(head[0], head[1], mode, heading, t * 9);
+    overview(paths.length ? k : 0);
     if (seek && !dragging) seek.value = total ? Math.round(t / total * 1000) : 1000;
     caption(current);
   }
 
+  // close in, the known cities nearby are named faintly for context, where there is room (none of the route's places)
+  function nearby(k, boxes) {
+    (window.TA_CITIES || []).forEach(function (c) {
+      if (places[c[0]]) return; var lon = c[2] + 360 * Math.round((cam.lon - c[2]) / 360), q = project(lon, c[1], k);
+      if (q[0] < 8 || q[0] > W - 8 || q[1] < 14 || q[1] > H - 8) return;
+      var n = boxes.length; tag(c[0], q[0], q[1], { size: 11, weight: 500, color: 'rgba(90,80,96,.75)' }, boxes, false); if (boxes.length === n) return;
+      circle(ctx, q[0], q[1], 2.5); ctx.fillStyle = 'rgba(90,80,96,.55)'; ctx.fill();
+    });
+  }
+  // while zoomed in, a small view of the whole route with the part on screen outlined; a click there goes to that point
+  function overview(k) {
+    inset = null; if (!k || cam.z < 1.6 || forced) return;
+    var w = W < 520 ? 92 : 168, h = Math.round(w * 0.62), x0 = 12, y0 = H - h - 12, kk = Math.min(w * 0.84 / (fit.spanLon * fit.cos), h * 0.78 / fit.spanLat),
+        at = function (lon, lat) { return [x0 + w / 2 + (lon - fit.cLon) * fit.cos * kk, y0 + h / 2 - (lat - fit.cLat) * kk]; };
+    inset = { x: x0, y: y0, w: w, h: h, kk: kk };
+    if (ctx.setLineDash) ctx.setLineDash([]);
+    rr(x0, y0, w, h, 10); ctx.fillStyle = 'rgba(255,255,255,.93)'; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(29,22,34,.16)'; ctx.stroke();
+    ctx.save(); rr(x0, y0, w, h, 10); ctx.clip();
+    legs.forEach(function (g) { ctx.beginPath(); g.geo.forEach(function (p, i) { var q = at(p[0], p[1]); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+      ctx.lineWidth = 1.6; ctx.strokeStyle = t >= g.start + g.dur ? DONE : TODO_LINE; ctx.stroke(); });
+    Object.keys(places).forEach(function (n) { var p = places[n], q = at(p.lon, p.lat); if (p.role !== 'destination') return; circle(ctx, q[0], q[1], 2.4); ctx.fillStyle = RIDER; ctx.fill(); });
+    var sk = k * cam.z, a = at(cam.lon - W / 2 / (fit.cos * sk), cam.lat + H / 2 / sk), b = at(cam.lon + W / 2 / (fit.cos * sk), cam.lat - H / 2 / sk);
+    var rw = Math.max(8, b[0] - a[0]), rh = Math.max(6, b[1] - a[1]), rx = (a[0] + b[0] - rw) / 2, ry = (a[1] + b[1] - rh) / 2;   // never smaller than a few pixels
+    ctx.fillStyle = 'rgba(224,92,216,.14)'; ctx.fillRect(rx, ry, rw, rh); ctx.lineWidth = 1.5; ctx.strokeStyle = RIDER; ctx.strokeRect(rx, ry, rw, rh);
+    ctx.restore();
+  }
+  function inInset(x, y) { return inset && x >= inset.x && x <= inset.x + inset.w && y >= inset.y && y <= inset.y + inset.h; }
+
+  // ---- the destination tour: each destination in the order reached, its card open, then the whole route again ------
+  function stopTour(quiet) {
+    if (!tour) return; clearTimeout(tour.timer); tour = null; renderTourBtn();
+    if (!quiet && nowEl) nowEl.textContent = 'Tour stopped.';
+  }
+  function tourStep() {
+    var ds = dests(); if (!tour) return;
+    if (tour.i >= ds.length) { stopTour(true); if (cardEl) cardEl.hidden = true; flyTo(fitFrame()); if (nowEl) nowEl.textContent = 'Tour complete: ' + ds.length + ' destination' + (ds.length === 1 ? '' : 's') + '.'; return; }
+    var p = ds[tour.i]; placeCard(p.name);
+    if (nowEl) nowEl.textContent = 'Destination ' + (tour.i + 1) + ' of ' + ds.length + ': ' + p.name + (p.arrivals > 1 ? ', reached ' + p.arrivals + ' times' : '');
+    tour.i++; tour.timer = setTimeout(tourStep, 3200 / speed());
+  }
+  function startTour() { if (!dests().length) return; setPlaying(false); setFollow(false); tour = { i: 0, timer: 0 }; renderTourBtn(); tourStep(); }
+  function renderTourBtn() { var b = destsEl && destsEl.querySelector && destsEl.querySelector('[data-tour]'); if (b) { b.textContent = tour ? 'Stop tour' : 'Tour'; b.setAttribute('aria-pressed', String(!!tour)); } }
+
   function caption(i) {
     if (i === shownLeg && !(i < 0 && t >= total)) return; shownLeg = i;
+    Array.prototype.forEach.call((destsEl && destsEl.children) || [], function (b) { var n = b.getAttribute && b.getAttribute('data-dest'); if (n && b.classList) { b.classList.toggle('on', reachedAt(n)); b.classList.toggle('now', i >= 0 && legs[i].to === n && !legs[i].loop); } });
     Array.prototype.forEach.call((ticksEl && ticksEl.children) || [], function (b, j) { if (b.classList) { b.classList.toggle('on', legs[j] && t >= legs[j].start + legs[j].dur - 0.01); b.classList.toggle('now', j === i); } });
     if (!nowEl) return;
     if (i < 0) { nowEl.textContent = legs.length ? (!started ? 'The whole route is shown. Press Play to travel it.' : t >= total ? 'Route complete: ' + legs.length + ' journey' + (legs.length === 1 ? '' : 's') + '.' : 'Press Play to travel the route.') : ''; return; }
-    var g = legs[i];
-    nowEl.textContent = 'Journey ' + (i + 1) + ' of ' + legs.length + ': ' + g.icon + ' ' + g.label + ', ' + (g.loop ? 'around ' + g.from : g.from + ' to ' + g.to) +
-      (g.when ? ', ' + g.when : '') + (g.planned ? ' (planned)' : '');
+    nowEl.textContent = legText(i);
   }
+  function route(g) { return g.loop ? 'around ' + g.from : g.from + ' to ' + g.to; }
+  function legText(i) { var g = legs[i]; return 'Journey ' + (i + 1) + ' of ' + legs.length + ': ' + g.icon + ' ' + g.label + ', ' + route(g) + (g.when ? ', ' + g.when : '') + (g.planned ? ' (planned)' : ''); }
   function notes() {
     if (!notesEl) return;
     var html = '<span class="legend">' + Object.keys(STYLE).map(function (m) { var mo = TA.view().modeOf(m);
       return '<span><canvas class="mi" data-mode="' + m + '" width="30" height="30" aria-hidden="true"></canvas><i class="sw sw-' + m + '" aria-hidden="true"></i>' + esc(mo.label) + '</span>'; }).join('') +
       '<span><i class="sw sw-todo" aria-hidden="true"></i>Route to travel</span>' +
       '<span><i class="sw sw-hl" aria-hidden="true"></i>Travelled so far</span>' +
-      '<span><i class="dot" aria-hidden="true"></i>Destination</span></span>' +
-      '<span class="keys"><kbd>Space</kbd> play or pause <kbd>&larr;</kbd> <kbd>&rarr;</kbd> journey by journey <kbd>Home</kbd> from the start <kbd>F</kbd> full screen. Click a place for its journeys.</span>';
+      '<span><i class="pin" aria-hidden="true"></i>Destination (larger when reached more often)</span><span><i class="dot" aria-hidden="true"></i>Start</span></span>' +
+      '<span class="keys"><kbd>Space</kbd> play or pause <kbd>&larr;</kbd> <kbd>&rarr;</kbd> journey by journey <kbd>Home</kbd> from the start <kbd>F</kbd> full screen ' +
+      '<kbd>+</kbd> <kbd>&minus;</kbd> zoom <kbd>0</kbd> whole route <kbd>Z</kbd> follow each journey <kbd>T</kbd> destination tour. Scroll, pinch or double click to zoom, drag to move. Click a place or a destination for its journeys.</span>';
     notesEl.innerHTML = html;
     if (skippedEl) { skippedEl.hidden = !skipped.length; skippedEl.textContent = skipped.length ? 'Not on the map yet, because the place is not in Traveler Ai\'s list: ' +
       skipped.map(function (l) { return (l.from || '?') + ' to ' + (l.to || '?'); }).join('; ') + '. Use a nearby city to see it.' : ''; }
@@ -353,7 +496,7 @@
   // ---- a poster of the route, saved as a picture: the whole route travelled, a title and the totals ---------------
   function poster() {
     if (!legs.length) { if (nowEl) nowEl.textContent = 'Add journeys between known places first: the poster shows the route.'; return; }
-    var keep = t, wasPlaying = playing; setPlaying(false); t = total; shownLeg = -2; forced = { w: 1120, h: 700, dpr: 1.7 }; draw();
+    var keep = t, wasPlaying = playing, kc = cam, kg = goal, kf = follow; setPlaying(false); follow = false; t = total; shownLeg = -2; forced = { w: 1120, h: 700, dpr: 1.7 }; cam = goal = fitFrame(); draw();
     var v = TA.view(), s = v.totals(shown), w = 2000, p = document.createElement('canvas'), c = p.getContext('2d');
     p.width = w; p.height = 220 + Math.round((w - 160) * 700 / 1120) + 160; c.fillStyle = '#f7f4f6'; c.fillRect(0, 0, p.width, p.height);
     var trip = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : 'All journeys', yr = yearSel && yearSel.value !== 'all' ? yearSel.value : (s.years.length ? s.years[0] + (s.years.length > 1 ? '\u2013' + s.years[s.years.length - 1] : '') : '');
@@ -366,7 +509,7 @@
     p.toBlob(function (b) { if (!b) return; var a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = name;
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
       if (nowEl) nowEl.textContent = 'Poster saved as ' + name + '.'; }, 'image/png');
-    forced = null; t = keep; shownLeg = -2; draw(); if (wasPlaying) setPlaying(true);
+    forced = null; cam = kc; goal = kg; follow = kf; t = keep; shownLeg = -2; draw(); if (wasPlaying) setPlaying(true);
   }
   // every <canvas class="mi" data-mode> in root shows the same traveller the map does (legend, travel log, trip page)
   function drawIcons(root) {
@@ -383,14 +526,13 @@
   function ticks() {
     if (!ticksEl) return;
     ticksEl.innerHTML = legs.map(function (g, i) { return '<button type="button" tabindex="-1" data-tick="' + i + '" style="left:' + (total ? 100 * (g.start + g.dur) / total : 0).toFixed(2) + '%" title="' +
-      esc((i + 1) + '. ' + g.icon + ' ' + (g.loop ? 'around ' + g.from : g.from + ' to ' + g.to) + (g.when ? ', ' + g.when : '')) + '"></button>'; }).join('');
+      esc((i + 1) + '. ' + g.icon + ' ' + route(g) + (g.when ? ', ' + g.when : '')) + '"></button>'; }).join('');
   }
   function doneUpTo() { var k = -1; legs.forEach(function (g, i) { if (t >= g.start + g.dur - 0.01) k = i; }); return k; }
   function stepTo(i) {                           // show journeys up to i travelled, paused there (-1: the start)
     if (!legs.length) return; setPlaying(false); started = true;
     i = Math.max(-1, Math.min(legs.length - 1, i)); t = i < 0 ? 0 : legs[i].start + legs[i].dur; shownLeg = -2; draw();
-    if (nowEl && i >= 0) { var g = legs[i]; nowEl.textContent = 'Journey ' + (i + 1) + ' of ' + legs.length + ': ' + g.icon + ' ' + g.label + ', ' + (g.loop ? 'around ' + g.from : g.from + ' to ' + g.to) + (g.when ? ', ' + g.when : '') + (g.planned ? ' (planned)' : ''); }
-    if (i < 0 && nowEl) nowEl.textContent = 'At the start of the route.';
+    if (nowEl) nowEl.textContent = i < 0 ? 'At the start of the route.' : legText(i);
   }
   function next() { stepTo(doneUpTo() + 1); }
   function prev() { var k = doneUpTo(); stepTo(k >= 0 && t > legs[k].start + legs[k].dur + 0.05 ? k : k - 1); }
@@ -399,8 +541,10 @@
   function placeCard(name) {
     if (!cardEl) return; var v = TA.view(), nm = function (p) { var q = v.place(p); return q ? q[0] : String(p || '').trim(); };
     var here = shown.filter(function (l) { return nm(l.from) === name || nm(l.to) === name; }), done = here.filter(function (l) { return v.legWhen(l) === 'past'; });
-    var dates = here.map(function (l) { return l.depart; }).filter(Boolean).sort();
-    cardEl.innerHTML = '<button type="button" class="tm-x" data-card-close aria-label="Close">&times;</button><h4>' + esc(name) + '</h4>' +
+    var dates = here.map(function (l) { return l.depart; }).filter(Boolean).sort(), p = places[name];
+    var role = !p ? '' : p.role === 'start' ? 'Where the route starts' : p.role === 'destination' ? (p.main ? 'The trip\'s destination' : 'Destination') + (p.arrivals > 1 ? ', reached ' + p.arrivals + ' times' : '') : 'Left from on the way';
+    if (p) flyTo(framePlace(name));
+    cardEl.innerHTML = '<button type="button" class="tm-x" data-card-close aria-label="Close">&times;</button><h4>' + esc(name) + '</h4>' + (role ? '<p class="tm-role">' + esc(role) + '</p>' : '') +
       '<p class="small">' + here.length + ' journey' + (here.length === 1 ? '' : 's') + (done.length < here.length ? ' (' + (here.length - done.length) + ' planned)' : '') +
       (dates.length ? ' &middot; ' + esc(v.fmtDate(dates[0])) + (dates.length > 1 ? ' to ' + esc(v.fmtDate(dates[dates.length - 1])) : '') : '') + '</p><ul>' +
       here.slice(0, 8).map(function (l) { var mo = v.modeOf(l.mode); return '<li><span>' + mo.icon + ' ' + esc(nm(l.from) + ' to ' + nm(l.to)) + ' <span class="small">' + esc(v.fmtDate(l.depart)) + '</span></span>' +
@@ -430,8 +574,8 @@
   function tick(now) {
     if (!playing) return;
     var dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
-    t = Math.min(total, t + dt * speed()); draw();
-    if (t >= total) { setPlaying(false); draw(); return; }
+    t = Math.min(total, t + dt * speed()); camStep(dt); draw();
+    if (t >= total) { setPlaying(false); draw(); kick(); return; }
     if (view && view.hidden) { setPlaying(false); return; }               // stop when the tab is left; Play resumes
     requestAnimationFrame(tick);
   }
@@ -474,6 +618,11 @@
   };
   TA.drawIcons = drawIcons;
   TA._place = placeCard;                            // a place's card by name (TA-ALG-10 log)
+  TA._mapView = function () {                       // the destinations and where the camera is going (TA-ALG-14 log)
+    var r = function (x, d) { return Math.round(x * d) / d; };
+    return { destinations: dests().map(function (p) { return { name: p.name, reached: p.arrivals, main: p.main }; }), start: home,
+      camera: { lon: r(goal.lon, 100), lat: r(goal.lat, 100), zoom: r(goal.z, 10), follow: follow }, touring: !!tour };
+  };
 
   sel.addEventListener('change', function () { fillTrips(); build(true); show(); });
   if (yearSel) yearSel.addEventListener('change', function () { build(true); show(); });
@@ -489,8 +638,35 @@
   function fullScreen() { if (!view.requestFullscreen) return; if (document.fullscreenElement) document.exitFullscreen(); else view.requestFullscreen().catch(function () {}); }
   if (fullBtn) fullBtn.addEventListener('click', fullScreen);
   document.addEventListener('fullscreenchange', function () { if (fullBtn) fullBtn.textContent = document.fullscreenElement === view ? 'Exit full screen' : 'Full screen'; draw(); });
-  cv.addEventListener('click', function (e) { var d = dotAt(e.offsetX, e.offsetY); if (d) placeCard(d.name); else if (cardEl) cardEl.hidden = true; });
-  cv.addEventListener('mousemove', function (e) { cv.style.cursor = dotAt(e.offsetX, e.offsetY) ? 'pointer' : ''; });
+  var ptrs = {}, moved = false;
+  cv.addEventListener('click', function (e) {
+    if (moved) { moved = false; return; } stopTour(false); var x = e.offsetX, y = e.offsetY, d;
+    if (inInset(x, y)) { flyTo({ lon: fit.cLon + (x - inset.x - inset.w / 2) / (fit.cos * inset.kk), lat: fit.cLat - (y - inset.y - inset.h / 2) / inset.kk, z: Math.max(goal.z, 2) }); setFollow(false); return; }
+    if ((d = dotAt(x, y))) placeCard(d.name); else if (cardEl) cardEl.hidden = true;
+  });
+  cv.addEventListener('mousemove', function (e) { cv.style.cursor = dotAt(e.offsetX, e.offsetY) || inInset(e.offsetX, e.offsetY) ? 'pointer' : cam.z > 1.02 ? 'grab' : ''; });
+  cv.addEventListener('wheel', function (e) { if (!legs.length) return; e.preventDefault(); var d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+    zoomBy(Math.exp(-Math.max(-300, Math.min(300, d)) * 0.0022), e.offsetX, e.offsetY, true); }, { passive: false });
+  cv.addEventListener('dblclick', function (e) { e.preventDefault(); zoomBy(e.shiftKey ? 0.5 : 2.2, e.offsetX, e.offsetY, false); });
+  cv.addEventListener('pointerdown', function (e) { if (e.button > 0) return; if (tour) stopTour(false); ptrs[e.pointerId] = [e.offsetX, e.offsetY]; moved = false;
+    if (cv.setPointerCapture) try { cv.setPointerCapture(e.pointerId); } catch (x) { /* already released */ } });
+  cv.addEventListener('pointermove', function (e) {
+    var p = ptrs[e.pointerId], ids = Object.keys(ptrs); if (!p) return;
+    if (ids.length === 1) { var dx = e.offsetX - p[0], dy = e.offsetY - p[1]; if (!moved && Math.hypot(dx, dy) < 4) return; if (!moved) { moved = true; setFollow(false); } pan(dx, dy); cv.style.cursor = 'grabbing'; }
+    else if (ids.length === 2) { var o = ptrs[ids[0] === String(e.pointerId) ? ids[1] : ids[0]], d0 = Math.hypot(p[0] - o[0], p[1] - o[1]), d1 = Math.hypot(e.offsetX - o[0], e.offsetY - o[1]);
+      if (d0 > 0) { moved = true; zoomBy(d1 / d0, (e.offsetX + o[0]) / 2, (e.offsetY + o[1]) / 2, true); } }
+    ptrs[e.pointerId] = [e.offsetX, e.offsetY];
+  });
+  ['pointerup', 'pointercancel'].forEach(function (n) { cv.addEventListener(n, function (e) { delete ptrs[e.pointerId]; cv.style.cursor = ''; }); });
+  if (zinBtn) zinBtn.addEventListener('click', function () { zoomBy(1.8); });
+  if (zoutBtn) zoutBtn.addEventListener('click', function () { zoomBy(1 / 1.8); });
+  if (fitBtn) fitBtn.addEventListener('click', function () { if (cardEl) cardEl.hidden = true; flyTo(fitFrame()); });
+  if (followBtn) followBtn.addEventListener('click', function () { setFollow(!follow); if (!follow) return; draw(); if (!legs.length || legAt() < 0) flyTo(fitFrame()); });
+  if (destsEl) destsEl.addEventListener('click', function (e) {
+    var c = e.target.closest ? e.target : null, b;
+    if (c && c.closest('[data-tour]')) { if (tour) stopTour(false); else startTour(); }
+    else if (c && (b = c.closest('[data-dest]'))) { stopTour(true); placeCard(b.getAttribute('data-dest')); }
+  });
   if (cardEl) cardEl.addEventListener('click', function (e) { if (e.target.closest('[data-card-close]')) cardEl.hidden = true; });
   if (emptyEl) emptyEl.addEventListener('click', function (e) {
     var b = e.target.closest('[data-empty]'); if (!b) return; var w = b.getAttribute('data-empty');
@@ -506,8 +682,10 @@
     else if (k === 'ArrowRight') { e.preventDefault(); next(); } else if (k === 'ArrowLeft') { e.preventDefault(); prev(); }
     else if (k === 'Home') { e.preventDefault(); restart(); } else if (k === 'f' || k === 'F') fullScreen();
     else if (k === 'Escape' && cardEl) cardEl.hidden = true;
+    else if (k === '+' || k === '=') zoomBy(1.8); else if (k === '-' || k === '_') zoomBy(1 / 1.8);
+    else if (k === '0') flyTo(fitFrame()); else if (k === 't' || k === 'T') { if (tour) stopTour(false); else startTour(); } else if (k === 'z' || k === 'Z') { if (followBtn) followBtn.click(); else setFollow(!follow); }
   });
-  if (playBtn) playBtn.addEventListener('click', function () { started = true; if (playing) setPlaying(false); else if (t >= total) restart(); else setPlaying(true); });
+  if (playBtn) playBtn.addEventListener('click', function () { stopTour(true); started = true; if (playing) setPlaying(false); else if (t >= total) restart(); else setPlaying(true); });
   if (restartBtn) restartBtn.addEventListener('click', restart);
   window.addEventListener('resize', function () { draw(); });
 

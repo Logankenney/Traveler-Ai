@@ -266,6 +266,11 @@
     return { journeys: t.journeys, planned: t.planned, km: Math.round(t.km), miles: Math.round(t.km * 0.621371), aroundEarth: Math.round(t.km / 40075 * 100) / 100,
       places: Object.keys(t.places).length, modes: t.modes, longest: t.longest, years: Object.keys(t.years).sort() }; }
   function icons(root) { if (window.TravelerAi.drawIcons) window.TravelerAi.drawIcons(root); }
+  // the trip page (trip.js, Logan 2026-12-04 09:50Z) reads the log and the helpers through lists(); it changes nothing itself
+  window.TravelerAi.lists = function () { return { db: db, CATS: CATS, MODES: MODES, catOf: catOf, modeOf: modeOf, STATUS: STATUS, tripStatus: tripStatus, esc: esc, num: num,
+    money: money, moneyList: moneyList, addTo: addTo, today: today, fmtDate: fmtDate, daysBetween: daysBetween, estimate: estimate, cleanPlace: cleanPlace,
+    same: function (a, b) { return String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); }, openTripId: function () { return openTrip; },
+    openTrip: function (id) { openTrip = id; catFilter = 'all'; var b = document.getElementById('tab-trips'); if (b) selectTab(b); renderTrips(); } }; };
 
   function totals() { var t = { modes: {}, places: {}, spend: {}, cats: {} };
     MODES.forEach(function (m) { t.modes[m.id] = { past: 0, future: 0, kmPast: 0, kmFuture: 0 }; });
