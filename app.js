@@ -133,7 +133,7 @@
   function phaseOf(date) { return (date || '') >= today() ? 'future' : 'past'; }
   function legWhen(l) { return phaseOf(l.depart); }
   var PHASE = { future: { pill: 'Upcoming', head: 'will set reminders', grabs: 'Planned on the map in light blue · cost kept as booked · a check-in reminder before it leaves' },
-    past: { pill: 'Done', head: 'actual cost, rate it', grabs: 'Travelled on the map in dark blue · cost kept as what it actually cost · rate it' } };
+    past: { pill: 'Past', head: 'actual cost, rate it', grabs: 'Travelled on the map in dark blue · cost kept as what it actually cost · rate it' } };
   function phaseHead(date, id) { var ph = date ? phaseOf(date) : '', P = PHASE[ph];
     return '<div class="phase-head ' + ph + '"' + (id ? ' id="' + id + '"' : '') + ' role="status">' + (P ? '<b>' + P.pill + ' · ' + P.head + '</b><span>' + P.grabs + '</span>' : '<b>Give the date</b><span>Upcoming or done is worked out from it.</span>') + '</div>'; }
   function addDays(d, n) { var t = new Date(d + 'T12:00:00'); t.setDate(t.getDate() + n); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
@@ -238,7 +238,7 @@
         d.currency = (d.currency || 'USD').toUpperCase();
         var ph = { remind: d.remind, cancelBy: d.cancelBy }; delete d.remind; delete d.cancelBy;
         if (isNew) { d.id = uid(); db.legs.push(d); l = d; } else Object.assign(l, d);
-        noteLater(applyPhase(l, ph) === 'future' ? 'Saved as upcoming' + (db.reminders.some(function (r) { return r.legId === l.id && !r.done; }) ? ', with its reminders.' : '.') : 'Saved as done' + (l.rating ? ', rated ' + l.rating + '★.' : '. Rate it any time.')); });
+        noteLater(applyPhase(l, ph) === 'future' ? 'Saved as upcoming' + (db.reminders.some(function (r) { return r.legId === l.id && !r.done; }) ? ', with its reminders.' : '.') : 'Saved as past' + (l.rating ? ', rated ' + l.rating + '★.' : '. Rate it any time.')); });
     phaseLive($('#dlg-body'), 'depart', 'leg-phase'); }
   function legReminder(id) { var r = (db.reminders || []).filter(function (x) { return x.legId === id && x.kind === 'checkin' && !x.done; })[0], l = db.legs.filter(function (x) { return x.id === id; })[0];
     return r && l ? daysBetween(r.date, l.depart) : 0; }
@@ -644,7 +644,7 @@
         if (tid === '__new') tid = newTrip((f.tripName || '').trim() || 'Boarding passes', legs.map(function (l) { return l.depart; }), 'Read from boarding passes.').id;
         var up = 0; legs.forEach(function (l) { var ph = l._ph; delete l._ph; var leg = addLeg(l, tid); if (ph.rating) leg.rating = ph.rating; if (applyPhase(leg, { remind: ph.remind }) === 'future') up++; });
         if (opt.added) opt.added(legs.length);
-        noteLater('Added ' + plural(legs.length, 'journey') + ' from boarding passes' + (up ? ': ' + up + ' upcoming with check-in reminders, ' + (legs.length - up) + ' done.' : ', all done.'));
+        noteLater('Added ' + plural(legs.length, 'journey') + ' from boarding passes' + (up ? ': ' + up + ' upcoming with check-in reminders, ' + (legs.length - up) + ' past.' : ', all past.'));
       });
     $('#dlg-ok').textContent = 'Add';
     var list = $('#scan-list'), n = 0, done = 0, found = 0; scanBusy = true;

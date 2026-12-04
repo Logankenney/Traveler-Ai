@@ -58,7 +58,7 @@
       if (s) s.items.push(it);
     });
     var phase = !legs.length ? 'planned' : done === legs.length ? 'done' : legs.some(function (l) { return stateOf(x, l, today) === 'now'; }) || done ? 'now' : 'planned';
-    var PH = { done: 'Done', now: 'Under way', planned: 'Upcoming' }, pct = legs.length ? Math.round(done / legs.length * 100) : 0;
+    var PH = { done: 'Past', now: 'Under way', planned: 'Upcoming' }, pct = legs.length ? Math.round(done / legs.length * 100) : 0;
     var dates = trip.start ? x.fmtDate(trip.start) + (trip.end ? ' to ' + x.fmtDate(trip.end) : '') : legs.length ? x.fmtDate(legs[0].depart) + ' to ' + x.fmtDate(legs[legs.length - 1].arrive || legs[legs.length - 1].depart) : '';
     var stars = function (r) { r = +r || 0; return r ? '<span class="stars" aria-label="' + r + ' stars">' + '★'.repeat(r) + '</span>' : ''; };
     var row = [];
@@ -75,7 +75,7 @@
       }
       var l = e.leg, from = canon(x, l.from), loop = from === canon(x, l.to);
       var m = x.modeOf(l.mode), k = legKm(x, l), h = legHours(l, k), st = stateOf(x, l, today), lr = rems.filter(function (r) { return r.legId === l.id; });
-      var tag = st === 'done' ? 'Done' : st === 'now' ? 'Under way' : next && next.id === l.id ? 'Next' : 'Planned';
+      var tag = st === 'done' ? 'Past' : st === 'now' ? 'Under way' : next && next.id === l.id ? 'Next' : 'Planned';
       row.push('<li class="td-leg st-' + st + (next && next.id === l.id ? ' is-next' : '') + '" data-td-leg="' + esc(l.id) + '">' +
         '<span class="ico"><canvas class="mi" data-mode="' + esc(l.mode) + '" width="34" height="34" aria-hidden="true"></canvas></span><div class="td-legbody">' +
         '<b>' + esc(m.label) + ' &middot; ' + esc(loop ? from + ' (round trip)' : from + ' to ' + canon(x, l.to)) + '</b> <span class="td-tag">' + tag + '</span><br><span class="small">' +
