@@ -117,7 +117,7 @@
     </div>
 
     <div id="view-legs" class="travel-log" aria-labelledby="log-h">
-      <div class="detail-head"><h3 id="log-h">Travel log</h3><div class="log-actions"><label class="btn ghost file" title="A CSV of past trips: a flight log, an airline or booking export, a spreadsheet, or a Traveler Ai export">Import old trips (CSV)<input type="file" id="import-csv" accept=".csv,text/csv,text/plain"></label><button type="button" class="btn" id="new-leg">Add a journey</button></div></div>
+      <div class="detail-head"><h3 id="log-h">Travel log</h3><div class="log-actions"><label class="btn ghost file" title="A screenshot or a photo of a boarding pass (or paste a screenshot here). Read on this device only.">Scan boarding pass<input type="file" id="scan-pass" accept="image/*" multiple></label><label class="btn ghost file" title="A CSV of past trips: a flight log, an airline or booking export, a spreadsheet, or a Traveler Ai export">Import old trips (CSV)<input type="file" id="import-csv" accept=".csv,text/csv,text/plain"></label><button type="button" class="btn" id="new-leg">Add a journey</button></div></div>
       <div id="log-summary" class="log-summary"></div>
       <div class="toolbar">
         <label class="inline">Trip <select id="leg-trip-filter"><option value="all">all trips</option></select></label>
@@ -251,6 +251,7 @@
 <script src="mee/rova.js"></script>
 <script src="cities.js"></script>
 <script src="places.js"></script>
+<script src="scan.js"></script>
 <script src="app.js"></script>
 <script src="world.js"></script>
 <script src="map.js"></script>
