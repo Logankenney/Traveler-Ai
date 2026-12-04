@@ -32,3 +32,33 @@ window.TA_CITIES = [
   ["Sydney", -33.87, 151.21], ["Melbourne", -37.81, 144.96], ["Brisbane", -27.47, 153.03], ["Auckland", -36.85, 174.76],
   ["Queenstown", -45.03, 168.66]
 ];
+
+// Airport codes (IATA) of the places above, so a CSV of old flights (e.g. "LIS", or "Lisbon Portela (LIS/LPPT)") lands
+// on the map (Logan 2026-12-04: "add a feature to upload csv downloads of old trips to fill the journeys"). Public facts.
+window.TA_AIRPORTS = {
+  JFK: "New York", LGA: "New York", EWR: "New York", BOS: "Boston", PHL: "Philadelphia", DCA: "Washington DC", IAD: "Washington DC",
+  BWI: "Baltimore", PIT: "Pittsburgh", CLT: "Charlotte", RDU: "Raleigh", ATL: "Atlanta", BNA: "Nashville", MIA: "Miami", MCO: "Orlando",
+  TPA: "Tampa", JAX: "Jacksonville", FLL: "Fort Lauderdale", EYW: "Key West", MSY: "New Orleans", IAH: "Houston", HOU: "Houston",
+  DFW: "Dallas", DAL: "Dallas", AUS: "Austin", SAT: "San Antonio", ORD: "Chicago", MDW: "Chicago", DTW: "Detroit", MSP: "Minneapolis",
+  STL: "St. Louis", MCI: "Kansas City", DEN: "Denver", SLC: "Salt Lake City", PHX: "Phoenix", LAS: "Las Vegas", LAX: "Los Angeles",
+  SAN: "San Diego", SFO: "San Francisco", SEA: "Seattle", PDX: "Portland", ANC: "Anchorage", HNL: "Honolulu", YYZ: "Toronto",
+  YUL: "Montreal", YVR: "Vancouver", YQB: "Quebec City", MEX: "Mexico City", CUN: "Cancun", HAV: "Havana", NAS: "Nassau", SJU: "San Juan",
+  PTY: "Panama City", BOG: "Bogota", LIM: "Lima", CUZ: "Cusco", UIO: "Quito", SCL: "Santiago", EZE: "Buenos Aires", AEP: "Buenos Aires",
+  GIG: "Rio de Janeiro", SDU: "Rio de Janeiro", GRU: "Sao Paulo", CGH: "Sao Paulo", LHR: "London", LGW: "London", STN: "London",
+  LTN: "London", LCY: "London", EDI: "Edinburgh", DUB: "Dublin", CDG: "Paris", ORY: "Paris", NCE: "Nice", LYS: "Lyon", BRU: "Brussels",
+  AMS: "Amsterdam", BER: "Berlin", MUC: "Munich", FRA: "Frankfurt", HAM: "Hamburg", ZRH: "Zurich", GVA: "Geneva", VIE: "Vienna",
+  PRG: "Prague", BUD: "Budapest", WAW: "Warsaw", KRK: "Krakow", CPH: "Copenhagen", ARN: "Stockholm", OSL: "Oslo", HEL: "Helsinki",
+  KEF: "Reykjavik", MAD: "Madrid", BCN: "Barcelona", SVQ: "Seville", LIS: "Lisbon", OPO: "Porto", FCO: "Rome", CIA: "Rome",
+  MXP: "Milan", LIN: "Milan", VCE: "Venice", FLR: "Florence", NAP: "Naples", ATH: "Athens", JTR: "Santorini", IST: "Istanbul",
+  SAW: "Istanbul", DBV: "Dubrovnik", SPU: "Split", CAI: "Cairo", RAK: "Marrakesh", CPT: "Cape Town", JNB: "Johannesburg",
+  NBO: "Nairobi", DXB: "Dubai", AUH: "Abu Dhabi", DOH: "Doha", TLV: "Tel Aviv", DEL: "Delhi", BOM: "Mumbai", BKK: "Bangkok",
+  DMK: "Bangkok", HKT: "Phuket", SIN: "Singapore", KUL: "Kuala Lumpur", DPS: "Bali", HAN: "Hanoi", SGN: "Ho Chi Minh City",
+  HKG: "Hong Kong", PVG: "Shanghai", SHA: "Shanghai", PEK: "Beijing", PKX: "Beijing", ICN: "Seoul", GMP: "Seoul", NRT: "Tokyo",
+  HND: "Tokyo", KIX: "Osaka", ITM: "Osaka", TPE: "Taipei", MNL: "Manila", SYD: "Sydney", MEL: "Melbourne", BNE: "Brisbane",
+  AKL: "Auckland", ZQN: "Queenstown"
+};
+// Other common spellings of the places above
+window.TA_ALIASES = { "nyc": "New York", "new york city": "New York", "washington": "Washington DC", "washington d.c.": "Washington DC",
+  "marrakech": "Marrakesh", "saigon": "Ho Chi Minh City", "denpasar": "Bali", "rome fiumicino": "Rome", "rio": "Rio de Janeiro",
+  "ciudad de mexico": "Mexico City", "lisboa": "Lisbon", "roma": "Rome", "milano": "Milan", "venezia": "Venice", "firenze": "Florence",
+  "napoli": "Naples", "praha": "Prague", "wien": "Vienna", "munchen": "Munich", "kobenhavn": "Copenhagen" };

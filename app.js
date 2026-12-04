@@ -63,7 +63,11 @@
 
   // distance: great-circle between two known places
   var CITY = {}; (window.TA_CITIES || []).forEach(function (c) { CITY[c[0].toLowerCase()] = c; });
-  function place(n) { return CITY[String(n || '').trim().toLowerCase()]; }
+  // a place by name, other spelling (accents dropped) or airport code (cities.js)
+  var AIR = window.TA_AIRPORTS || {}, ALIAS = window.TA_ALIASES || {};
+  function plain(n) { var s = String(n || '').trim().toLowerCase(); try { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { /* old browsers */ } return s; }
+  function place(n) { var s = String(n || '').trim(); if (!s) return null;
+    return CITY[s.toLowerCase()] || CITY[plain(s)] || (ALIAS[plain(s)] && CITY[ALIAS[plain(s)].toLowerCase()]) || (/^[A-Z]{3}$/.test(s) && AIR[s] && CITY[AIR[s].toLowerCase()]) || null; }
   function haversine(a, b) { var R = 6371, r = Math.PI / 180, dLa = (b[1] - a[1]) * r, dLo = (b[2] - a[2]) * r;
     var h = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
     return 2 * R * Math.asin(Math.sqrt(h)); }
@@ -283,6 +287,131 @@
   $('#chat-form').addEventListener('submit', function (e) { e.preventDefault(); ask($('#chat-q').value); $('#chat-q').value = ''; });
   say('rova', 'Hi, I am Rova · AI agent, not a person. I answer from the trips and journeys saved in this browser only, and say so when I do not know.');
 
+
+  // ---- import old journeys from a CSV (Logan 2026-12-04 03:52Z: "add a feature to upload csv downloads of old trips to
+  // fill the journeys"). Any CSV with a column for where from, where to and the date: flight logs (Flightradar24 and the
+  // like), airline or booking exports, a spreadsheet, or Traveler Ai's own CSV export. The columns are matched by their
+  // names and can be changed before importing; a preview shows what will be added. Read in the browser only.
+  function parseCSV(text) {
+    text = String(text || '').replace(/^\uFEFF/, '');
+    var first = text.split(/\r?\n/)[0] || '', d = [',', ';', '\t'].sort(function (a, b) { return first.split(b).length - first.split(a).length; })[0];
+    var rows = [], row = [], cell = '', q = false;
+    for (var i = 0; i < text.length; i++) { var c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; continue; }
+      if (c === '"') q = true; else if (c === d) { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c; }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (x) { return String(x).trim(); }); })
+      .map(function (r) { return r.map(function (x) { return String(x).replace(/^'(?=[=+\-@])/, ''); }); });   // undo the export's formula guard
+  }
+  var CSV_FIELDS = [['from', 'From', /^(from|origin|departure airport|dep(arture)?( city| station| place)?|from (airport|city|station)|start( place| city)?|leaving from)$/],
+    ['to', 'To', /^(to|destination|arrival airport|arr(ival)?( city| station| place)?|to (airport|city|station)|end( place| city)?|going to)$/],
+    ['date', 'Date', /^(date|departure date|dep(arture)? ?date|depart(s|ure)?|start date|travel date|date \(.*\)|flight date|day)$/],
+    ['mode', 'How (mode)', /^(mode|type|transport( type)?|travel mode|how|kind|vehicle)$/],
+    ['carrier', 'Carrier or route', /^(airline|carrier|operator|company|route|line|provider)$/],
+    ['ref', 'Flight, train or booking no.', /^(flight( number| no\.?| #)?|train( number| no\.?)?|booking( ref(erence)?)?|confirmation( code| number)?|pnr|ref(erence)?)$/],
+    ['time', 'Departure time', /^(dep(arture)? ?time|time|start time)$/],
+    ['arrive', 'Arrival date', /^(arrival date|arr(ival)? ?date|arrives|end date)$/],
+    ['distance', 'Distance', /^(distance( \(km\)| km| \(mi\)| miles| mi)?|km|miles|mileage)$/],
+    ['cost', 'Cost', /^(cost|price|amount|fare|total|paid)$/], ['currency', 'Currency', /^(currency|cur)$/], ['notes', 'Notes', /^(notes?|comments?|memo|description)$/]];
+  function guessColumns(head) { var m = {}, used = {};
+    CSV_FIELDS.forEach(function (f) { head.forEach(function (h, i) { if (m[f[0]] == null && !used[i] && f[2].test(String(h).trim().toLowerCase())) { m[f[0]] = i; used[i] = 1; } }); });
+    return m; }
+  function guessMode(v, dflt) { var s = String(v || '').toLowerCase();
+    if (/fl(y|ight)|air|plane|\u2708/.test(s)) return 'flight'; if (/train|rail|amtrak|eurostar|shinkansen|metro|tram/.test(s)) return 'train';
+    if (/boat|ferry|ship|cruise|sail/.test(s)) return 'boat'; if (/bike|bicycle|cycl/.test(s)) return 'bicycle';
+    if (/walk|hike|foot|trek/.test(s)) return 'walk'; if (/car|driv|taxi|uber|lyft|bus|coach|road|rental/.test(s)) return 'car';
+    var hit = MODES.filter(function (x) { return x.id === s; })[0]; return hit ? hit.id : dflt; }
+  function cleanPlace(v) {                      // "Lisbon / Lisbon Portela (LIS/LPPT)", "LIS", "Lisbon, Portugal" -> a known name
+    var s = String(v || '').trim(); if (!s) return '';
+    var code = (s.match(/\(([A-Z]{3})(?:\/[A-Z]{4})?\)/) || s.match(/^([A-Z]{3})$/) || [])[1];
+    var tries = [s, s.split(' / ')[0], s.replace(/\s*\(.*?\)\s*/g, ' ').trim(), s.split(',')[0], s.split(' - ')[0], code || ''];
+    for (var i = 0; i < tries.length; i++) { var p = place(tries[i].trim()); if (p) return p[0]; }
+    return s.replace(/\s*\(.*?\)\s*/g, ' ').split(' / ')[0].trim().slice(0, 80); }
+  function toISO(v, dayFirst) { var s = String(v || '').trim(), m;
+    if ((m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) return iso(+m[1], +m[2], +m[3]);
+    if ((m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/))) { var y = +m[3]; if (y < 100) y += y < 70 ? 2000 : 1900;
+      return dayFirst ? iso(y, +m[2], +m[1]) : iso(y, +m[1], +m[2]); }
+    var t = Date.parse(s); if (!isNaN(t)) { var dt = new Date(t); return iso(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()); }
+    return ''; }
+  function iso(y, mo, d) { if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 1900 || y > 2100) return ''; return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
+  function timeOf(v) { var m = String(v || '').match(/\b(\d{1,2}):(\d{2})/); return m && +m[1] < 24 ? String(+m[1]).padStart(2, '0') + ':' + m[2] : ''; }
+  function guessDayFirst(rows, col) { var day = false;
+    rows.forEach(function (r) { var m = String(r[col] || '').trim().match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.]\d{2,4}/); if (m && +m[1] > 12) day = true; });
+    return day; }
+  // Traveler Ai's own CSV export: journey rows are "Journey: <mode>" with "<from> to <to>" as the name
+  function ownExport(head) { var h = head.map(function (x) { return String(x).trim().toLowerCase(); }); return h.join(',') === 'trip,kind,name,place,date,until,cost,currency,rating,notes'; }
+
+  function csvLegs(rows, o) {                   // o: { map, mode, dayFirst, own } -> { legs: [...], skipped: [...] }
+    var out = [], skipped = [], seen = {};
+    db.legs.forEach(function (l) { seen[[l.mode, place(l.from) ? place(l.from)[0] : l.from, place(l.to) ? place(l.to)[0] : l.to, l.depart].join('|').toLowerCase()] = 1; });
+    rows.forEach(function (r, n) { var g = function (k) { var i = o.map[k]; return i == null || i === '' ? '' : String(r[i] == null ? '' : r[i]).trim(); }, l;
+      if (o.own) { if (!/^journey:/i.test(r[1] || '')) return; var ft = String(r[2] || '').split(' to ');
+        l = { mode: guessMode(String(r[1]).replace(/^journey:\s*/i, ''), o.mode), from: cleanPlace(ft[0]), to: cleanPlace(ft.slice(1).join(' to ')), depart: toISO(r[4], false),
+          arrive: toISO(r[5], false), carrier: String(r[3] || '').slice(0, 60), ref: '', cost: String(r[6] || ''), currency: String(r[7] || ''), notes: String(r[9] || ''), tripName: String(r[0] || '') }; }
+      else { var dv = g('date');
+        l = { mode: o.map.mode != null && o.map.mode !== '' ? guessMode(g('mode'), o.mode) : o.mode, from: cleanPlace(g('from')), to: cleanPlace(g('to')), depart: toISO(dv, o.dayFirst),
+          departTime: timeOf(g('time')) || (/\d:\d\d/.test(dv) ? timeOf(dv) : ''), arrive: toISO(g('arrive'), o.dayFirst), carrier: g('carrier').replace(/\s*\([A-Z0-9]{2}\/[A-Z]{3}\)\s*$/, '').slice(0, 60), ref: g('ref').slice(0, 40),
+          cost: String(parseFloat(String(g('cost')).replace(/[^0-9.\-]/g, '')) || ''), currency: g('currency').slice(0, 3), notes: g('notes').slice(0, 500) };
+        var dist = parseFloat(String(g('distance')).replace(/[^0-9.]/g, ''));
+        if (dist) { var h = o.map.distance != null ? String(o.head[o.map.distance]).toLowerCase() : ''; l.distanceKm = String(Math.round(/mi/.test(h) && !/km/.test(h) ? dist * 1.609344 : dist)); } }
+      if (!l.from || !l.to) { skipped.push('row ' + (n + 2) + ': no from or to'); return; }
+      if (!l.depart) { skipped.push('row ' + (n + 2) + ': no date it could read'); return; }
+      var k = [l.mode, l.from, l.to, l.depart].join('|').toLowerCase();
+      if (seen[k]) { skipped.push('row ' + (n + 2) + ': already in the log'); return; } seen[k] = 1;
+      out.push(l); });
+    return { legs: out, skipped: skipped };
+  }
+
+  function importCsvDialog(name, text) {
+    var rows = parseCSV(text); if (rows.length < 2) { alert('That file has no rows to import.'); return; }
+    var head = rows[0], body = rows.slice(1), own = ownExport(head), map = guessColumns(head);
+    var dayFirst = map.date != null && guessDayFirst(body, map.date), hasAir = head.some(function (h) { return /airline|flight|aircraft|airport/i.test(h); });
+    var colOpts = function (k) { return '<option value="">(none)</option>' + head.map(function (h, i) { return '<option value="' + i + '"' + (map[k] === i ? ' selected' : '') + '>' + esc(h || 'column ' + (i + 1)) + '</option>'; }).join(''); };
+    var tripOpts = '<option value="">(no trip)</option>' + db.trips.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join('') + '<option value="__new">A new trip, named below</option>';
+    var html = '<p class="hint">' + esc(name) + ': ' + body.length + ' row' + (body.length === 1 ? '' : 's') + '. ' + (own ? 'This is a Traveler Ai export: its journeys are read as they were saved.' :
+      'Check which column is which. Airport codes and "City / Airport (LIS)" are matched to known places so they show on the map.') + '</p>' +
+      (own ? '' : '<div class="three">' + CSV_FIELDS.map(function (f) { return field('col-' + f[0], f[1] + (/^(from|to|date)$/.test(f[0]) ? ' *' : ''), 'select', colOpts(f[0])); }).join('') + '</div>') +
+      '<div class="three">' + field('mode', own ? 'If a row has no mode' : 'How, when there is no mode column', 'select', opts(MODES, hasAir || own ? 'flight' : 'car')) +
+      (own ? '' : field('dates', 'Dates are written', 'select', '<option value="md"' + (dayFirst ? '' : ' selected') + '>month first (3/14/2024)</option><option value="dm"' + (dayFirst ? ' selected' : '') + '>day first (14/3/2024)</option>')) +
+      field('trip', 'Put them in', 'select', tripOpts) + '</div>' +
+      field('tripName', 'New trip name (if a new trip)', 'text', name.replace(/\.csv$/i, ''), 'maxlength="80"') +
+      '<div id="csv-preview" class="csv-preview" aria-live="polite"></div>';
+    var state = { rows: body, head: head, own: own, result: null };
+    function opt() { var f = formData(), m = {}; CSV_FIELDS.forEach(function (x) { var v = f['col-' + x[0]]; if (v !== '' && v != null) m[x[0]] = +v; });
+      return { map: own ? {} : m, mode: f.mode || 'flight', dayFirst: f.dates === 'dm', own: own, head: head }; }
+    function preview() { var r = csvLegs(state.rows, opt()); state.result = r; var p = $('#csv-preview'); if (!p) return;
+      p.innerHTML = '<p><b>' + r.legs.length + '</b> journey' + (r.legs.length === 1 ? '' : 's') + ' ready to add' + (r.skipped.length ? ', ' + r.skipped.length + ' row' + (r.skipped.length === 1 ? '' : 's') + ' left out' : '') + '.</p>' +
+        (r.legs.length ? '<div class="table-wrap"><table><thead><tr><th>How</th><th>From</th><th>To</th><th>Date</th><th>On the map</th></tr></thead><tbody>' + r.legs.slice(0, 6).map(function (l) {
+          return '<tr><td>' + modeOf(l.mode).icon + ' ' + esc(modeOf(l.mode).label) + '</td><td>' + esc(l.from) + '</td><td>' + esc(l.to) + '</td><td>' + esc(fmtDate(l.depart)) + '</td><td>' + (place(l.from) && place(l.to) ? 'yes' : 'no, place not known') + '</td></tr>'; }).join('') +
+          '</tbody></table></div>' + (r.legs.length > 6 ? '<p class="hint">and ' + (r.legs.length - 6) + ' more.</p>' : '') : '') +
+        (r.skipped.length ? '<details class="hint"><summary>Rows left out</summary><p>' + r.skipped.slice(0, 40).map(esc).join('<br>') + (r.skipped.length > 40 ? '<br>...' : '') + '</p></details>' : ''); }
+    openDialog('Import journeys from a CSV', html, function (f) {
+      var r = csvLegs(state.rows, opt()); if (!r.legs.length) return 'Nothing to import: pick the From, To and Date columns.';
+      var tripId = f.trip, made = null;
+      if (tripId === '__new') { var nm = (f.tripName || '').trim() || name.replace(/\.csv$/i, ''); var ds = r.legs.map(function (l) { return l.depart; }).sort();
+        made = { id: uid(), name: nm.slice(0, 80), destination: '', start: ds[0] || '', end: ds[ds.length - 1] || '', currency: 'USD', notes: 'Imported from ' + name + '.' }; db.trips.push(made); tripId = made.id; }
+      var trips = {};
+      r.legs.forEach(function (l) {
+        var tid = tripId || '';
+        if (own && !tid && l.tripName) { var t = db.trips.filter(function (x) { return x.name === l.tripName; })[0] || trips[l.tripName];
+          if (!t) { t = trips[l.tripName] = { id: uid(), name: l.tripName.slice(0, 80), destination: '', start: '', end: '', currency: 'USD', notes: 'Imported from ' + name + '.' }; db.trips.push(t); } tid = t.id; }
+        var e = estimate(l.from, l.to), leg = { id: uid(), tripId: tid, mode: l.mode, from: l.from, to: l.to, depart: l.depart, departTime: l.departTime || '', arrive: l.arrive && l.arrive >= l.depart ? l.arrive : '',
+          carrier: l.carrier || '', ref: l.ref || '', distanceKm: l.distanceKm || (e == null ? '' : String(e)), distanceEstimated: !l.distanceKm && e != null,
+          cost: l.cost || '', currency: (l.currency || (db.trips.filter(function (x) { return x.id === tid; })[0] || {}).currency || 'USD').toUpperCase(), notes: l.notes || '' };
+        db.legs.push(leg); });
+      var msg = 'Imported ' + r.legs.length + ' journey' + (r.legs.length === 1 ? '' : 's') + ' from ' + name + '.';
+      setTimeout(function () { $('#saved-note').textContent = msg; }, 0);   // after save() writes its own note
+      csvPreview = null;
+    });
+    $('#dlg-ok').textContent = 'Import'; csvPreview = preview; preview();
+  }
+  var csvPreview = null;                        // the open CSV dialog's preview, redrawn when a choice changes
+  $('#dlg-body').addEventListener('change', function () { if (csvPreview && $('#csv-preview')) csvPreview(); });
+  dlg.addEventListener('close', function () { csvPreview = null; $('#dlg-ok').textContent = 'Save'; });
+  window.TravelerAiImport = { parse: parseCSV, legs: csvLegs, guess: guessColumns, place: cleanPlace, date: toISO, open: importCsvDialog };
+
   // ---- events -----------------------------------------------------------------------------------------------------
   function find(list, id) { return db[list].filter(function (x) { return x.id === id; })[0]; }
   document.addEventListener('click', function (e) {
@@ -327,6 +456,8 @@
     db.items.forEach(function (i) { var t = find('trips', i.tripId) || {}; rows.push([t.name, catOf(i.category).one, i.name, i.place, i.date, i.endDate, i.cost, i.currency, i.rating, i.notes]); });
     db.legs.forEach(function (l) { var t = find('trips', l.tripId) || {}; rows.push([t.name, 'Journey: ' + modeOf(l.mode).label, l.from + ' to ' + l.to, l.carrier, l.depart, l.arrive, l.cost, l.currency, '', l.notes]); });
     download('traveler-ai-items-' + today() + '.csv', rows.map(function (r) { return r.map(q).join(','); }).join('\r\n'), 'text/csv'); });
+  $('#import-csv').addEventListener('change', function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader();
+    r.onload = function () { e.target.value = ''; importCsvDialog(f.name, r.result); }; r.readAsText(f); });
   $('#import-json').addEventListener('change', function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader();
     r.onload = function () { try { var d = JSON.parse(r.result); if (!valid(d)) throw new Error('not a Traveler Ai export');
         if (!confirm('Replace the log on this device with "' + f.name + '"?')) return; db = d; openTrip = null; save(); render(); } catch (err) { alert('That file could not be read as a Traveler Ai export.'); } e.target.value = ''; };
