@@ -1,0 +1,27 @@
+// Traveler Ai offline (Rev 3, 2026-12-04, "Make Traveler AI 100x better"): the site's own files are kept on the device so
+// the app opens and works with no connection. The travel log itself is never here: it stays in the page's local storage.
+// The page (index.html) is network first, so a new version shows as soon as there is a connection; the other files are
+// served from the device and refreshed in the background. Nothing from another site is kept except the web fonts.
+var CACHE = 'traveler-ai-v3';
+var FILES = ['./', 'index.html', 'styles.css', 'app.js', 'cities.js', 'places.js', 'world.js', 'map.js', 'home.js', 'planner.js', 'docs.js',
+  'insights.js', 'smartimport.js', 'rova-plus.js', 'pwa.js', 'mee/rova.js', 'favicon.svg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+self.addEventListener('install', function (e) {
+  e.waitUntil(caches.open(CACHE).then(function (c) { return Promise.all(FILES.map(function (f) { return c.add(f).catch(function () { /* a missing file never blocks the rest */ }); })); }).then(function () { return self.skipWaiting(); }));
+});
+self.addEventListener('activate', function (e) {
+  e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));
+});
+self.addEventListener('fetch', function (e) {
+  var req = e.request; if (req.method !== 'GET') return;
+  var url = new URL(req.url), own = url.origin === self.location.origin, font = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
+  if (!own && !font) return;
+  if (req.mode === 'navigate') {
+    e.respondWith(fetch(req).then(function (r) { var copy = r.clone(); caches.open(CACHE).then(function (c) { c.put('index.html', copy); }); return r; })
+      .catch(function () { return caches.match('index.html').then(function (r) { return r || caches.match('./'); }); }));
+    return;
+  }
+  e.respondWith(caches.match(req).then(function (hit) {
+    var net = fetch(req).then(function (r) { if (r && (r.ok || r.type === 'opaque')) { var copy = r.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); } return r; }).catch(function () { return hit; });
+    return hit || net;
+  }));
+});

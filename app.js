@@ -29,9 +29,14 @@
   var catOf = function (id) { return CATS.filter(function (c) { return c.id === id; })[0] || CATS[CATS.length - 1]; };
 
   // ---- storage ----------------------------------------------------------------------------------------------------
-  function blank() { return { version: 1, trips: [], legs: [], items: [] }; }
+  // EXTRA: lists added in Rev 3 (Make Traveler AI 100x better, 2026-12-04): reminders (document and date reminders,
+  // never a document number), checks (packing list lines) and settings (home currency, exchange rates, home city), each
+  // a list of flat records with an id, like trips, legs and items. A log without them is still a log.
+  var EXTRA = ['reminders', 'checks', 'settings'];
+  function blank() { return { version: 1, trips: [], legs: [], items: [], reminders: [], checks: [], settings: [] }; }
   function valid(d) { return d && typeof d === 'object' && Array.isArray(d.trips) && Array.isArray(d.legs) && Array.isArray(d.items); }
-  var db = (function () { try { var d = JSON.parse(localStorage.getItem(KEY)); return valid(d) ? d : blank(); } catch (e) { return blank(); } })();
+  function norm(d) { EXTRA.forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; }); return d; }
+  var db = (function () { try { var d = JSON.parse(localStorage.getItem(KEY)); return valid(d) ? norm(d) : blank(); } catch (e) { return blank(); } })();
   var storageOk = true;
   // The Windows app (products/traveler-ai/app) loads sync.js before this file: window.TA_HOOK is told of every save and
   // pushes the log to Jarvis Main; window.TravelerAi.replace() shows the log Jarvis merged. On the website neither exists.
@@ -39,12 +44,21 @@
   function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); storageOk = true; } catch (e) { storageOk = false; }
     $('#saved-note').textContent = hook ? hook.note(storageOk) : (storageOk ? 'Saved on this device only.' : 'Could not save in this browser (private mode or storage full): export a copy.');
     if (hook) { try { hook.saved(db); } catch (e) { /* a sync fault never stops the app */ } } }
-  window.TravelerAi = { replace: function (d) { if (!valid(d)) return false; db = d; if (openTrip && !db.trips.some(function (t) { return t.id === openTrip; })) openTrip = null;
+  window.TravelerAi = { replace: function (d) { if (!valid(d)) return false; db = norm(d); if (openTrip && !db.trips.some(function (t) { return t.id === openTrip; })) openTrip = null;
     try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* the copy in the app folder is the one kept */ } render(); return true; },
     note: function (text) { $('#saved-note').textContent = text; },
     // map.js reads the log through view() and is told of each render and each tab change (route map, P118 item 8)
     view: function () { return { db: db, modeOf: modeOf, place: place, estimate: estimate, legWhen: legWhen, fmtDate: fmtDate }; },
-    tab: function (id) { var b = document.getElementById(id); if (b) selectTab(b); } };   // drawIcons, playLeg and showMap come from map.js
+    tab: function (id) { var b = document.getElementById(id); if (b) selectTab(b); },   // drawIcons, playLeg and showMap come from map.js
+    // The add-ons (planner.js, insights.js, smartimport.js, rova-plus.js; Rev 3) work on the same log through ext():
+    // they change db, then call save() and render(). They are told of each render through hooks and add to a trip's
+    // page through tripHooks.
+    hooks: [], tripHooks: [], rovaHooks: [],
+    ext: function () { return { db: db, save: save, render: render, uid: uid, esc: esc, today: today, fmtDate: fmtDate, daysBetween: daysBetween,
+      num: num, money: money, moneyList: moneyList, addTo: addTo, km: km, tripStatus: tripStatus, legWhen: legWhen, tripCosts: tripCosts, totals: totals,
+      MODES: MODES, CATS: CATS, modeOf: modeOf, catOf: catOf, place: place, estimate: estimate, haversine: haversine, STATUS: STATUS,
+      openDialog: openDialog, field: field, opts: opts, formData: formData, download: download, say: say, openTripId: function () { return openTrip; },
+      openTrip: function (id) { openTrip = id; catFilter = 'all'; var b = document.getElementById('tab-trips'); if (b) selectTab(b); renderTrips(); } }; } };
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 
   // ---- helpers ----------------------------------------------------------------------------------------------------
@@ -143,7 +157,8 @@
 
   // ---- views ------------------------------------------------------------------------------------------------------
   var openTrip = null, catFilter = 'all';
-  function render() { renderTrips(); renderLegs(); renderStats(); if (window.TravelerAi.onRender) window.TravelerAi.onRender(); }
+  function render() { renderTrips(); renderLegs(); renderStats(); if (window.TravelerAi.onRender) window.TravelerAi.onRender();
+    window.TravelerAi.hooks.forEach(function (f) { try { f(); } catch (e) { /* an add-on fault never stops the app */ } }); }
 
   function renderTrips() {
     var f = $('#trip-filter').value, list = $('#trip-list'), det = $('#trip-detail');
@@ -183,6 +198,7 @@
           (i.notes ? '<br><span class="meta">' + esc(i.notes) + '</span>' : '') + '</div><span class="acts"><button class="btn small ghost" data-edit-item="' + esc(i.id) + '">Edit</button><button class="btn small ghost" data-del-item="' + esc(i.id) + '">Delete</button></span></div>'; }).join('') + '</div>'
         : '<div class="empty">Nothing here yet. Add hotels, transportation, activities, day trips, restaurants, food, drinks, bars, landmarks or other expenses.</div>') + '</div>';
     det.innerHTML = html; icons(det);
+    window.TravelerAi.tripHooks.forEach(function (f) { try { f(t, det); } catch (e) { /* an add-on fault never stops the app */ } });
   }
 
   function legRows(legs, inTrip) {
@@ -259,6 +275,7 @@
   function answer(q) {
     var s = q.toLowerCase(), t = totals();
     if (!db.trips.length && !db.legs.length) return ['I only know what is in your log, and it is empty so far. Make a trip or add a journey, or load the sample trip to try me.', 'point'];
+    for (var h = 0; h < window.TravelerAi.rovaHooks.length; h++) { try { var got = window.TravelerAi.rovaHooks[h](q, s); if (got) return got; } catch (e) { /* skip a broken add-on */ } }
     var mode = MODES.filter(function (m) { return s.indexOf(m.id) >= 0 || s.indexOf(m.label.toLowerCase()) >= 0 || (m.id === 'flight' && /\bfl(y|ew|ights?)\b|plane/.test(s)) || (m.id === 'boat' && /ferry|ship|cruise/.test(s)) || (m.id === 'bicycle' && /\bbike|cycl/.test(s)) || (m.id === 'car' && /drive|driving|road trip/.test(s)) || (m.id === 'walk' && /walk|hike|foot/.test(s)); })[0];
     if (/pack|bring|checklist/.test(s)) { var legs = nextLegs(20), nt = nextTrip(); if (nt) legs = legs.filter(function (l) { return l.tripId === nt.id; }).concat(legs.filter(function (l) { return l.tripId !== nt.id; })).slice(0, 20);
       var ms = mode ? [mode.id] : legs.map(function (l) { return l.mode; }).filter(function (m, i, a) { return a.indexOf(m) === i; });
@@ -278,9 +295,14 @@
       if (nl.length) out.push('Next journeys:\n' + nl.map(legLine).join('\n')); else out.push('No upcoming ' + (mode ? mode.label.toLowerCase() + ' ' : '') + 'journeys in the log.');
       return [out.join('\n'), 'ticket']; }
     if (/hello|hi\b|hey|who are you|what are you/.test(s)) return ['Hi, I am Rova, the Traveler Ai agent. I am an AI, not a person. I answer from the trips and journeys saved in this browser, and I never book, pay or send anything.', 'wave'];
-    return ['I can only answer from your log. Try: what is next, how much have I spent, how far have I gone by train, where have I been, or what should I pack.', 'point'];
+    return ['I can only answer from your log. Try: what is next, how much have I spent, how far have I gone by train, where have I been, what should I pack, which countries have I been to, or check my trip.', 'point', true];
   }
-  function ask(q) { q = String(q || '').trim().slice(0, 300); if (!q) return; say('me', q); var a = answer(q); say('rova', a[0]); rovaPose = { right: a[1], until: performance.now() / 1000 + 6 }; }
+  // Rova Live (Windows app only, Rev 3): a question Rova's own rules do not cover goes to Jarvis's local model through the
+  // app (hook.ask); Jarvis answers from the log it keeps, on the laptop. On the website there is no hook, nothing is sent.
+  function ask(q) { q = String(q || '').trim().slice(0, 300); if (!q) return; say('me', q); var a = answer(q);
+    if (a[2] && hook && hook.ask) { say('rova', 'Let me think about that with Jarvis\'s local model…'); rovaPose = { right: 'compass', until: performance.now() / 1000 + 20 };
+      hook.ask(q, function (text) { say('rova', text || a[0]); rovaPose = { right: text ? 'thumb' : a[1], until: performance.now() / 1000 + 6 }; }); return; }
+    say('rova', a[0]); rovaPose = { right: a[1], until: performance.now() / 1000 + 6 }; }
   var CHIPS = ['What is next?', 'How much have I spent?', 'How far by train?', 'Where have I been?', 'What should I pack?'];
   $('#chips').innerHTML = CHIPS.map(function (c) { return '<button type="button">' + esc(c) + '</button>'; }).join('');
   $('#chips').addEventListener('click', function (e) { if (e.target.tagName === 'BUTTON') ask(e.target.textContent); });
@@ -460,7 +482,7 @@
     r.onload = function () { e.target.value = ''; importCsvDialog(f.name, r.result); }; r.readAsText(f); });
   $('#import-json').addEventListener('change', function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader();
     r.onload = function () { try { var d = JSON.parse(r.result); if (!valid(d)) throw new Error('not a Traveler Ai export');
-        if (!confirm('Replace the log on this device with "' + f.name + '"?')) return; db = d; openTrip = null; save(); render(); } catch (err) { alert('That file could not be read as a Traveler Ai export.'); } e.target.value = ''; };
+        if (!confirm('Replace the log on this device with "' + f.name + '"?')) return; db = norm(d); openTrip = null; save(); render(); } catch (err) { alert('That file could not be read as a Traveler Ai export.'); } e.target.value = ''; };
     r.readAsText(f); });
   $('#clear-all').addEventListener('click', function () { if (confirm('Delete every trip, journey and item on this device? This cannot be undone (export first if you want a copy).')) { db = blank(); openTrip = null; save(); render(); } });
   $('#load-sample').addEventListener('click', function () {
