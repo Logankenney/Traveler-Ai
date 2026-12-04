@@ -27,6 +27,34 @@
   ];
   var modeOf = function (id) { return MODES.filter(function (m) { return m.id === id; })[0] || MODES[0]; };
   var catOf = function (id) { return CATS.filter(function (c) { return c.id === id; })[0] || CATS[CATS.length - 1]; };
+  // Sub-categories (TA-PAGE-09; Logan 10:52Z "add sub headers for activities with sub categories for breakfast, lunch,
+  // dinner, drinks, clubbing and misc (make definable)"): every entry but a stay or transport sits under one, its own
+  // (item.sub) or the agent's guess from its name, kind and time. The traveller's list is the setting "subs", a line each.
+  var SUB_CATS = ['activity', 'daytrip', 'restaurant', 'food', 'drink', 'bar', 'landmark', 'expense'];
+  var SUBS_DEFAULT = '🍳 Breakfast\n🥪 Lunch\n🍝 Dinner\n🍹 Drinks\n🪩 Clubbing\n✨ Misc';
+  var SUB_HINTS = [['clubbing', /night ?club|\bclub\b|disco|\brave\b|dance hall/], ['breakfast', /breakfast|brunch|bakery|boulangerie|croissant|past[eé]is|\bnata\b|caf[eé]\b|coffee|espresso|pancake|bagel/],
+    ['lunch', /\blunch|\bdeli\b|sandwich|bento/], ['dinner', /dinner|supper|steakhouse|tasting menu|trattoria|izakaya/], ['drinks', /\bbars?\b|\bpub\b|wine|beer|cocktail|brewery|tavern|speakeasy|sake/]];
+  function subs() { var raw = (db.settings.filter(function (s) { return s.id === 'subs'; })[0] || {}).value || SUBS_DEFAULT, seen = {}, out = [];
+    raw.split('\n').forEach(function (line) { line = line.trim().slice(0, 40); if (!line) return; var m = line.match(/^(\S+)\s+(.+)$/), emo = m && !/[\w]/.test(m[1]);
+      var label = emo ? m[2] : line, id = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'sub' + out.length;
+      if (!seen[id] && out.length < 24) { seen[id] = 1; out.push({ id: id, label: label, icon: emo ? m[1] : '•' }); } });
+    if (!seen.misc) out.push({ id: 'misc', label: 'Misc', icon: '✨' }); return out; }
+  function subOf(i, list) { if (SUB_CATS.indexOf(i.category) < 0) return null; list = list || subs();
+    var by = function (id) { return list.filter(function (s) { return s.id === id; })[0]; }, own = i.sub && by(i.sub);
+    if (own) return { id: own.id, label: own.label, icon: own.icon, guessed: false };
+    var s = (i.name + ' ' + (i.notes || '')).toLowerCase(), hr = parseInt(i.receiptTime || '', 10), g = SUB_HINTS[0][1].test(s) ? 'clubbing' : '';
+    if (!g && !isNaN(hr) && /bar|drink/.test(i.category) && (hr < 5 || hr >= 23)) g = 'clubbing';
+    if (!g && !isNaN(hr) && /restaurant|food/.test(i.category)) g = hr < 4 ? 'clubbing' : hr < 11 ? 'breakfast' : hr < 16 ? 'lunch' : 'dinner';
+    if (!g) SUB_HINTS.some(function (h) { return h[1].test(s) && (g = h[0]); });
+    if (!g) g = i.category === 'restaurant' ? 'dinner' : /drink|bar/.test(i.category) ? 'drinks' : 'misc';
+    var hit = by(g) || by('misc'); return { id: hit.id, label: hit.label, icon: hit.icon, guessed: true }; }
+  function subsDialog() { var cur = (db.settings.filter(function (s) { return s.id === 'subs'; })[0] || {}).value || SUBS_DEFAULT;
+    openDialog('Your sub-categories', '<p class="small">One a line, an emoji first if you like (up to 24). They head the activities, food and nights out in each trip log, and Rova, the receipt agent, the budget and Insights use them. Misc always stays for anything else. Empty it to go back to the starting list.</p>' +
+      field('subs', 'Sub-categories', 'textarea', cur),
+      function (d) { var v = d.subs.split('\n').map(function (l) { return l.trim().slice(0, 40); }).filter(Boolean).slice(0, 24).join('\n'), r = db.settings.filter(function (s) { return s.id === 'subs'; })[0];
+        if (!v || v === SUBS_DEFAULT) { if (r) db.settings.splice(db.settings.indexOf(r), 1); } else if (r) r.value = v; else db.settings.push({ id: 'subs', value: v }); }); }
+  function addSub(map, i, list) { var s = subOf(i, list); if (s) { map[s.id] = map[s.id] || {}; addTo(map[s.id], i.currency, num(i.cost)); } }
+  function subTotals(map, list) { return (list || subs()).filter(function (s) { return map[s.id]; }).map(function (s) { return '<span>' + esc(s.icon) + ' ' + esc(s.label) + ' <b>' + esc(moneyList(map[s.id])) + '</b></span>'; }).join(''); }
 
   // ---- storage ----------------------------------------------------------------------------------------------------
   // EXTRA: lists added in Rev 3 (Make Traveler AI 100x better, 2026-12-04): reminders (document and date reminders,
@@ -57,7 +85,7 @@
     ext: function () { return { db: db, save: save, render: render, uid: uid, esc: esc, today: today, fmtDate: fmtDate, daysBetween: daysBetween,
       num: num, money: money, moneyList: moneyList, addTo: addTo, km: km, tripStatus: tripStatus, legWhen: legWhen, tripCosts: tripCosts, totals: totals,
       MODES: MODES, CATS: CATS, modeOf: modeOf, catOf: catOf, place: place, estimate: estimate, haversine: haversine, STATUS: STATUS,
-      openDialog: openDialog, field: field, opts: opts, formData: formData, download: download, say: say, openTripId: function () { return openTrip; },
+      openDialog: openDialog, field: field, opts: opts, subs: subs, subOf: subOf, SUB_CATS: SUB_CATS, subsDialog: subsDialog, formData: formData, download: download, say: say, openTripId: function () { return openTrip; },
       openTrip: function (id) { openTrip = id; catFilter = 'all'; var b = document.getElementById('tab-trips'); if (b) selectTab(b); renderTrips(); } }; } };
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 
@@ -90,10 +118,10 @@
   // money grouped by currency, e.g. {USD: 120, EUR: 40}
   function addTo(map, cur, n) { if (!n) return; cur = (cur || 'USD').toUpperCase(); map[cur] = (map[cur] || 0) + n; }
   function moneyList(map) { var ks = Object.keys(map); return ks.length ? ks.map(function (k) { return money(map[k], k); }).join(' + ') : money(0, 'USD'); }
-  function tripCosts(tid) { var by = {}, all = {};
-    db.items.filter(function (i) { return i.tripId === tid; }).forEach(function (i) { by[i.category] = by[i.category] || {}; addTo(by[i.category], i.currency, num(i.cost)); addTo(all, i.currency, num(i.cost)); });
+  function tripCosts(tid) { var by = {}, all = {}, sb = {}, L = subs();
+    db.items.filter(function (i) { return i.tripId === tid; }).forEach(function (i) { addSub(sb, i, L); by[i.category] = by[i.category] || {}; addTo(by[i.category], i.currency, num(i.cost)); addTo(all, i.currency, num(i.cost)); });
     db.legs.filter(function (l) { return l.tripId === tid; }).forEach(function (l) { by.transport = by.transport || {}; addTo(by.transport, l.currency, num(l.cost)); addTo(all, l.currency, num(l.cost)); });
-    return { by: by, all: all }; }
+    return { by: by, all: all, subs: sb }; }
 
   // ---- dialog -----------------------------------------------------------------------------------------------------
   var dlg = $('#dlg'), onOk = null;
@@ -157,14 +185,18 @@
     it = it || { category: cat || 'hotel', name: '', place: '', date: trip.start || '', endDate: '', cost: '', currency: trip.currency || 'USD', rating: '', notes: '', tripId: tripId };
     openDialog(isNew ? 'Add to ' + (trip.name || 'trip') : 'Edit item',
       '<div class="two">' + field('category', 'Kind', 'select', opts(CATS, it.category, 'one')) + field('name', 'Name', 'text', it.name, 'required maxlength="80" placeholder="e.g. Hotel Granvia, Fushimi Inari"') + '</div>' +
+      '<div class="two" id="sub-row"><label class="field">Sub-category<select name="sub"><option value="">Auto: ' + esc((subOf(Object.assign({}, it, { sub: '' })) || { label: 'Misc' }).label) + '</option>' + opts(subs(), it.sub || '') + '</select></label>' +
+      '<p class="small">Breakfast, lunch, dinner, drinks, a night out or your own. Your own list: Edit sub-categories in the trip log.</p></div>' +
       field('place', 'Where (address, area or city)', 'text', it.place, 'maxlength="120"') +
       '<div class="two">' + field('date', 'Date (or check-in)', 'date', it.date) + field('endDate', 'Until (check-out, optional)', 'date', it.endDate) + '</div>' +
       '<div class="three">' + field('cost', 'Cost', 'number', it.cost, 'min="0" step="0.01"') + field('currency', 'Currency', 'text', it.currency, 'maxlength="3"') +
       field('rating', 'Rating', 'select', '<option value="">none</option>' + [5, 4, 3, 2, 1].map(function (n) { return '<option value="' + n + '"' + (String(it.rating) === String(n) ? ' selected' : '') + '>' + '★'.repeat(n) + '</option>'; }).join('')) + '</div>' +
       field('notes', 'Notes', 'textarea', it.notes),
       function (d) { if (!d.name) return 'Give it a name.'; if (d.date && d.endDate && d.endDate < d.date) return 'The end date is before the start.';
-        d.currency = (d.currency || 'USD').toUpperCase(); d.tripId = it.tripId;
-        if (isNew) { d.id = uid(); db.items.push(d); } else Object.assign(it, d); }); }
+        d.currency = (d.currency || 'USD').toUpperCase(); d.tripId = it.tripId; if (!d.sub || SUB_CATS.indexOf(d.category) < 0) { delete d.sub; delete it.sub; }
+        if (isNew) { d.id = uid(); db.items.push(d); } else Object.assign(it, d); });
+    var cat = $('#dlg-body [name="category"]'), row = $('#sub-row'), show = function () { row.hidden = SUB_CATS.indexOf(cat.value) < 0; };
+    cat.addEventListener('change', show); show(); }
 
   function remove(list, obj, what) { if (!confirm('Delete ' + what + '? This cannot be undone (export first if you want a copy).')) return;
     var i = db[list].indexOf(obj); if (i >= 0) db[list].splice(i, 1); save(); render(); }
@@ -201,19 +233,29 @@
       (t.start ? ' · ' + esc(fmtDate(t.start)) : '') + (t.end ? ' to ' + esc(fmtDate(t.end)) : '') + '</div>' + (t.notes ? '<p class="small">' + esc(t.notes) + '</p>' : '') + '</div>' +
       '<div class="acts"><button class="btn small" id="map-this-trip">Play route on map</button> <button class="btn small ghost" id="edit-trip">Edit trip</button> <button class="btn small ghost" id="del-trip">Delete trip</button></div></div>' +
       '<div class="totals"><span>Total <b>' + esc(moneyList(c.all)) + '</b></span>' + CATS.filter(function (k) { return c.by[k.id]; }).map(function (k) { return '<span>' + k.icon + ' ' + esc(k.label) + ' <b>' + esc(moneyList(c.by[k.id])) + '</b></span>'; }).join('') + '</div>' +
+      (Object.keys(c.subs).length ? '<div class="totals subs" aria-label="Spend by sub-category">' + subTotals(c.subs) + '</div>' : '') +
       '<div class="sub"><div class="detail-head"><h3>Journeys</h3><button class="btn small" id="add-leg">Add a journey</button></div>' + legRows(legs, true) + '</div>' +
       '<div class="sub"><div class="detail-head"><h3>Trip log</h3><button class="btn small" id="add-item">Add</button></div>' +
       '<div class="cats" role="group" aria-label="Filter by kind"><button data-cat="all" aria-pressed="' + (catFilter === 'all') + '">All</button>' +
       CATS.map(function (k) { return '<button data-cat="' + k.id + '" aria-pressed="' + (catFilter === k.id) + '">' + k.icon + ' ' + esc(k.label) + '</button>'; }).join('') + '</div>' +
-      (items.length ? '<div class="list">' + items.map(function (i) { var k = catOf(i.category);
-        return '<div class="row"><span class="ico" aria-hidden="true">' + k.icon + '</span><div><span class="title">' + esc(i.name) + '</span> <span class="meta">' + esc(k.one) + '</span>' +
-          (i.rating ? ' <span class="stars" aria-label="' + esc(i.rating) + ' stars">' + '★'.repeat(+i.rating) + '</span>' : '') + '<br><span class="meta">' +
-          [i.place, i.date ? fmtDate(i.date) + (i.endDate ? ' to ' + fmtDate(i.endDate) : '') : '', num(i.cost) ? money(num(i.cost), i.currency) : ''].filter(Boolean).map(esc).join(' · ') + '</span>' +
-          (i.notes ? '<br><span class="meta">' + esc(i.notes) + '</span>' : '') + '</div><span class="acts"><button class="btn small ghost" data-edit-item="' + esc(i.id) + '">Edit</button><button class="btn small ghost" data-del-item="' + esc(i.id) + '">Delete</button></span></div>'; }).join('') + '</div>'
-        : '<div class="empty">Nothing here yet. Add hotels, transportation, activities, day trips, restaurants, food, drinks, bars, landmarks or other expenses.</div>') + '</div>';
+      (items.length ? logGroups(items, c) : '<div class="empty">Nothing here yet. Add hotels, transportation, activities, day trips, restaurants, food, drinks, bars, landmarks or other expenses.</div>') + '</div>';
     det.innerHTML = html; icons(det);
     window.TravelerAi.tripHooks.forEach(function (f) { try { f(t, det); } catch (e) { /* an add-on fault never stops the app */ } });
   }
+  // the trip log: stays, then getting around, then Activities with a sub header for each sub-category (its count and spend)
+  function logGroups(items, c) { var L = subs(), money1 = function (list) { var m = {}; list.forEach(function (i) { addTo(m, i.currency, num(i.cost)); }); return Object.keys(m).length ? ' · ' + moneyList(m) : ''; };
+    var head = function (tag, cls, icon, label, list) { return '<' + tag + ' class="' + cls + '">' + esc(icon) + ' ' + esc(label) + ' <span>' + list.length + (list.length === 1 ? ' entry' : ' entries') + esc(money1(list)) + '</span></' + tag + '>'; };
+    var rows = function (list) { return '<div class="list">' + list.map(itemRow).join('') + '</div>'; }, out = '';
+    [['hotel', '🏨', 'Stays'], ['transport', '🚕', 'Getting around']].forEach(function (g) { var l = items.filter(function (i) { return i.category === g[0]; }); if (l.length) out += head('h4', 'log-group', g[1], g[2], l) + rows(l); });
+    var acts = items.filter(function (i) { return SUB_CATS.indexOf(i.category) >= 0; });
+    if (acts.length) { out += '<div class="detail-head">' + head('h4', 'log-group', '🎟', 'Activities', acts) + '<button type="button" class="btn small ghost" data-subs-edit>Edit sub-categories</button></div>';
+      L.forEach(function (s) { var l = acts.filter(function (i) { return subOf(i, L).id === s.id; }); if (l.length) out += '<div class="subgroup" data-sub="' + esc(s.id) + '">' + head('h5', 'subhead', s.icon, s.label, l) + rows(l) + '</div>'; }); }
+    return out; }
+  function itemRow(i) { var k = catOf(i.category), s = subOf(i);
+        return '<div class="row"><span class="ico" aria-hidden="true">' + k.icon + '</span><div><span class="title">' + esc(i.name) + '</span> <span class="meta">' + esc(k.one) + (s ? ' · ' + esc(s.label) + (s.guessed ? ' (guess)' : '') : '') + '</span>' +
+          (i.rating ? ' <span class="stars" aria-label="' + esc(i.rating) + ' stars">' + '★'.repeat(+i.rating) + '</span>' : '') + '<br><span class="meta">' +
+          [i.place, i.date ? fmtDate(i.date) + (i.endDate ? ' to ' + fmtDate(i.endDate) : '') : '', num(i.cost) ? money(num(i.cost), i.currency) : ''].filter(Boolean).map(esc).join(' · ') + '</span>' +
+          (i.notes ? '<br><span class="meta">' + esc(i.notes) + '</span>' : '') + '</div><span class="acts"><button class="btn small ghost" data-edit-item="' + esc(i.id) + '">Edit</button><button class="btn small ghost" data-del-item="' + esc(i.id) + '">Delete</button></span></div>'; }
 
   function legRows(legs, inTrip) {
     if (!legs.length) return '<div class="empty">No journeys yet. Add a flight, train, boat, bike ride, drive or walk, past or planned.</div>';
@@ -267,17 +309,17 @@
       places: Object.keys(t.places).length, modes: t.modes, longest: t.longest, years: Object.keys(t.years).sort() }; }
   function icons(root) { if (window.TravelerAi.drawIcons) window.TravelerAi.drawIcons(root); }
   // the trip page (trip.js, Logan 2026-12-04 09:50Z) reads the log and the helpers through lists(); it changes nothing itself
-  window.TravelerAi.lists = function () { return { db: db, CATS: CATS, MODES: MODES, catOf: catOf, modeOf: modeOf, STATUS: STATUS, tripStatus: tripStatus, esc: esc, num: num,
+  window.TravelerAi.lists = function () { return { db: db, CATS: CATS, subs: subs, subOf: subOf, SUB_CATS: SUB_CATS, MODES: MODES, catOf: catOf, modeOf: modeOf, STATUS: STATUS, tripStatus: tripStatus, esc: esc, num: num,
     money: money, moneyList: moneyList, addTo: addTo, today: today, fmtDate: fmtDate, daysBetween: daysBetween, estimate: estimate, cleanPlace: cleanPlace,
     same: function (a, b) { return String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); }, openTripId: function () { return openTrip; },
     openTrip: function (id) { openTrip = id; catFilter = 'all'; var b = document.getElementById('tab-trips'); if (b) selectTab(b); renderTrips(); } }; };
 
-  function totals() { var t = { modes: {}, places: {}, spend: {}, cats: {} };
+  function totals() { var t = { modes: {}, places: {}, spend: {}, cats: {}, subs: {} }, L = subs();
     MODES.forEach(function (m) { t.modes[m.id] = { past: 0, future: 0, kmPast: 0, kmFuture: 0 }; });
     db.legs.forEach(function (l) { var s = t.modes[l.mode] || (t.modes[l.mode] = { past: 0, future: 0, kmPast: 0, kmFuture: 0 }), w = legWhen(l);
       if (w === 'past') { s.past++; s.kmPast += num(l.distanceKm); [l.from, l.to].forEach(function (p) { if (p) t.places[p.trim()] = 1; }); } else { s.future++; s.kmFuture += num(l.distanceKm); }
       addTo(t.spend, l.currency, num(l.cost)); t.cats.transport = t.cats.transport || {}; addTo(t.cats.transport, l.currency, num(l.cost)); });
-    db.items.forEach(function (i) { addTo(t.spend, i.currency, num(i.cost)); t.cats[i.category] = t.cats[i.category] || {}; addTo(t.cats[i.category], i.currency, num(i.cost)); });
+    db.items.forEach(function (i) { addSub(t.subs, i, L); addTo(t.spend, i.currency, num(i.cost)); t.cats[i.category] = t.cats[i.category] || {}; addTo(t.cats[i.category], i.currency, num(i.cost)); });
     return t; }
 
   function renderStats() {
@@ -291,6 +333,7 @@
       '<h3>Distance by how you travel</h3><div class="bars">' + MODES.map(function (m) { var s = t.modes[m.id], v = s.kmPast + s.kmFuture;
         return '<div class="bar"><span>' + m.icon + ' ' + m.label + '</span><span class="track"><span class="fill" style="width:' + (100 * v / max).toFixed(1) + '%"></span></span><span class="v">' + Math.round(s.kmPast).toLocaleString() + ' km done' + (s.kmFuture ? ', ' + Math.round(s.kmFuture).toLocaleString() + ' planned' : '') + '</span></div>'; }).join('') + '</div>' +
       '<h3>Spend by kind</h3><div class="totals">' + (CATS.filter(function (k) { return t.cats[k.id]; }).map(function (k) { return '<span>' + k.icon + ' ' + esc(k.label) + ' <b>' + esc(moneyList(t.cats[k.id])) + '</b></span>'; }).join('') || '<span>Nothing logged yet.</span>') + '</div>' +
+      (Object.keys(t.subs).length ? '<h3>Activities by sub-category</h3><div class="totals subs">' + subTotals(t.subs) + '</div>' : '') +
       '<p class="small">Spend is summed per currency, never converted. Distances marked (est.) are straight-line estimates between known cities.</p>';
     $('#stats').innerHTML = html;
   }
@@ -314,7 +357,11 @@
       return ['A starting list for your upcoming ' + ms.map(function (m) { return modeOf(m).label.toLowerCase(); }).join(', ') + ' journeys (a general list, check your carrier\'s own rules):\n' +
         ms.map(function (m) { var x = modeOf(m); return x.icon + ' ' + x.label + ': ' + x.pack.join(', '); }).join('\n'), 'log']; }
     if (/spen|cost|budget|money|expens|how much/.test(s)) { var tr = db.trips.filter(function (x) { return s.indexOf(x.name.toLowerCase()) >= 0; })[0];
-      if (tr) { var c = tripCosts(tr.id); return [tr.name + ' so far: ' + moneyList(c.all) + '.\n' + CATS.filter(function (k) { return c.by[k.id]; }).map(function (k) { return k.icon + ' ' + k.label + ': ' + moneyList(c.by[k.id]); }).join('\n'), 'thumb']; }
+      var L = subs(), sb = L.filter(function (x) { return x.id !== 'misc' && new RegExp('\\b' + x.label.toLowerCase().replace(/[^a-z0-9 ]/g, '') + '|\\b' + x.id).test(s); })[0];
+      if (sb) { var hits = db.items.filter(function (i) { return (!tr || i.tripId === tr.id) && (subOf(i, L) || {}).id === sb.id; }), m = {}; hits.forEach(function (i) { addTo(m, i.currency, num(i.cost)); });
+        return [sb.icon + ' ' + sb.label + (tr ? ' on ' + tr.name : '') + ': ' + hits.length + ' logged, ' + moneyList(m) + '.' + (hits.length ? '\n' + hits.slice(0, 6).map(function (i) { return '· ' + i.name + (num(i.cost) ? ' ' + money(num(i.cost), i.currency) : ''); }).join('\n') : ''), 'thumb']; }
+      var subLines = function (map) { return L.filter(function (x) { return map[x.id]; }).map(function (x) { return x.icon + ' ' + x.label + ': ' + moneyList(map[x.id]); }).join('\n'); };
+      if (tr) { var c = tripCosts(tr.id); return [tr.name + ' so far: ' + moneyList(c.all) + '.\n' + CATS.filter(function (k) { return c.by[k.id]; }).map(function (k) { return k.icon + ' ' + k.label + ': ' + moneyList(c.by[k.id]); }).join('\n') + (Object.keys(c.subs).length ? '\nActivities by sub-category:\n' + subLines(c.subs) : ''), 'thumb']; }
       return ['Everything logged: ' + moneyList(t.spend) + ' (summed per currency, not converted).\n' + CATS.filter(function (k) { return t.cats[k.id]; }).map(function (k) { return k.icon + ' ' + k.label + ': ' + moneyList(t.cats[k.id]); }).join('\n'), 'thumb']; }
     if (/far|distance|km|mile/.test(s) || (mode && /how many|count|times/.test(s))) { var list = mode ? [mode] : MODES;
       return [list.map(function (m) { var x = t.modes[m.id]; return m.icon + ' ' + m.label + ': ' + x.past + ' done, ' + Math.round(x.kmPast).toLocaleString() + ' km' + (x.future ? '; ' + x.future + ' planned, ' + Math.round(x.kmFuture).toLocaleString() + ' km' : ''); }).join('\n') +
@@ -517,6 +564,7 @@
     else if (b.id === 'del-trip') { var t = find('trips', openTrip); if (t && confirm('Delete the trip "' + t.name + '" and everything logged in it? Its journeys are kept without a trip.')) {
       db.items = db.items.filter(function (i) { return i.tripId !== t.id; }); db.legs.forEach(function (l) { if (l.tripId === t.id) l.tripId = ''; });
       db.trips.splice(db.trips.indexOf(t), 1); openTrip = null; save(); render(); } }
+    else if (b.hasAttribute('data-subs-edit')) subsDialog();
     else if (b.id === 'add-leg') legDialog(null, openTrip);
     else if (b.id === 'new-leg') legDialog(null, '');
     else if (b.id === 'add-item') itemDialog(null, openTrip, catFilter === 'all' ? 'hotel' : catFilter);
@@ -545,9 +593,9 @@
   $('#export-json').addEventListener('click', function () { download('traveler-ai-' + today() + '.json', JSON.stringify(db, null, 1), 'application/json'); });
   $('#export-csv').addEventListener('click', function () {
     var q = function (v) { v = String(v == null ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-    var rows = [['trip', 'kind', 'name', 'place', 'date', 'until', 'cost', 'currency', 'rating', 'notes']];
-    db.items.forEach(function (i) { var t = find('trips', i.tripId) || {}; rows.push([t.name, catOf(i.category).one, i.name, i.place, i.date, i.endDate, i.cost, i.currency, i.rating, i.notes]); });
-    db.legs.forEach(function (l) { var t = find('trips', l.tripId) || {}; rows.push([t.name, 'Journey: ' + modeOf(l.mode).label, l.from + ' to ' + l.to, l.carrier, l.depart, l.arrive, l.cost, l.currency, '', l.notes]); });
+    var rows = [['trip', 'kind', 'sub-category', 'name', 'place', 'date', 'until', 'cost', 'currency', 'rating', 'notes']];
+    db.items.forEach(function (i) { var t = find('trips', i.tripId) || {}; rows.push([t.name, catOf(i.category).one, (subOf(i) || { label: '' }).label, i.name, i.place, i.date, i.endDate, i.cost, i.currency, i.rating, i.notes]); });
+    db.legs.forEach(function (l) { var t = find('trips', l.tripId) || {}; rows.push([t.name, 'Journey: ' + modeOf(l.mode).label, '', l.from + ' to ' + l.to, l.carrier, l.depart, l.arrive, l.cost, l.currency, '', l.notes]); });
     download('traveler-ai-items-' + today() + '.csv', rows.map(function (r) { return r.map(q).join(','); }).join('\r\n'), 'text/csv'); });
   $('#scan-pass').addEventListener('change', function (e) { var fs = Array.prototype.slice.call(e.target.files || []); e.target.value = ''; scanDialog(fs); });
   document.addEventListener('paste', function (e) {           // paste a screenshot on the Travel Map page

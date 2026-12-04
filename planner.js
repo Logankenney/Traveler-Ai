@@ -60,7 +60,7 @@
     if (e.leg) { var m = x.modeOf(e.leg.mode), loop = same(e.leg.from, e.leg.to);
       return (e.kind === 'arrive' ? 'Arrive in ' + e.leg.to + ' (' + m.label.toLowerCase() + ' from ' + e.leg.from + ')' : m.label + ' ' + (loop ? 'around ' + e.leg.from : e.leg.from + ' → ' + e.leg.to)) +
         (e.kind === 'leg' && (e.leg.carrier || e.leg.ref) ? ' · ' + [e.leg.carrier, e.leg.ref].filter(Boolean).join(' ') : ''); }
-    var k = x.catOf(e.item.category); return (e.kind === 'checkin' ? 'Check in: ' : e.kind === 'checkout' ? 'Check out: ' : k.one + ': ') + e.item.name + (e.item.place ? ' · ' + e.item.place : ''); }
+    var k = x.catOf(e.item.category), sb = x.subOf ? x.subOf(e.item) : null; return (e.kind === 'checkin' ? 'Check in: ' : e.kind === 'checkout' ? 'Check out: ' : (sb && sb.id !== 'misc' ? sb.label : k.one) + ': ') + e.item.name + (e.item.place ? ' · ' + e.item.place : ''); }
   function evIcon(e) { var x = X(); return e.leg ? x.modeOf(e.leg.mode).icon : x.catOf(e.item.category).icon; }
   function renderItinerary(t) { var x = X(), ds = days(t), esc = x.esc;
     if (!ds.length) return '<div class="empty">Give the trip dates, or add a journey or an item with a date, and its days appear here.</div>';
@@ -116,6 +116,8 @@
         (n ? ' · ' + esc(x.money(b.amount / n, b.cur)) + ' a day planned' : '') + (daysLeft && left > 0 ? ' · ' + esc(x.money(left / daysLeft, b.cur)) + ' a day for the ' + daysLeft + ' day' + (daysLeft === 1 ? '' : 's') + ' left' : '') + '</p>' +
         (b.missing.length ? '<p class="small">Not counted: spend in ' + esc(b.missing.join(', ')) + ' (no rate set below).</p>' : '') + '</div>'; }
     html += '<h4>Spend by kind</h4><div class="totals">' + (x.CATS.filter(function (k) { return c.by[k.id]; }).map(function (k) { return '<span>' + k.icon + ' ' + esc(k.label) + ' <b>' + esc(x.moneyList(c.by[k.id])) + '</b></span>'; }).join('') || '<span>Nothing logged yet.</span>') + '</div>';
+    if (c.subs && Object.keys(c.subs).length) html += '<h4>Activities by sub-category</h4><div class="totals subs">' + x.subs().filter(function (sb) { return c.subs[sb.id]; }).map(function (sb) { var v = b ? inCur(c.subs[sb.id], b.cur) : null;
+      return '<span>' + esc(sb.icon) + ' ' + esc(sb.label) + ' <b>' + esc(x.moneyList(c.subs[sb.id])) + '</b>' + (v && !v.missing.length && b.amount ? ' <small>' + Math.round(100 * v.total / b.amount) + '% of budget</small>' : '') + '</span>'; }).join('') + '</div>';
     var tot = inCur(c.all, homeCur()); if (Object.keys(c.all).length > 1 || Object.keys(c.all)[0] !== homeCur())
       html += '<p class="small">In ' + esc(homeCur()) + ' at your rates: about <b>' + esc(x.money(tot.total, homeCur())) + '</b>' + (tot.missing.length ? ' (without ' + esc(tot.missing.join(', ')) + ')' : '') + '.</p>';
     html += '<details class="rates"><summary>Your exchange rates</summary><p class="small">Traveler Ai never looks rates up: type the ones you want (for example from your bank). Totals stay per currency everywhere else.</p>' +
@@ -292,7 +294,8 @@
     function share(c) { if (!c || !b || !b.amount) return null; var m = {}; m[c.currency] = c.amount; var v = inCur(m, bcur); return v.missing.length ? null : Math.round(10000 * v.total / b.amount) / 10000; }
     function step(kind, list, r, f) { var c = cost(r), o = { id: list + ':' + r.id, kind: kind, category: list === 'items' ? r.category : list === 'legs' ? r.mode : '', time: f.time || '', title: f.title, place: f.place || '',
       ref: { list: list, id: r.id }, cost: c, budgetShare: share(c), flags: warns.filter(function (w) { return f.title && w.indexOf(f.title) >= 0; }), role: r.receipt ? ROLE.receipt : ROLE[kind] || 'trv_ta_planner' };
-      if (r.receipt) o.receipt = r.receipt; return Object.assign(o, f.extra || {}); }
+      if (r.receipt) o.receipt = r.receipt; var sb = list === 'items' && x.subOf ? x.subOf(r) : null; if (sb) { o.sub = sb.id; o.subLabel = sb.label; o.subIcon = sb.icon; o.subGuessed = sb.guessed; }
+      return Object.assign(o, f.extra || {}); }
     var seen = {}, out = days(t).map(function (d) { var st = [];
       d.events.forEach(function (e) { var l = e.leg, it = e.item;
         if (l && e.kind === 'leg') st.push(step('journey', 'legs', l, { title: x.modeOf(l.mode).label + ' ' + l.from + ' → ' + l.to, time: l.departTime, place: l.from, extra: { to: l.to, km: x.num(l.distanceKm), carrier: l.carrier || '', number: l.ref || '' } }));
@@ -306,7 +309,9 @@
       .concat(checksOf(t).map(function (k) { return step('packing', 'checks', k, { title: k.text, extra: { done: !!k.done } }); }));
     if (loose.length) out.push({ date: '', where: '', stay: '', flags: warns.filter(function (w) { return !out.some(function (d) { return d.flags.indexOf(w) >= 0; }); }), steps: loose });
     return { trip: { id: t.id, name: t.name, destination: t.destination || '', start: t.start || '', end: t.end || '', currency: (t.currency || 'USD').toUpperCase(), status: x.tripStatus(t) },
-      days: out, budget: b ? { total: b.amount, currency: b.cur, spent: Math.round(b.spent * 100) / 100, notCounted: b.missing } : null, warnings: warns }; }
+      days: out, budget: b ? { total: b.amount, currency: b.cur, spent: Math.round(b.spent * 100) / 100, notCounted: b.missing } : null, warnings: warns,
+      subs: (x.subs ? x.subs() : []).map(function (sb) { var st = [].concat.apply([], out.map(function (d) { return d.steps; })).filter(function (q) { return q.sub === sb.id; }), m = {};
+        st.forEach(function (q) { if (q.cost) x.addTo(m, q.cost.currency, q.cost.amount); }); return { id: sb.id, label: sb.label, icon: sb.icon, steps: st.length, spend: m }; }).filter(function (sb) { return sb.steps; }) }; }
 
   TA.plan = { breakdown: breakdown, setting: setting, homeGuess: homeGuess, homeCur: homeCur, homeCity: homeCity, homeCountry: homeCountry, rate: rate, inCur: inCur, check: check, budget: budget, days: days, evText: evText,
     span: span, countriesOf: countriesOf, international: international, packFor: packFor, checksOf: checksOf, jetlag: jetlag, legsOf: legsOf, itemsOf: itemsOf, canon: canon, balances: balances, addDays: addDays,

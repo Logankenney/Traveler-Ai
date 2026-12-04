@@ -25,7 +25,7 @@
     ['hotel', /\b(hotel|motel|inn\b|resort|suites?\b|hostel|lodge|guest ?house|b&b|airbnb|vrbo|booking\.com|check-?in|check-?out|folio|room (?:charge|rate|no)|nights?\b|occupancy tax|city tax|tourist tax)\b/i],
     ['bar', /\b(bar\b|pub\b|tavern|brewery|taproom|cocktail|wine bar|speakeasy|beer|pint)\b/i],
     ['drink', /\b(caf[eé]|coffee|espresso|latte|cappuccino|starbucks|tea ?house|bakery)\b/i],
-    ['restaurant', /\b(restaurant|bistro|brasserie|trattoria|osteria|diner|grill|kitchen|eatery|sushi|ramen|pizzeria|server:?|table\s*#?\s*\d|covers|gratuity|dine-?in|food)\b/i],
+    ['restaurant', /\b(restaurant|bistro|brasserie|trattoria|osteria|taberna|tasca|cantina|izakaya|diner|grill|kitchen|eatery|sushi|ramen|pizzeria|server:?|table\s*#?\s*\d|covers|gratuity|dine-?in|food)\b/i],
     ['daytrip', /\b(day trip|excursion|tour\b|guided|getyourguide|viator|klook|cruise|boat trip|safari)\b/i],
     ['landmark', /\b(museum|gallery|cathedral|castle|palace|temple|shrine|tower|monument|observatory|zoo|aquarium)\b/i],
     ['activity', /\b(ticket|admission|entry|entrance|pass\b|experience|activity|show|concert|theatre|theater|park|spa|class|lesson|rental)\b/i],
@@ -201,6 +201,9 @@
     x.db.items.filter(function (i) { return i.tripId === tripId; }).forEach(function (i) { o += '<option value="item:' + esc(i.id) + '"' + (sel === 'item:' + i.id ? ' selected' : '') + '>Fill ' + esc(x.catOf(i.category).icon + ' ' + i.name + (i.date ? ', ' + x.fmtDate(i.date) : '') + (i.cost ? ' (has a cost)' : '')) + '</option>'; });
     x.db.legs.filter(function (l) { return l.tripId === tripId; }).forEach(function (l) { o += '<option value="leg:' + esc(l.id) + '"' + (sel === 'leg:' + l.id ? ' selected' : '') + '>Cost of ' + esc(x.modeOf(l.mode).icon + ' ' + l.from + ' → ' + l.to + ', ' + x.fmtDate(l.depart)) + '</option>'; });
     return o; }
+  // the receipt agent's sub-category: from what was bought, the merchant and the time on the receipt (TA-PAGE-09)
+  function subGuess(r) { var x = X(); if (!x.subOf) return ''; var cat = r.category === 'transport' || r.category === 'hotel' ? 'expense' : r.category;
+    return x.subOf({ category: cat, name: r.merchant || '', receiptTime: r.time || '', notes: '' }).id; }
   function review(only, rows, notes, nFiles) { var x = X(), esc = x.esc;
     if (!rows.length) { x.openDialog('No receipts found', '<p>' + (notes.length ? notes.map(esc).join('<br>') : 'Nothing in that looked like a receipt.') + '</p>', function () { return null; }); return; }
     var trips = function (sel) { return x.db.trips.map(function (t) { return '<option value="' + esc(t.id) + '"' + (t.id === sel ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '<option value=""' + (sel ? '' : ' selected') + '>No trip (keep it out)</option>'; };
@@ -213,17 +216,18 @@
           '<div class="two">' + x.field(p + 'category', 'Kind', 'select', x.opts(x.CATS, r.category, 'one')) + x.field(p + 'name', r.kind === 'ride' ? 'Ride with' : 'Name', 'text', r.kind === 'ride' ? (r.merchant || 'Taxi') + ' ride' : r.merchant, 'maxlength="80"') + '</div>' +
           x.field(p + 'place', r.kind === 'ride' ? 'From → to' : 'Where', 'text', r.kind === 'ride' && (r.pickup || r.dropoff) ? (r.pickup || '?') + ' → ' + (r.dropoff || '?') : r.address || k.where || (r.cities || [])[0] || '', 'maxlength="120"') +
           '<div class="three">' + x.field(p + 'date', r.kind === 'hotel' ? 'Check-in' : 'Date', 'date', r.date) + x.field(p + 'endDate', 'Check-out (stays)', 'date', r.endDate) + x.field(p + 'cost', 'Total', 'number', r.total, 'min="0" step="0.01"') + '</div>' +
-          '<div class="two">' + x.field(p + 'currency', 'Currency', 'text', r.currency || (t && t.currency) || 'USD', 'maxlength="3"') + x.field(p + 'notes', 'Details (kept in its notes)', 'text', details(r), 'maxlength="300"') + '</div></fieldset>'; }).join(''),
+          '<div class="two">' + x.field(p + 'currency', 'Currency', 'text', r.currency || (t && t.currency) || 'USD', 'maxlength="3"') + x.field(p + 'notes', 'Details (kept in its notes)', 'text', details(r), 'maxlength="300"') + '</div>' +
+          (x.subs ? x.field(p + 'sub', 'Sub-category (activities, food, nights out)', 'select', x.opts(x.subs(), subGuess(r))) : '') + '</fieldset>'; }).join(''),
       function (f) { var made = 0, filled = 0, open = '';
         rows.forEach(function (r, i) { var p = 'r' + i + '_', box = document.querySelector('#dlg-body [name="' + p + 'keep"]'), tid = f[p + 'trip']; if (!box || !box.checked || !tid) return; open = open || tid;
           var t = tripOf(tid) || {}, cur = (f[p + 'currency'] || t.currency || 'USD').toUpperCase().slice(0, 3), note = 'Receipt: ' + (f[p + 'notes'] || 'read ' + x.today()), to = f[p + 'to'] || 'new', cost = f[p + 'cost'];
-          var extra = { receipt: r.kind, receiptTime: r.time || '', tax: r.tax || '', tip: r.tip || '', fees: r.fees || '' };   // flat fields: the breakdown and budgets read them
+          var extra = { receipt: r.kind, receiptTime: r.time || '', tax: r.tax || '', tip: r.tip || '', fees: r.fees || '' }, sub = x.SUB_CATS && x.SUB_CATS.indexOf(f[p + 'category'] || r.category) >= 0 ? f[p + 'sub'] || '' : '';   // flat fields: the breakdown and budgets read them
           var join = function (a) { return a ? (a.indexOf(note) >= 0 ? a : (a + '\n' + note)).slice(0, 2000) : note; };
           if (/^leg:/.test(to)) { var l = x.db.legs.filter(function (q) { return 'leg:' + q.id === to && q.tripId === tid; })[0]; if (l) { l.cost = cost || l.cost; l.currency = cur; l.notes = join(l.notes); Object.assign(l, extra); filled++; return; } }
           if (/^item:/.test(to)) { var it = x.db.items.filter(function (q) { return 'item:' + q.id === to && q.tripId === tid; })[0];
-            if (it) { it.cost = cost || it.cost; it.currency = cur; it.date = it.date || f[p + 'date']; it.endDate = it.endDate || f[p + 'endDate'] || ''; it.place = it.place || f[p + 'place'] || ''; it.notes = join(it.notes); Object.assign(it, extra); filled++; return; } }
+            if (it) { if (sub && x.SUB_CATS.indexOf(it.category) >= 0 && !it.sub) it.sub = sub; it.cost = cost || it.cost; it.currency = cur; it.date = it.date || f[p + 'date']; it.endDate = it.endDate || f[p + 'endDate'] || ''; it.place = it.place || f[p + 'place'] || ''; it.notes = join(it.notes); Object.assign(it, extra); filled++; return; } }
           x.db.items.push({ id: x.uid(), tripId: tid, category: f[p + 'category'] || r.category, name: (f[p + 'name'] || r.merchant || 'Receipt').slice(0, 80), place: (f[p + 'place'] || '').slice(0, 120),
-            date: f[p + 'date'] || '', endDate: f[p + 'endDate'] && f[p + 'endDate'] > (f[p + 'date'] || '') ? f[p + 'endDate'] : '', cost: cost || '', currency: cur, rating: '', notes: note, receipt: extra.receipt, receiptTime: extra.receiptTime, tax: extra.tax, tip: extra.tip, fees: extra.fees }); made++; });
+            date: f[p + 'date'] || '', endDate: f[p + 'endDate'] && f[p + 'endDate'] > (f[p + 'date'] || '') ? f[p + 'endDate'] : '', cost: cost || '', currency: cur, rating: '', notes: note, receipt: extra.receipt, receiptTime: extra.receiptTime, tax: extra.tax, tip: extra.tip, fees: extra.fees, sub: sub }); if (!sub) delete x.db.items[x.db.items.length - 1].sub; made++; });
         if (!made && !filled) return 'Tick at least one receipt and give it a trip.';
         if (window.TA_HOOK && window.TA_HOOK.event) window.TA_HOOK.event('receipts', { receipts: rows.length, created: made, updated: filled, files: nFiles });
         setTimeout(function () { x.openTrip(only || open); }, 0); return null; });

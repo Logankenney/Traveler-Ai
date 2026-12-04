@@ -58,6 +58,15 @@
     pick(cities.filter(function (o) { return !all.countries[o.p.code]; }).sort(function () { return Math.random() - .5; }), 'a wild card');
     return out; }
 
+  // Activities by sub-category (TA-PAGE-09): how many, the spend (per currency) and the best-rated, for the year shown
+  function subsBlock(x, esc) { if (!x.subs) return ''; var L = x.subs(), by = {};
+    x.db.items.filter(function (i) { return inYear(i.date); }).forEach(function (i) { var sb = x.subOf(i, L); if (!sb) return; var g = by[sb.id] = by[sb.id] || { n: 0, m: {}, best: null };
+      g.n++; x.addTo(g.m, i.currency, x.num(i.cost)); if (+i.rating && (!g.best || +i.rating > +g.best.rating)) g.best = i; });
+    var rows = L.filter(function (sb) { return by[sb.id]; }); if (!rows.length) return '';
+    var top = rows.slice().sort(function (a, b) { return by[b.id].n - by[a.id].n; })[0];
+    return '<h3>Activities by sub-category</h3><p class="small">Most logged: ' + esc(top.icon + ' ' + top.label) + '. Change the list from any trip log.</p><div class="facts">' + rows.map(function (sb) { var g = by[sb.id];
+      return '<div class="fact" data-sub="' + esc(sb.id) + '"><h5><span aria-hidden="true">' + esc(sb.icon) + '</span> ' + esc(sb.label) + '</h5><p><b>' + g.n + '</b> logged · ' + esc(x.moneyList(g.m)) + '</p>' +
+        (g.best ? '<p class="small">Best: ' + esc(g.best.name) + ' ' + '★'.repeat(+g.best.rating) + '</p>' : '') + '</div>'; }).join('') + '</div>'; }
   function render() { var x = X(), esc = x.esc;
     if (!x.db.legs.length) { root.innerHTML = '<div class="empty">Log a few journeys (or load the sample trip) and your travel story appears here: countries, records, badges and your Travel Wrapped.</div>'; return; }
     var ys = {}; x.db.legs.forEach(function (l) { if (l.depart && x.legWhen(l) === 'past') ys[l.depart.slice(0, 4)] = 1; });
@@ -77,6 +86,7 @@
       s.firstDate ? ['On record since', x.fmtDate(s.firstDate)] : null, ['To the Moon', (100 * s.km / MOON).toFixed(1) + '% of the way']].filter(Boolean).map(function (r) { return '<li><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></li>'; }).join('') + '</ul>';
     html += '<h3>Badges</h3><div class="badges">' + badges(s, all).map(function (b) { var got = b[2] >= b[3];
       return '<div class="bdg' + (got ? ' got' : '') + '"><span class="e" aria-hidden="true">' + b[0] + '</span><b>' + esc(b[1]) + '</b><span class="meter small-meter" aria-hidden="true"><span style="width:' + Math.min(100, 100 * b[2] / b[3]).toFixed(1) + '%"></span></span><span class="small">' + (got ? 'Earned' : Math.min(b[2], b[3]).toLocaleString() + ' / ' + b[3].toLocaleString()) + '</span></div>'; }).join('') + '</div>';
+    html += subsBlock(x, esc);
     var fav = x.db.items.filter(function (i) { return +i.rating >= 5; }).slice(-8).reverse();
     if (fav.length) html += '<h3>Your five-star places</h3><ul class="records">' + fav.map(function (i) { return '<li><span>' + x.catOf(i.category).icon + ' ' + esc(i.name) + '</span><b>' + esc(i.place || '') + '</b></li>'; }).join('') + '</ul>';
     var wn = whereNext(all); if (wn.length) html += '<h3>Where next?</h3><div class="facts">' + wn.map(function (w) { return '<div class="fact"><h5><span aria-hidden="true">' + w.p.flag + '</span> ' + esc(w.city) + '</h5><p class="small">' + esc(w.p.country) + ' · ' + w.km.toLocaleString() + ' km from home</p><p>' + esc(w.why[0].toUpperCase() + w.why.slice(1)) + '.</p><button class="btn small ghost" data-plan-city="' + esc(w.city) + '">Plan a trip there</button></div>'; }).join('') + '</div>' +

@@ -431,3 +431,9 @@ fieldset.pack legend { font-weight: 700; font-size: 14px; padding: 0 6px; color:
 fieldset.receipt { border: 1px solid var(--rule); border-radius: 14px; padding: 6px 14px 4px; margin: 0 0 12px; background: #fff; }
 fieldset.receipt legend { font-weight: 700; font-size: 14px; padding: 0 6px; } fieldset.receipt legend input { margin-right: 6px; }
 .receipt .agent { background: #eef4fb; border-radius: 8px; padding: 6px 10px; margin: 4px 0 8px; }
+/* Activity sub-categories (TA-PAGE-09): sub headers in the trip log and the sub-category totals */
+.subgroup { margin: 0 0 6px 14px; padding-left: 12px; border-left: 2px solid var(--line, rgba(127,127,127,.25)); }
+.subhead { font-size: 1rem; font-weight: 600; margin: 14px 0 6px; display: flex; gap: 8px; align-items: baseline; }
+.subhead span { font-size: 12px; font-weight: 600; color: var(--fg-2); }
+.totals.subs { font-size: 13px; margin-top: -6px; }
+.totals.subs small { color: var(--fg-2); font-weight: 400; }
