@@ -13,6 +13,9 @@
 <meta name="theme-color" content="#f7f4f6">
 <title>Traveler Ai · every trip, every leg, on record</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <script src="consent.js"></script>
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -178,6 +181,9 @@
       <h2 id="app-h">Your travel log</h2>
       <div class="tabs" role="tablist" aria-label="Views">
         <button role="tab" id="tab-trips" aria-controls="view-trips" aria-selected="true">Trips</button>
+        <button role="tab" id="tab-plan" aria-controls="view-plan" aria-selected="false">Plan</button>
+        <button role="tab" id="tab-reminders" aria-controls="view-reminders" aria-selected="false">Reminders</button>
+        <button role="tab" id="tab-insights" aria-controls="view-insights" aria-selected="false">Insights</button>
         <button role="tab" id="tab-stats" aria-controls="view-stats" aria-selected="false">Stats</button>
         <button role="tab" id="tab-rova" aria-controls="view-rova" aria-selected="false">Ask Rova</button>
       </div>
@@ -186,11 +192,19 @@
     <div role="tabpanel" id="view-trips" aria-labelledby="tab-trips">
       <div class="toolbar">
         <button type="button" class="btn" id="new-trip">New trip</button>
+        <button type="button" class="btn ghost" id="smart-paste" title="Paste the text of a flight, train, ferry or hotel confirmation email">Paste a booking</button>
+        <button type="button" class="btn ghost" data-receipts="" title="Hotel, Uber, Lyft, taxi, tour, restaurant and other receipts: the receipt agent finds their trip">🧾 Add receipts</button>
+        <label class="btn ghost file" title="A calendar file (.ics) from Google, Apple or Outlook calendar, or a trip organiser">Import a calendar<input type="file" id="import-ics" accept=".ics,text/calendar"></label>
         <label class="inline">Show <select id="trip-filter"><option value="all">all trips</option><option value="upcoming">upcoming</option><option value="current">on now</option><option value="past">past</option></select></label>
       </div>
       <div id="trip-list" class="list"></div>
       <div id="trip-detail" hidden></div>
     </div>
+
+    <!-- Rev 3 (Logan 2026-12-04, "make this program 100x better, do not hold back"): the trip planner, reminders and insights -->
+    <div role="tabpanel" id="view-plan" aria-labelledby="tab-plan" hidden><div id="plan"></div></div>
+    <div role="tabpanel" id="view-reminders" aria-labelledby="tab-reminders" hidden><div id="reminders"></div></div>
+    <div role="tabpanel" id="view-insights" aria-labelledby="tab-insights" hidden><div id="insights"></div></div>
 
     <div role="tabpanel" id="view-stats" aria-labelledby="tab-stats" hidden>
       <div id="stats"></div>
@@ -209,6 +223,8 @@
 
     <div class="data-bar">
       <span id="saved-note">Saved on this device only.</span>
+      <span id="offline-note" class="pill" hidden>Offline: everything still works</span>
+      <button type="button" class="link" id="install-app" hidden>Install app</button>
       <button type="button" class="link" id="export-json">Export (JSON)</button>
       <button type="button" class="link" id="export-csv">Export trip items (CSV)</button>
       <label class="link file">Import (JSON)<input type="file" id="import-json" accept="application/json,.json"></label>
@@ -251,6 +267,9 @@
         <details><summary>Can I move my log to another device?</summary><p>Yes. Export it as a JSON file and import it on the other device. Trip items also export as a CSV for a spreadsheet.</p></details>
         <details><summary>Does Rova book or pay for anything?</summary><p>No. Rova logs, sums up and reminds. It never books, pays, messages anyone or shares your data. You do the booking.</p></details>
         <details><summary>How are distances worked out?</summary><p>As a straight-line estimate between known cities, marked "est." Type your own distance for an exact figure.</p></details>
+        <details><summary>Does it work offline, and on my phone?</summary><p>Yes. Open the site once and it keeps working with no connection. Use "Install app" (or your browser's Add to Home Screen) to keep it on your phone or desktop like an app.</p></details>
+        <details><summary>Can it read my bookings?</summary><p>Paste the text of a flight, train, ferry or hotel confirmation, or import a calendar file (.ics), and Traveler Ai turns it into journeys and stays after showing you a preview. It is read on your device and only the route, dates, times, booking reference and total are kept.</p></details>
+        <details><summary>Can it plan my trip and keep me on budget?</summary><p>The Plan tab lays out each trip day by day, checks for gaps (a night with no stay, a route that does not join up, the passport six-month rule), tracks the budget with your own exchange rates, splits costs between travel companions, builds a packing list from the trip and gives a jet lag plan. Add it all to your calendar with alarms in one click.</p></details>
         <details><summary>Is it travel advice?</summary><p>No. Traveler Ai is not travel, visa, health or legal advice. Check those with the official sources for your trip.</p></details>
       </div>
       <div class="actions"><a class="btn primary" href="#app">Start a trip log</a></div>
@@ -333,6 +352,7 @@
 <datalist id="cities"></datalist>
 <script src="mee/rova.js"></script>
 <script src="cities.js"></script>
+<script src="places.js"></script>
 <script src="scan.js"></script>
 <script src="app.js"></script>
 <script src="world.js"></script>
@@ -342,5 +362,12 @@
 <script src="account.js"></script>
 <script src="trip.js"></script>
 <script src="home.js"></script>
+<script src="planner.js"></script>
+<script src="docs.js"></script>
+<script src="insights.js"></script>
+<script src="smartimport.js"></script>
+<script src="receipts.js"></script>
+<script src="rova-plus.js"></script>
+<script src="pwa.js"></script>
 </body>
 </html>

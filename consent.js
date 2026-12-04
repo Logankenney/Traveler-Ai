@@ -1,4 +1,4 @@
-// The cookie note (64h edit 24, P118 item 22; Logan 2026-12-04 11:10Z "... create a disclosure page, a
+// The cookie note (64h edit 24, P118 item 23; Logan 2026-12-04 11:10Z "... create a disclosure page, a
 // cookie tracking page and privacy page that are minimally embeded and not striking. add a cookie pop up that matches
 // claire-tian cookies"). Claire-Tian's note, in Traveler Ai's colours: a small slip at the bottom right, lowercase, a link to
 // the cookies page and two equal choices. Traveler Ai sets no cookies; what the note asks about is the two outside services a
