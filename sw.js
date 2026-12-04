@@ -4,7 +4,7 @@
 // served from the device and refreshed in the background. Nothing from another site is kept except the web fonts.
 var CACHE = 'traveler-ai-v3';
 var FILES = ['./', 'index.html', 'styles.css', 'app.js', 'cities.js', 'places.js', 'world.js', 'map.js', 'home.js', 'planner.js', 'docs.js',
-  'insights.js', 'smartimport.js', 'rova-plus.js', 'pwa.js', 'mee/rova.js', 'favicon.svg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+  'insights.js', 'smartimport.js', 'receipts.js', 'rova-plus.js', 'pwa.js', 'mee/rova.js', 'favicon.svg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return Promise.all(FILES.map(function (f) { return c.add(f).catch(function () { /* a missing file never blocks the rest */ }); })); }).then(function () { return self.skipWaiting(); }));
 });

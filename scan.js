@@ -179,5 +179,5 @@
     }, function () { return { legs: [], how: '', note: 'That file is not a picture this browser can open.' }; });
   }
 
-  window.TravelerAiScan = { bcbp: parseBCBP, text: parseText, pass: parsePass, wallet: isWallet, read: read };
+  window.TravelerAiScan = { bcbp: parseBCBP, text: parseText, pass: parsePass, wallet: isWallet, read: read, ocr: ocr };   // ocr: receipts.js reads receipt photos with the same reader
 })();

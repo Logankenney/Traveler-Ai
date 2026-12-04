@@ -373,3 +373,7 @@ fieldset.pack legend { font-weight: 700; font-size: 14px; padding: 0 6px; color:
 }
 [hidden] { display: none !important; }
 .bar { grid-template-columns: 130px 1fr minmax(110px, auto); } .bar .track, .bar .fill { display: block; }   /* the bars were inline spans and drew empty */
+/* Receipts (receipts.js): one box per receipt on the review screen, with the receipt agent's pick */
+fieldset.receipt { border: 1px solid var(--rule); border-radius: 14px; padding: 6px 14px 4px; margin: 0 0 12px; background: #fff; }
+fieldset.receipt legend { font-weight: 700; font-size: 14px; padding: 0 6px; } fieldset.receipt legend input { margin-right: 6px; }
+.receipt .agent { background: #eef4fb; border-radius: 8px; padding: 6px 10px; margin: 4px 0 8px; }
