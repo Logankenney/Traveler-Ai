@@ -9,7 +9,8 @@
   // ---- pages -----------------------------------------------------------------------------------------------------
   var pages = Array.prototype.slice.call(document.querySelectorAll('.page'));
   var links = Array.prototype.slice.call(document.querySelectorAll('nav.primary a'));
-  var first = window.TA_HOOK ? 'app' : 'home', last = null;             // the Windows app (its sync is loaded) opens on the log
+  var demo = document.documentElement.classList.contains('ta-demo');   // the sample map in the open page's frame (demo.js)
+  var first = demo ? 'map' : window.TA_HOOK ? 'app' : 'home', last = null;             // the Windows app (its sync is loaded) opens on the log
   function show() {
     var id = (location.hash || '#' + first).slice(1);
     if (/^trip\//.test(id)) id = 'trip';                               // #trip/<id>: a trip's breakdown page (trip.js)

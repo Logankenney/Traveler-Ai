@@ -35,7 +35,7 @@
     document.body.appendChild(note);
   }
   fonts();
-  if (window.TA_HOOK) return;
+  if (window.TA_HOOK || /[?&]demo(?:[=&]|$)/.test(location.search)) return;   // the app, and the sample map's frame on the open page
   document.documentElement.classList.add('ta-web');                 // the footer's "Cookie choice" shows on the website only
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('[data-cookie-choice]'); if (!t) return; e.preventDefault(); ask();

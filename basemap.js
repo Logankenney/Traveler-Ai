@@ -42,7 +42,8 @@
       pitchWithRotate: false, touchPitch: false, keyboard: false, fadeDuration: 150, maxPitch: 60, renderWorldCopies: true, cooperativeGestures: false });
     map.touchZoomRotate.disableRotation();
     map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-left');
-    timer = setTimeout(function () { if (!ready) off(); }, 12000);              // tiles out of reach: the drawn map stays
+    var wait = function () { timer = setTimeout(function () { if (!ready) { if (document.hidden) wait(); else off(); } }, 12000); };   // tiles out of reach: the drawn map stays
+    wait();                                                         // (a page or frame in the background waits until it is seen)
     map.on('error', function () { if (!ready) off(); });
     map.on('style.load', function () {
       try { map.setProjection({ type: 'globe' }); } catch (e) { /* mercator is fine */ }

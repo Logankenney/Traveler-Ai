@@ -74,15 +74,16 @@
     return { version: 1, active: 'me', profiles: [{ id: 'me', name: 'My travels', emoji: '🧭', homeCity: '', created: '' }] }; })();
   function logKey(id) { return id === 'me' ? KEY : KEY + ':' + id; }
   function loadLog(id) { try { var d = JSON.parse(localStorage.getItem(logKey(id))); return valid(d) ? norm(d) : blank(); } catch (e) { return blank(); } }
-  var db = loadLog(prof.active);
+  var DEMO = typeof window.TA_DEMO === 'function';                     // the sample map on the open page (demo.js, edit 25): a sample log, nothing saved
+  var db = DEMO ? norm(window.TA_DEMO()) : loadLog(prof.active);
   var storageOk = true;
   // The Windows app loads sync.js before this file: window.TA_HOOK is told of every save and
   // syncs the log; window.TravelerAi.replace() shows the merged log. On the website neither exists.
-  var hook = window.TA_HOOK || null;
-  function save() { try { localStorage.setItem(logKey(prof.active), JSON.stringify(db)); storageOk = true; } catch (e) { storageOk = false; }
+  var hook = DEMO ? null : (window.TA_HOOK || null);
+  function save() { if (DEMO) return; try { localStorage.setItem(logKey(prof.active), JSON.stringify(db)); storageOk = true; } catch (e) { storageOk = false; }
     $('#saved-note').textContent = hook ? hook.note(storageOk) : (storageOk ? 'Saved on this device only.' : 'Could not save in this browser (private mode or storage full): export a copy.');
     if (hook) { try { hook.saved(db); } catch (e) { /* a sync fault never stops the app */ } } }
-  window.TravelerAi = { replace: function (d) { if (!valid(d)) return false; db = norm(d); if (openTrip && !db.trips.some(function (t) { return t.id === openTrip; })) openTrip = null;
+  window.TravelerAi = { replace: function (d) { if (DEMO || !valid(d)) return false; db = norm(d); if (openTrip && !db.trips.some(function (t) { return t.id === openTrip; })) openTrip = null;
     try { localStorage.setItem(logKey(prof.active), JSON.stringify(db)); } catch (e) { /* the copy in the app folder is the one kept */ } render(); return true; },
     note: function (text) { $('#saved-note').textContent = text; },
     // map.js reads the log through view() and is told of each render and each tab change (route map, P118 item 8)
@@ -375,7 +376,7 @@
   // ---- profiles ---------------------------------------------------------------------------------------------------
   var pClean = function (v, n) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n); };
   function pFind(id) { return prof.profiles.filter(function (p) { return p.id === id; })[0]; }
-  function pSave() { try { localStorage.setItem(PKEY, JSON.stringify(prof)); } catch (e) { /* private mode: kept for this visit */ }
+  function pSave() { if (DEMO) return; try { localStorage.setItem(PKEY, JSON.stringify(prof)); } catch (e) { /* private mode: kept for this visit */ }
     if (hook && hook.profiles) { try { hook.profiles(JSON.parse(JSON.stringify(prof))); } catch (e) { /* a sync fault never stops the app */ } } }
   function useProfile(id) { if (!pFind(id)) return false; if (id === prof.active) return true;
     save(); if (hook && hook.profile) { try { hook.profile(id); } catch (e) { /* the app keeps the last profile's sync */ } }
@@ -394,7 +395,7 @@
       prof.profiles = prof.profiles.filter(function (p) { return p.id !== id; }); try { localStorage.removeItem(logKey(id)); } catch (e) { /* nothing kept */ } pSave(); profileChip(); return true; },
     link: function (id, uuid) { var p = pFind(id); if (!p) return false; uuid = String(uuid || '');                 // sign-in (account.js) links an account
       if (uuid && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uuid)) return false; if (uuid) p.account = uuid.toLowerCase(); else delete p.account; pSave(); return true; },
-    replace: function (idx) { if (!idx || !Array.isArray(idx.profiles) || !idx.profiles.some(function (p) { return p.id === 'me'; })) return false;   // the app's copy, at start
+    replace: function (idx) { if (DEMO || !idx || !Array.isArray(idx.profiles) || !idx.profiles.some(function (p) { return p.id === 'me'; })) return false;   // the app's copy, at start
       var keep = prof.active; prof = { version: 1, active: idx.profiles.some(function (p) { return p.id === keep; }) ? keep : 'me', profiles: idx.profiles.filter(function (p) { return p && PID.test(p.id); }) };
       try { localStorage.setItem(PKEY, JSON.stringify(prof)); } catch (e) { /* kept for this visit */ } profileChip(); return true; } };
   // the switcher: a chip in the log's header with the profile's emoji and name; it opens the profiles dialog
