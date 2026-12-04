@@ -4,6 +4,9 @@
 // Rev 2 (Logan 2026-12-04, through the project coordinator): the marker is the traveller in the mode of travel (a plane,
 // a train, a boat, a bicycle, a car, or on foot), the whole route is highlighted light blue before it is travelled and
 // turns dark blue as it is travelled, and every destination is a dot on the map.
+// Rev 3 (the Travel Map page redesign, 64h edit 14): a year to play on its own, a totals strip for what is shown (distance,
+// times around the Earth, places, the longest journey, a rough carbon figure, distance by mode), and a poster of the
+// route to save as a picture, made on this device.
 // It draws from cities.js and world.js on this page. Nothing is fetched and nothing leaves the device.
 (function () {
   'use strict';
@@ -13,7 +16,8 @@
   function $(s) { return document.querySelector(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var sel = $('#map-trip'), playBtn = $('#map-play'), restartBtn = $('#map-restart'), speedSel = $('#map-speed'),
-      nowEl = $('#map-now'), notesEl = $('#map-notes'), view = $('#view-map');
+      nowEl = $('#map-now'), notesEl = $('#map-notes'), view = $('#view-map'),
+      yearSel = $('#map-year'), statsEl = $('#map-stats'), posterBtn = $('#map-poster'), shown = [];
 
   // How each mode is drawn. bend bows the line (a flight arcs up, a boat swings out); ties draws rails; loop is for an
   // outing that starts and ends in the same place.
@@ -56,12 +60,12 @@
 
   // ---- the journeys of the chosen trip, in date order ------------------------------------------------------------
   function build(force) {
-    var v = TA.view(), id = sel.value || 'all';
-    var list = v.db.legs.filter(function (l) { return id === 'all' || l.tripId === id; })
+    var v = TA.view(), id = sel.value || 'all', yr = (yearSel && yearSel.value) || 'all';
+    var list = v.db.legs.filter(function (l) { return (id === 'all' || l.tripId === id) && (yr === 'all' || String(l.depart || '').slice(0, 4) === yr); })
       .sort(function (a, b) { return ((a.depart || '') + (a.departTime || '')).localeCompare((b.depart || '') + (b.departTime || '')); });
-    var s = id + '|' + JSON.stringify(list.map(function (l) { return [l.id, l.mode, l.from, l.to, l.depart, l.departTime, l.distanceKm]; }));
+    var s = id + '|' + yr + '|' + JSON.stringify(list.map(function (l) { return [l.id, l.mode, l.from, l.to, l.depart, l.departTime, l.distanceKm]; }));
     if (s === sig && !force) return false;
-    sig = s; legs = []; skipped = []; total = 0;
+    sig = s; legs = []; skipped = []; total = 0; shown = list;
     var prevEnd = null;
     list.forEach(function (l) {
       var a = v.place(l.from), b = v.place(l.to);
@@ -78,6 +82,7 @@
     total = Math.max(0, total - GAP);
     fitBounds();
     notes();
+    totalsStrip();
     return true;
   }
 
@@ -319,6 +324,38 @@
     notesEl.innerHTML = html;
     drawIcons(notesEl);
   }
+  // ---- what the journeys shown add up to (app.js mapTotals, TA-ALG-09) --------------------------------------------
+  function n(x) { return Number(x).toLocaleString(); }
+  function totalsStrip() {
+    if (!statsEl) return; var v = TA.view(), s = v.totals(shown);
+    if (!s.journeys) { statsEl.innerHTML = s.planned ? '<span><b>' + s.planned + '</b> planned, none travelled yet</span>' : ''; return; }
+    var modes = Object.keys(s.modes).sort(function (a, b) { return s.modes[b].km - s.modes[a].km; }), lg = s.longest;
+    statsEl.innerHTML = '<span><b>' + n(s.journeys) + '</b> journey' + (s.journeys === 1 ? '' : 's') + (s.planned ? ' (+' + s.planned + ' planned)' : '') + '</span>' +
+      '<span><b>' + n(s.km) + ' km</b> (' + n(s.miles) + ' mi)</span>' +
+      (s.aroundEarth >= 0.05 ? '<span><b>' + s.aroundEarth.toFixed(s.aroundEarth < 10 ? 2 : 1) + '\u00d7</b> around the Earth</span>' : '') +
+      '<span><b>' + s.places + '</b> place' + (s.places === 1 ? '' : 's') + '</span>' +
+      (lg && lg.km ? '<span>Longest: <b>' + esc(v.modeOf(lg.mode).icon + ' ' + lg.from + ' to ' + lg.to) + '</b>, ' + n(lg.km) + ' km</span>' : '') +
+      '<span title="A rough guide: typical kg of CO2e per passenger-km for each way of travelling">About <b>' + n(Math.round(s.co2Kg / 100) / 10) + ' t</b> CO2e</span>' +
+      '<span class="modes">' + modes.map(function (m) { var mo = v.modeOf(m); return '<span title="' + esc(mo.label) + '">' + mo.icon + ' ' + n(s.modes[m].km) + ' km</span>'; }).join('') + '</span>';
+  }
+  // ---- a poster of the route, saved as a picture: the whole route travelled, a title and the totals ---------------
+  function poster() {
+    if (!legs.length) { if (nowEl) nowEl.textContent = 'Add journeys between known places first: the poster shows the route.'; return; }
+    var keep = t, wasPlaying = playing; setPlaying(false); t = total; shownLeg = -2; draw();
+    var v = TA.view(), s = v.totals(shown), w = 2000, mh = Math.round(w * cv.height / cv.width), p = document.createElement('canvas'), c = p.getContext('2d');
+    p.width = w; p.height = mh + 360; c.fillStyle = '#f7f4f6'; c.fillRect(0, 0, p.width, p.height);
+    var trip = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : 'All journeys', yr = yearSel && yearSel.value !== 'all' ? yearSel.value : (s.years.length ? s.years[0] + (s.years.length > 1 ? '\u2013' + s.years[s.years.length - 1] : '') : '');
+    c.fillStyle = '#a0308f'; c.font = '700 30px Nunito, "Segoe UI", sans-serif'; c.fillText('TRAVELER AI', 80, 92);
+    c.fillStyle = '#1d1622'; c.font = '600 76px Fraunces, Georgia, serif'; c.fillText((trip === 'All journeys' ? 'My travels' : trip) + (yr ? ' \u00b7 ' + yr : ''), 80, 180);
+    c.drawImage(cv, 80, 220, w - 160, Math.round((w - 160) * cv.height / cv.width));
+    var line = [n(s.journeys) + ' journeys', n(s.km) + ' km', s.aroundEarth.toFixed(2) + '\u00d7 around the Earth', s.places + ' places'].join('   \u00b7   ');
+    c.fillStyle = '#5a5060'; c.font = '600 40px Nunito, "Segoe UI", sans-serif'; c.fillText(line, 80, p.height - 70);
+    var name = 'traveler-ai-' + String(trip + (yr ? '-' + yr : '')).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.png';
+    p.toBlob(function (b) { if (!b) return; var a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+      if (nowEl) nowEl.textContent = 'Poster saved as ' + name + '.'; }, 'image/png');
+    t = keep; draw(); if (wasPlaying) setPlaying(true);
+  }
   // every <canvas class="mi" data-mode> in root shows the same traveller the map does (legend, travel log, trip page)
   function drawIcons(root) {
     var list = root && root.querySelectorAll ? root.querySelectorAll('canvas.mi') : [];
@@ -356,6 +393,11 @@
     var trips = db.trips.filter(function (x) { return db.legs.some(function (l) { return l.tripId === x.id; }); });
     sel.innerHTML = '<option value="all">All journeys</option>' + trips.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join('');
     sel.value = cur === 'all' || trips.some(function (x) { return x.id === cur; }) ? cur : 'all';
+    if (!yearSel) return; var yc = yearSel.value || 'all', ys = {};
+    db.legs.forEach(function (l) { if (/^\d{4}/.test(l.depart || '') && (sel.value === 'all' || l.tripId === sel.value)) ys[l.depart.slice(0, 4)] = 1; });
+    ys = Object.keys(ys).sort().reverse();
+    yearSel.innerHTML = '<option value="all">Every year</option>' + ys.map(function (y) { return '<option>' + y + '</option>'; }).join('');
+    yearSel.value = ys.indexOf(yc) >= 0 ? yc : 'all';
   }
 
   TA.onRender = function () {
@@ -379,7 +421,9 @@
   };
   TA.drawIcons = drawIcons;
 
-  sel.addEventListener('change', function () { build(true); show(); });
+  sel.addEventListener('change', function () { fillTrips(); build(true); show(); });
+  if (yearSel) yearSel.addEventListener('change', function () { build(true); show(); });
+  if (posterBtn) posterBtn.addEventListener('click', poster);
   if (playBtn) playBtn.addEventListener('click', function () { started = true; if (playing) setPlaying(false); else if (t >= total) restart(); else setPlaying(true); });
   if (restartBtn) restartBtn.addEventListener('click', restart);
   window.addEventListener('resize', function () { draw(); });

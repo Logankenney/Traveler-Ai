@@ -48,7 +48,7 @@
     try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* the copy in the app folder is the one kept */ } render(); return true; },
     note: function (text) { $('#saved-note').textContent = text; },
     // map.js reads the log through view() and is told of each render and each tab change (route map, P118 item 8)
-    view: function () { return { db: db, modeOf: modeOf, place: place, estimate: estimate, legWhen: legWhen, fmtDate: fmtDate }; },
+    view: function () { return { db: db, modeOf: modeOf, place: place, estimate: estimate, legWhen: legWhen, fmtDate: fmtDate, totals: mapTotals }; },
     tab: function (id) { var b = document.getElementById(id); if (b) selectTab(b); },   // drawIcons, playLeg and showMap come from map.js
     // The add-ons (planner.js, insights.js, smartimport.js, rova-plus.js; Rev 3) work on the same log through ext():
     // they change db, then call save() and render(). They are told of each render through hooks and add to a trip's
@@ -253,6 +253,21 @@
     return '<span><b>' + done.length + '</b> done</span><span><b>' + plan + '</b> planned</span><span><b>' + Math.round(dist).toLocaleString() + ' km</b> travelled</span>' +
       '<span><b>' + Object.keys(places).length + '</b> places reached</span>' + by;
   }
+  // ---- the Travel Map's totals strip and poster (TA-ALG-09): what the journeys shown add up to. Travelled journeys only
+  // (planned ones are counted apart); distance as logged, else the straight line between known places. Carbon is a rough
+  // guide: typical kg CO2e per passenger-km (short flights cost more per km than long ones; bike and foot nothing).
+  var CO2 = { flight: function (k) { return k < 1500 ? 0.25 : 0.15; }, train: 0.035, boat: 0.11, car: 0.17, bicycle: 0, walk: 0 };
+  function mapTotals(legs, day) { day = day || today();
+    var t = { journeys: 0, planned: 0, km: 0, co2Kg: 0, places: {}, modes: {}, longest: null, years: {} };
+    legs.forEach(function (l) { if (!l.depart || l.depart >= day) { t.planned++; return; }
+      var k = num(l.distanceKm) || estimate(l.from, l.to) || 0, f = CO2[l.mode], m = t.modes[l.mode] || (t.modes[l.mode] = { journeys: 0, km: 0 });
+      t.journeys++; t.km += k; m.journeys++; m.km += k; t.years[l.depart.slice(0, 4)] = 1;
+      t.co2Kg += k * (typeof f === 'function' ? f(k) : f == null ? 0.17 : f);
+      [l.from, l.to].forEach(function (p) { var q = place(p); if (p) t.places[q ? q[0] : String(p).trim()] = 1; });
+      if (!t.longest || k > t.longest.km) t.longest = { from: l.from, to: l.to, mode: l.mode, depart: l.depart, km: Math.round(k) }; });
+    Object.keys(t.modes).forEach(function (m) { t.modes[m].km = Math.round(t.modes[m].km); });
+    return { journeys: t.journeys, planned: t.planned, km: Math.round(t.km), miles: Math.round(t.km * 0.621371), aroundEarth: Math.round(t.km / 40075 * 100) / 100,
+      places: Object.keys(t.places).length, modes: t.modes, longest: t.longest, co2Kg: Math.round(t.co2Kg), years: Object.keys(t.years).sort() }; }
   function icons(root) { if (window.TravelerAi.drawIcons) window.TravelerAi.drawIcons(root); }
 
   function totals() { var t = { modes: {}, places: {}, spend: {}, cats: {} };
