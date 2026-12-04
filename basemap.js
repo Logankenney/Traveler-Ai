@@ -188,21 +188,37 @@
       var n = fc.features.length; if (b) b.title = L.label + ': ' + (n ? n.toLocaleString() + ' on the map (press to hide)' : 'none to show yet'); if (!n) say(L.label + ': none to show yet.'); };
     if (lyr.data[id] && !L.live) put(lyr.data[id]); else Promise.resolve().then(function () { return L.load(); }).then(put, function () { put(null); });
   }
-  function hideLayer(id) { if (map && map.getLayer('ly-' + id + '-dot')) map.setLayoutProperty('ly-' + id + '-dot', 'visibility', 'none'); if (lyr.pop) lyr.pop.remove(); }
+  var LPARTS = ['-dot', '-group', '-count'];
+  function hideLayer(id) { LPARTS.forEach(function (k) { if (map && map.getLayer('ly-' + id + k)) map.setLayoutProperty('ly-' + id + k, 'visibility', 'none'); }); if (lyr.pop) lyr.pop.remove(); }
   function say(t) { var n = document.getElementById('map-now'); if (n) n.textContent = t; }
   function addLayer(id) {
     if (!map || !lyr.data[id] || !lyr.on[id]) return; var src = 'ly-' + id, col = LCOL[id] || '#2b7bbf';
-    try { if (map.getSource(src)) map.getSource(src).setData(lyr.data[id]); else map.addSource(src, { type: 'geojson', data: lyr.data[id] }); }
+    var many = lyr.data[id].features.length > 300;                    // thousands of points (Michelin) gather into counted bubbles
+    try { if (map.getSource(src)) map.getSource(src).setData(lyr.data[id]);
+      else map.addSource(src, many ? { type: 'geojson', data: lyr.data[id], cluster: true, clusterRadius: 38, clusterMaxZoom: 9 } : { type: 'geojson', data: lyr.data[id] }); }
     catch (e) { return void setTimeout(function () { addLayer(id); }, 400); }                        // a look still loading: try again shortly
     var sz = function (base) { return ['min', 18, ['+', base, ['*', 1.6, ['sqrt', ['to-number', ['get', 'w'], 0]]]]]; },   // zoom has to sit at the top
-      r = ['interpolate', ['linear'], ['zoom'], 1, sz(4), 6, sz(6), 12, sz(8)];
+      r = ['interpolate', ['linear'], ['zoom'], 1, sz(4), 6, sz(6), 12, sz(8)], single = ['!', ['has', 'point_count']];
     // solid dots with a white edge, over the routes (no halo: Logan 11:53Z, no glow anywhere)
-    if (!map.getLayer(src + '-dot')) map.addLayer({ id: src + '-dot', type: 'circle', source: src, paint: { 'circle-radius': r, 'circle-color': col, 'circle-opacity': 0.9, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
-    map.setLayoutProperty(src + '-dot', 'visibility', 'visible');
+    if (!map.getLayer(src + '-dot')) map.addLayer({ id: src + '-dot', type: 'circle', source: src, filter: single, paint: { 'circle-radius': r, 'circle-color': col, 'circle-opacity': 0.92, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
+    if (many && !map.getLayer(src + '-group')) {
+      map.addLayer({ id: src + '-group', type: 'circle', source: src, filter: ['has', 'point_count'], paint: { 'circle-color': col, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2,
+        'circle-radius': ['step', ['get', 'point_count'], 11, 10, 14, 50, 17, 200, 21, 800, 25] } });
+      var font = null; (map.getStyle().layers || []).some(function (l) { font = l.layout && l.layout['text-font']; return Array.isArray(font) && typeof font[0] === 'string'; });
+      if (Array.isArray(font) && typeof font[0] === 'string') try { map.addLayer({ id: src + '-count', type: 'symbol', source: src, filter: ['has', 'point_count'],   // the look's own font
+        layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': font, 'text-size': 12, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } }); } catch (e) { /* bubbles without numbers */ }
+    }
+    LPARTS.forEach(function (k) { if (map.getLayer(src + k)) map.setLayoutProperty(src + k, 'visibility', 'visible'); });
     if (lyr.wired[id]) return; lyr.wired[id] = true;
     map.on('click', src + '-dot', function (e) { var f = e.features && e.features[0]; if (!f) return; card(f.geometry.coordinates, f.properties || {}); });
-    map.on('mouseenter', src + '-dot', function () { map.getCanvas().style.cursor = 'pointer'; });
-    map.on('mouseleave', src + '-dot', function () { map.getCanvas().style.cursor = ''; });
+    map.on('click', src + '-group', function (e) {                    // a bubble opens up: fly in until its places part
+      var f = e.features && e.features[0]; if (!f) return; var at = f.geometry.coordinates;
+      Promise.resolve(map.getSource(src).getClusterExpansionZoom(f.properties.cluster_id)).then(function (z) { map.easeTo({ center: at, zoom: Math.min(z, 14), duration: 700 }); }, function () { map.easeTo({ center: at, zoom: map.getZoom() + 2 }); });
+    });
+    ['-dot', '-group'].forEach(function (k) {
+      map.on('mouseenter', src + k, function () { map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', src + k, function () { map.getCanvas().style.cursor = ''; });
+    });
   }
   function card(at, p) {
     var d = el('div', 'ly-card'); d.appendChild(el('b', '', p.name || ''));
@@ -210,5 +226,6 @@
     if (p.place && TA._place) { var go = el('button', 'link', 'Trip plan details'); go.type = 'button'; go.addEventListener('click', function () { TA._place(p.place); }); d.appendChild(go); }
     if (lyr.pop) lyr.pop.remove(); lyr.pop = new ml.Popup({ closeButton: true, maxWidth: '260px', offset: 8 }).setLngLat(at).setDOMContent(d).addTo(map);
   }
-  TA._basemap = function () { return { layers: Object.keys(lyr.btn), shown: Object.keys(lyr.on).filter(function (k) { return lyr.on[k]; }), drawn: Object.keys(lyr.data).reduce(function (o, k) { o[k] = map && map.getLayer('ly-' + k + '-dot') ? map.queryRenderedFeatures({ layers: ['ly-' + k + '-dot'] }).length : 0; return o; }, {}), on: ready && !!map, look: LOOKS[look][1], projection: map && map.getProjection ? (map.getProjection() || {}).type : null }; };
+  TA._basemap = function () { return { open: function (id) { var f = map && map.getLayer('ly-' + id + '-dot') && map.queryRenderedFeatures({ layers: ['ly-' + id + '-dot'] })[0];   // a check opens a card
+      if (f) card(f.geometry.coordinates, f.properties || {}); return f ? f.properties.name : null; }, layers: Object.keys(lyr.btn), shown: Object.keys(lyr.on).filter(function (k) { return lyr.on[k]; }), drawn: Object.keys(lyr.data).reduce(function (o, k) { o[k] = map && map.getLayer('ly-' + k + '-dot') ? map.queryRenderedFeatures({ layers: LPARTS.map(function (x) { return 'ly-' + k + x; }).filter(function (x) { return map.getLayer(x); }) }).length : 0; return o; }, {}), on: ready && !!map, look: LOOKS[look][1], projection: map && map.getProjection ? (map.getProjection() || {}).type : null }; };
 })();
