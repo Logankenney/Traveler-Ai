@@ -168,6 +168,8 @@
       <p id="map-now" class="map-now" aria-live="polite"></p>
       <p id="map-skipped" class="map-skipped small" hidden></p>
     </div>
+    <!-- trip plan details: a place clicked on the map opens its trip here, at that place (tripdetail.js, edit 26) -->
+    <section id="map-detail" class="tm-detail" aria-label="Trip plan details" aria-live="polite" hidden></section>
 
     <div id="view-legs" class="travel-log" aria-labelledby="log-h">
       <div class="detail-head"><h3 id="log-h">Travel log</h3></div>
@@ -366,6 +368,7 @@
 <script src="world.js"></script>
 <script src="map.js"></script>
 <script src="basemap.js"></script>
+<script src="tripdetail.js"></script>
 <script src="account-config.js"></script>
 <script src="account.js"></script>
 <script src="trip.js"></script>
