@@ -202,6 +202,11 @@
     x.db.legs.filter(function (l) { return l.tripId === tripId; }).forEach(function (l) { o += '<option value="leg:' + esc(l.id) + '"' + (sel === 'leg:' + l.id ? ' selected' : '') + '>Cost of ' + esc(x.modeOf(l.mode).icon + ' ' + l.from + ' → ' + l.to + ', ' + x.fmtDate(l.depart)) + '</option>'; });
     return o; }
   // the receipt agent's sub-category: from what was bought, the merchant and the time on the receipt (TA-PAGE-09)
+  // future or past (TA-PAGE-10, x.phase, the one rule): a receipt for a trip still to come is paid in advance; one for a
+  // day gone is the actual cost, ready to rate. Neither is stored as a status: it is worked out when read.
+  function past(x, d, tripId) { return x.phase ? x.phase(d, tripId) === 'past' : !!d && d < x.today(); }
+  function phaseLine(x, d, tripId) { var p = past(x, d, tripId); return '<p class="phase small"><span class="pill ' + (p ? 'past' : 'upcoming') + '">' + (p ? 'Done' : 'Upcoming') + '</span> ' +
+    (p ? 'The actual cost. Rate it below if you like.' : 'Paid in advance: it counts in the budget now, and you can rate it after.') + '</p>'; }
   function subGuess(r) { var x = X(); if (!x.subOf) return ''; var cat = r.category === 'transport' || r.category === 'hotel' ? 'expense' : r.category;
     return x.subOf({ category: cat, name: r.merchant || '', receiptTime: r.time || '', notes: '' }).id; }
   function review(only, rows, notes, nFiles) { var x = X(), esc = x.esc;
@@ -211,23 +216,26 @@
       (notes.length ? '<p class="small">' + notes.map(esc).join('<br>') + '</p>' : '') + '<p class="hint">The receipt agent has put each receipt on the trip, day and entry it fits best, with its reasons. Correct anything read or placed wrong. Tax, tip, fees and the rest go into the entry\'s notes.</p>' +
       rows.map(function (r, i) { var p = 'r' + i + '_', k = r.pick || {}, t = tripOf(k.tripId), sel = t ? match(r, t) : 'new';
         return '<fieldset class="receipt"><legend><label><input type="checkbox" name="' + p + 'keep" value="1"' + (t ? ' checked' : '') + '> ' + esc(r.source) + ' <span class="small">(' + esc(r.how) + ')</span></label></legend>' +
-          '<p class="small agent">🧭 ' + (t ? esc('Agent: ' + t.name + (k.day ? ', ' + k.day : '') + '. ' + k.why.replace(/^./, function (c) { return c.toUpperCase(); }) + '.') : esc('Agent: ' + k.why + '. Choose a trip, or leave it out.')) + '</p>' +
+          phaseLine(x, r.date, k.tripId) + '<p class="small agent">🧭 ' + (t ? esc('Agent: ' + t.name + (k.day ? ', ' + k.day : '') + '. ' + k.why.replace(/^./, function (c) { return c.toUpperCase(); }) + '.') : esc('Agent: ' + k.why + '. Choose a trip, or leave it out.')) + '</p>' +
           '<div class="two">' + x.field(p + 'trip', 'Trip', 'select', trips(k.tripId)) + x.field(p + 'to', 'Put it on', 'select', targets(k.tripId, sel)) + '</div>' +
           '<div class="two">' + x.field(p + 'category', 'Kind', 'select', x.opts(x.CATS, r.category, 'one')) + x.field(p + 'name', r.kind === 'ride' ? 'Ride with' : 'Name', 'text', r.kind === 'ride' ? (r.merchant || 'Taxi') + ' ride' : r.merchant, 'maxlength="80"') + '</div>' +
           x.field(p + 'place', r.kind === 'ride' ? 'From → to' : 'Where', 'text', r.kind === 'ride' && (r.pickup || r.dropoff) ? (r.pickup || '?') + ' → ' + (r.dropoff || '?') : r.address || k.where || (r.cities || [])[0] || '', 'maxlength="120"') +
           '<div class="three">' + x.field(p + 'date', r.kind === 'hotel' ? 'Check-in' : 'Date', 'date', r.date) + x.field(p + 'endDate', 'Check-out (stays)', 'date', r.endDate) + x.field(p + 'cost', 'Total', 'number', r.total, 'min="0" step="0.01"') + '</div>' +
           '<div class="two">' + x.field(p + 'currency', 'Currency', 'text', r.currency || (t && t.currency) || 'USD', 'maxlength="3"') + x.field(p + 'notes', 'Details (kept in its notes)', 'text', details(r), 'maxlength="300"') + '</div>' +
-          (x.subs ? x.field(p + 'sub', 'Sub-category (activities, food, nights out)', 'select', x.opts(x.subs(), subGuess(r))) : '') + '</fieldset>'; }).join(''),
+          '<div class="two">' + (x.subs ? x.field(p + 'sub', 'Sub-category (activities, food, nights out)', 'select', x.opts(x.subs(), subGuess(r))) : '') +
+          (past(x, r.date, k.tripId) ? x.field(p + 'rating', 'Rate it (done)', 'select', '<option value="">not now</option>' + [5, 4, 3, 2, 1].map(function (n) { return '<option value="' + n + '">' + '★'.repeat(n) + '</option>'; }).join('')) : '') + '</div></fieldset>'; }).join(''),
       function (f) { var made = 0, filled = 0, open = '';
         rows.forEach(function (r, i) { var p = 'r' + i + '_', box = document.querySelector('#dlg-body [name="' + p + 'keep"]'), tid = f[p + 'trip']; if (!box || !box.checked || !tid) return; open = open || tid;
           var t = tripOf(tid) || {}, cur = (f[p + 'currency'] || t.currency || 'USD').toUpperCase().slice(0, 3), note = 'Receipt: ' + (f[p + 'notes'] || 'read ' + x.today()), to = f[p + 'to'] || 'new', cost = f[p + 'cost'];
-          var extra = { receipt: r.kind, receiptTime: r.time || '', tax: r.tax || '', tip: r.tip || '', fees: r.fees || '' }, sub = x.SUB_CATS && x.SUB_CATS.indexOf(f[p + 'category'] || r.category) >= 0 ? f[p + 'sub'] || '' : '';   // flat fields: the breakdown and budgets read them
+          var extra = { receipt: r.kind, receiptTime: r.time || '', tax: r.tax || '', tip: r.tip || '', fees: r.fees || '' }, sub = x.SUB_CATS && x.SUB_CATS.indexOf(f[p + 'category'] || r.category) >= 0 ? f[p + 'sub'] || '' : '';
+          extra.costKind = past(x, f[p + 'date'] || r.date, tid) ? 'actual' : 'paid'; var rate = f[p + 'rating'] || '';   // flat fields: the breakdown and budgets read them
           var join = function (a) { return a ? (a.indexOf(note) >= 0 ? a : (a + '\n' + note)).slice(0, 2000) : note; };
           if (/^leg:/.test(to)) { var l = x.db.legs.filter(function (q) { return 'leg:' + q.id === to && q.tripId === tid; })[0]; if (l) { l.cost = cost || l.cost; l.currency = cur; l.notes = join(l.notes); Object.assign(l, extra); filled++; return; } }
           if (/^item:/.test(to)) { var it = x.db.items.filter(function (q) { return 'item:' + q.id === to && q.tripId === tid; })[0];
-            if (it) { if (sub && x.SUB_CATS.indexOf(it.category) >= 0 && !it.sub) it.sub = sub; it.cost = cost || it.cost; it.currency = cur; it.date = it.date || f[p + 'date']; it.endDate = it.endDate || f[p + 'endDate'] || ''; it.place = it.place || f[p + 'place'] || ''; it.notes = join(it.notes); Object.assign(it, extra); filled++; return; } }
+            if (it) { if (sub && x.SUB_CATS.indexOf(it.category) >= 0 && !it.sub) it.sub = sub; if (rate) it.rating = rate;
+              if (it.costKind === 'booked' && it.cost && cost && String(it.cost) !== String(cost)) it.notes = join(it.notes ? it.notes + '\nBooked at ' + it.cost : 'Booked at ' + it.cost); it.cost = cost || it.cost; it.currency = cur; it.date = it.date || f[p + 'date']; it.endDate = it.endDate || f[p + 'endDate'] || ''; it.place = it.place || f[p + 'place'] || ''; it.notes = join(it.notes); Object.assign(it, extra); filled++; return; } }
           x.db.items.push({ id: x.uid(), tripId: tid, category: f[p + 'category'] || r.category, name: (f[p + 'name'] || r.merchant || 'Receipt').slice(0, 80), place: (f[p + 'place'] || '').slice(0, 120),
-            date: f[p + 'date'] || '', endDate: f[p + 'endDate'] && f[p + 'endDate'] > (f[p + 'date'] || '') ? f[p + 'endDate'] : '', cost: cost || '', currency: cur, rating: '', notes: note, receipt: extra.receipt, receiptTime: extra.receiptTime, tax: extra.tax, tip: extra.tip, fees: extra.fees, sub: sub }); if (!sub) delete x.db.items[x.db.items.length - 1].sub; made++; });
+            date: f[p + 'date'] || '', endDate: f[p + 'endDate'] && f[p + 'endDate'] > (f[p + 'date'] || '') ? f[p + 'endDate'] : '', cost: cost || '', currency: cur, costKind: extra.costKind, rating: rate, notes: note, receipt: extra.receipt, receiptTime: extra.receiptTime, tax: extra.tax, tip: extra.tip, fees: extra.fees, sub: sub }); if (!sub) delete x.db.items[x.db.items.length - 1].sub; made++; });
         if (!made && !filled) return 'Tick at least one receipt and give it a trip.';
         if (window.TA_HOOK && window.TA_HOOK.event) window.TA_HOOK.event('receipts', { receipts: rows.length, created: made, updated: filled, files: nFiles });
         setTimeout(function () { x.openTrip(only || open); }, 0); return null; });
