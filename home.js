@@ -11,7 +11,9 @@
   var links = Array.prototype.slice.call(document.querySelectorAll('nav.primary a'));
   var first = window.TA_HOOK ? 'app' : 'home', last = null;             // the Windows app (its sync is loaded) opens on the log
   function show() {
-    var id = (location.hash || '#' + first).slice(1), el = document.getElementById(id);
+    var id = (location.hash || '#' + first).slice(1);
+    if (/^trip\//.test(id)) id = 'trip';                               // #trip/<id>: a trip's breakdown page (trip.js)
+    var el = document.getElementById(id);
     if (!el || !el.classList || !el.classList.contains('page')) {
       var inner = el && el.closest ? el.closest('.page') : null;     // a link to something inside a page opens that page
       id = inner ? inner.id : first;
@@ -19,7 +21,7 @@
     pages.forEach(function (p) { p.classList.toggle('active', p.id === id); });
     links.forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('href') === '#' + id ? 'true' : 'false'); });
     var nav = document.querySelector('nav.primary a[href="#' + id + '"]');
-    document.title = id === 'home' || !nav ? 'Traveler Ai · every trip, every leg, on record' : 'Traveler Ai · ' + nav.textContent.trim();
+    if (id !== 'trip') document.title = id === 'home' || !nav ? 'Traveler Ai · every trip, every leg, on record' : 'Traveler Ai · ' + nav.textContent.trim();
     if (el && el.tagName === 'DETAILS') el.open = true;
     window.scrollTo(0, 0);
     try { window.dispatchEvent(new Event('resize')); } catch (e) { /* old browsers: the map sizes itself on its next draw */ }
