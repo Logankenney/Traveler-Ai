@@ -44,7 +44,7 @@
     note: function (text) { $('#saved-note').textContent = text; },
     // map.js reads the log through view() and is told of each render and each tab change (route map, P118 item 8)
     view: function () { return { db: db, modeOf: modeOf, place: place, estimate: estimate, legWhen: legWhen, fmtDate: fmtDate }; },
-    tab: function (id) { var b = document.getElementById(id); if (b) selectTab(b); } };
+    tab: function (id) { var b = document.getElementById(id); if (b) selectTab(b); } };   // drawIcons, playLeg and showMap come from map.js
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 
   // ---- helpers ----------------------------------------------------------------------------------------------------
@@ -178,7 +178,7 @@
           [i.place, i.date ? fmtDate(i.date) + (i.endDate ? ' to ' + fmtDate(i.endDate) : '') : '', num(i.cost) ? money(num(i.cost), i.currency) : ''].filter(Boolean).map(esc).join(' · ') + '</span>' +
           (i.notes ? '<br><span class="meta">' + esc(i.notes) + '</span>' : '') + '</div><span class="acts"><button class="btn small ghost" data-edit-item="' + esc(i.id) + '">Edit</button><button class="btn small ghost" data-del-item="' + esc(i.id) + '">Delete</button></span></div>'; }).join('') + '</div>'
         : '<div class="empty">Nothing here yet. Add hotels, transportation, activities, day trips, restaurants, food, drinks, bars, landmarks or other expenses.</div>') + '</div>';
-    det.innerHTML = html;
+    det.innerHTML = html; icons(det);
   }
 
   function legRows(legs, inTrip) {
@@ -186,17 +186,40 @@
     return '<div class="list">' + legs.map(function (l) { var m = modeOf(l.mode), w = legWhen(l), trip = db.trips.filter(function (t) { return t.id === l.tripId; })[0];
       var bits = [fmtDate(l.depart) + (l.departTime ? ' ' + l.departTime : '') + (l.arrive && l.arrive !== l.depart ? ' to ' + fmtDate(l.arrive) : ''), [l.carrier, l.ref].filter(Boolean).join(' '),
         l.distanceKm ? km(num(l.distanceKm)) + (l.distanceEstimated ? ' (est.)' : '') : '', num(l.cost) ? money(num(l.cost), l.currency) : '', !inTrip && trip ? 'Trip: ' + trip.name : ''].filter(Boolean);
-      return '<div class="row"><span class="ico" aria-label="' + esc(m.label) + '">' + m.icon + '</span><div><span class="title">' + esc(l.from) + ' → ' + esc(l.to) + '</span><span class="pill ' + (w === 'future' ? 'upcoming' : 'past') + '">' + (w === 'future' ? 'Upcoming' : 'Done') + '</span><br>' +
+      return '<div class="row"><span class="ico" role="img" aria-label="' + esc(m.label) + '"><canvas class="mi" data-mode="' + esc(l.mode) + '" width="34" height="34" aria-hidden="true"></canvas></span><div><span class="title">' + (String(l.from).trim().toLowerCase() === String(l.to).trim().toLowerCase() ? 'Around ' + esc(l.from) : esc(l.from) + ' → ' + esc(l.to)) + '</span><span class="pill ' + (w === 'future' ? 'upcoming' : 'past') + '">' + (w === 'future' ? 'Upcoming' : 'Done') + '</span><br>' +
         '<span class="meta">' + esc(m.label) + ' · ' + bits.map(esc).join(' · ') + '</span>' + (l.notes ? '<br><span class="meta">' + esc(l.notes) + '</span>' : '') + '</div>' +
-        '<span class="acts"><button class="btn small ghost" data-edit-leg="' + esc(l.id) + '">Edit</button><button class="btn small ghost" data-del-leg="' + esc(l.id) + '">Delete</button></span></div>'; }).join('') + '</div>';
+        '<span class="acts"><button class="btn small" data-map-leg="' + esc(l.id) + '">Show on map</button><button class="btn small ghost" data-edit-leg="' + esc(l.id) + '">Edit</button><button class="btn small ghost" data-del-leg="' + esc(l.id) + '">Delete</button></span></div>'; }).join('') + '</div>';
   }
 
+  // The travel log on the Travel Map page (Logan 2026-12-04 03:00Z: "add Travel Map to the header and build out the travel
+  // log feature there"): a summary, then the journeys grouped as Planned (soonest first) and by year (newest first),
+  // each with its traveller icon and a Show on map button.
   function renderLegs() {
-    var mf = $('#leg-mode-filter').value, wf = $('#leg-when-filter').value;
-    var legs = db.legs.filter(function (l) { return (mf === 'all' || l.mode === mf) && (wf === 'all' || legWhen(l) === wf); })
-      .sort(function (a, b) { return (b.depart + b.departTime).localeCompare(a.depart + a.departTime); });
-    $('#leg-list').innerHTML = legRows(legs, false);
+    var tf = $('#leg-trip-filter'), cur = tf.value || 'all';
+    tf.innerHTML = '<option value="all">all trips</option><option value="none">no trip</option>' + db.trips.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join('');
+    tf.value = cur === 'all' || cur === 'none' || db.trips.some(function (x) { return x.id === cur; }) ? cur : 'all';
+    var mf = $('#leg-mode-filter').value, wf = $('#leg-when-filter').value, trf = tf.value || 'all';
+    var legs = db.legs.filter(function (l) { return (mf === 'all' || l.mode === mf) && (wf === 'all' || legWhen(l) === wf) &&
+      (trf === 'all' || (trf === 'none' ? !l.tripId : l.tripId === trf)); });
+    $('#log-summary').innerHTML = logSummary(legs);
+    if (!legs.length) { $('#leg-list').innerHTML = db.legs.length ? '<div class="empty">No journeys in this view.</div>' : legRows([], false); return; }
+    var key = function (l) { return (l.depart || '') + (l.departTime || ''); };
+    var planned = legs.filter(function (l) { return legWhen(l) === 'future'; }).sort(function (a, b) { return key(a).localeCompare(key(b)); });
+    var years = {}; legs.filter(function (l) { return legWhen(l) === 'past'; }).forEach(function (l) { var y = (l.depart || '').slice(0, 4) || 'Undated'; (years[y] = years[y] || []).push(l); });
+    var groups = (planned.length ? [['Planned', planned]] : []).concat(Object.keys(years).sort().reverse().map(function (y) {
+      return [y, years[y].sort(function (a, b) { return key(b).localeCompare(key(a)); })]; }));
+    $('#leg-list').innerHTML = groups.map(function (g) { var d = g[1].reduce(function (n, l) { return n + num(l.distanceKm); }, 0);
+      return '<h4 class="log-group">' + esc(g[0]) + ' <span>' + g[1].length + ' journey' + (g[1].length === 1 ? '' : 's') + (d ? ' · ' + esc(km(d)) : '') + '</span></h4>' + legRows(g[1], false); }).join('');
+    icons($('#leg-list'));
   }
+  function logSummary(legs) {
+    var done = legs.filter(function (l) { return legWhen(l) === 'past'; }), plan = legs.length - done.length, places = {}, dist = 0;
+    done.forEach(function (l) { dist += num(l.distanceKm); [l.from, l.to].forEach(function (p) { if (p) places[p.trim()] = 1; }); });
+    var by = MODES.map(function (m) { var n = legs.filter(function (l) { return l.mode === m.id; }).length; return n ? '<span>' + m.icon + ' ' + n + ' ' + esc(m.label.toLowerCase()) + '</span>' : ''; }).join('');
+    return '<span><b>' + done.length + '</b> done</span><span><b>' + plan + '</b> planned</span><span><b>' + Math.round(dist).toLocaleString() + ' km</b> travelled</span>' +
+      '<span><b>' + Object.keys(places).length + '</b> places reached</span>' + by;
+  }
+  function icons(root) { if (window.TravelerAi.drawIcons) window.TravelerAi.drawIcons(root); }
 
   function totals() { var t = { modes: {}, places: {}, spend: {}, cats: {} };
     MODES.forEach(function (m) { t.modes[m.id] = { past: 0, future: 0, kmPast: 0, kmFuture: 0 }; });
@@ -276,6 +299,7 @@
     else if (b.id === 'new-leg') legDialog(null, '');
     else if (b.id === 'add-item') itemDialog(null, openTrip, catFilter === 'all' ? 'hotel' : catFilter);
     else if (b.dataset.cat) { catFilter = b.dataset.cat; renderTrips(); }
+    else if (b.dataset.mapLeg) { if (window.TravelerAi.playLeg) window.TravelerAi.playLeg(b.dataset.mapLeg); }
     else if (b.dataset.editLeg) legDialog(find('legs', b.dataset.editLeg), null);
     else if (b.dataset.delLeg) remove('legs', find('legs', b.dataset.delLeg), 'this journey');
     else if (b.dataset.editItem) itemDialog(find('items', b.dataset.editItem), openTrip);
@@ -286,6 +310,7 @@
   $('#leg-mode-filter').innerHTML += MODES.map(function (m) { return '<option value="' + m.id + '">' + m.icon + ' ' + m.label + '</option>'; }).join('');
   $('#leg-mode-filter').addEventListener('change', renderLegs);
   $('#leg-when-filter').addEventListener('change', renderLegs);
+  $('#leg-trip-filter').addEventListener('change', renderLegs);
   $('#cities').innerHTML = (window.TA_CITIES || []).map(function (c) { return '<option value="' + esc(c[0]) + '">'; }).join('');
 
   var tabs = Array.prototype.slice.call(document.querySelectorAll('#app [role="tab"]'));   // the app's own tabs (the site's pages have theirs)

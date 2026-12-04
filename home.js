@@ -1,5 +1,5 @@
 // Traveler Ai site pages (Logan 2026-12-04: "model the site after noodle ai"). Like Noodle Mind Ai, the site shows one page
-// at a time, chosen by the address (#home, #features, #how, #app, #rova, #faq), and its first page is an animated mark:
+// at a time, chosen by the address (#home, #features, #how, #map, #app, #rova, #faq), and its first page is an animated mark:
 // a globe on which a traveller goes round a route by plane, train, boat, car, bicycle and on foot, the route light blue
 // ahead and dark blue behind, each stop a dot. The Windows app opens on the app page. Nothing is fetched.
 (function () {
@@ -9,7 +9,7 @@
   // ---- pages -----------------------------------------------------------------------------------------------------
   var pages = Array.prototype.slice.call(document.querySelectorAll('.page'));
   var links = Array.prototype.slice.call(document.querySelectorAll('nav.primary a'));
-  var first = window.TA_HOOK ? 'app' : 'home';             // the Windows app (its sync is loaded) opens on the log
+  var first = window.TA_HOOK ? 'app' : 'home', last = null;             // the Windows app (its sync is loaded) opens on the log
   function show() {
     var id = (location.hash || '#' + first).slice(1), el = document.getElementById(id);
     if (!el || !el.classList || !el.classList.contains('page')) {
@@ -24,7 +24,8 @@
     window.scrollTo(0, 0);
     try { window.dispatchEvent(new Event('resize')); } catch (e) { /* old browsers: the map sizes itself on its next draw */ }
     globe.on(id === 'home');
-    if (id !== 'app' && window.TravelerAi && window.TravelerAi.onTab) window.TravelerAi.onTab('page-' + id);   // the map pauses off its page
+    if (window.TravelerAi && window.TravelerAi.onTab && id !== last) window.TravelerAi.onTab(id === 'map' ? 'tab-map' : 'page-' + id);   // the map plays on its page, pauses off it
+    last = id;
   }
 
   // ---- What it does: plain text tabs ------------------------------------------------------------------------------

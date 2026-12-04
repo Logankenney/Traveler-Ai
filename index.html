@@ -29,6 +29,7 @@
     <nav class="primary" id="primary-nav" aria-label="Sections">
       <a href="#features">What it does</a>
       <a href="#how">How it works</a>
+      <a href="#map">Travel Map</a>
       <a href="#app">Open the app</a>
       <a href="#rova">Rova</a>
       <a href="#faq">FAQ</a>
@@ -95,14 +96,42 @@
     </div>
   </section>
 
+  <section id="map" class="page travel" aria-labelledby="map-h">
+  <!-- Travel Map (Logan 2026-12-04 03:00Z: "add Travel Map to the header and build out the travel log feature there"):
+       the route map and the travel log of every journey on one page. -->
+  <div class="wrap-wide">
+    <div class="app-head"><h2 id="map-h">Travel Map</h2><p class="small">Every journey you log, played on the map in date order. Pick one in the log to see it on its own.</p></div>
+    <div id="view-map" class="map-view">
+      <div class="map-bar">
+        <label for="map-trip" class="sr">Trip to play</label><select id="map-trip"><option value="all">All journeys</option></select>
+        <button type="button" class="btn small" id="map-play" aria-pressed="false">Play</button>
+        <button type="button" class="btn small ghost" id="map-restart">Restart</button>
+        <label for="map-speed" class="small">Speed</label><select id="map-speed"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select>
+      </div>
+      <canvas id="route-map" class="route-map" width="900" height="500" role="img" aria-label="Map of the route, travelled journey by journey in date order"></canvas>
+      <p id="map-now" class="map-now" aria-live="polite"></p>
+      <p id="map-notes" class="map-notes small"></p>
+    </div>
+
+    <div id="view-legs" class="travel-log" aria-labelledby="log-h">
+      <div class="detail-head"><h3 id="log-h">Travel log</h3><button type="button" class="btn" id="new-leg">Add a journey</button></div>
+      <div id="log-summary" class="log-summary"></div>
+      <div class="toolbar">
+        <label class="inline">Trip <select id="leg-trip-filter"><option value="all">all trips</option></select></label>
+        <label class="inline">Mode <select id="leg-mode-filter"><option value="all">all</option></select></label>
+        <label class="inline">When <select id="leg-when-filter"><option value="all">past and future</option><option value="future">upcoming</option><option value="past">past</option></select></label>
+      </div>
+      <div id="leg-list" class="list"></div>
+    </div>
+  </div>
+  </section>
+
   <section id="app" class="page app" aria-labelledby="app-h">
   <div class="wrap-wide">
     <div class="app-head">
       <h2 id="app-h">Your travel log</h2>
       <div class="tabs" role="tablist" aria-label="Views">
         <button role="tab" id="tab-trips" aria-controls="view-trips" aria-selected="true">Trips</button>
-        <button role="tab" id="tab-legs" aria-controls="view-legs" aria-selected="false">Journeys</button>
-        <button role="tab" id="tab-map" aria-controls="view-map" aria-selected="false">Map</button>
         <button role="tab" id="tab-stats" aria-controls="view-stats" aria-selected="false">Stats</button>
         <button role="tab" id="tab-rova" aria-controls="view-rova" aria-selected="false">Ask Rova</button>
       </div>
@@ -115,27 +144,6 @@
       </div>
       <div id="trip-list" class="list"></div>
       <div id="trip-detail" hidden></div>
-    </div>
-
-    <div role="tabpanel" id="view-legs" aria-labelledby="tab-legs" hidden>
-      <div class="toolbar">
-        <button type="button" class="btn" id="new-leg">Add a journey</button>
-        <label class="inline">Mode <select id="leg-mode-filter"><option value="all">all</option></select></label>
-        <label class="inline">When <select id="leg-when-filter"><option value="all">past and future</option><option value="future">upcoming</option><option value="past">past</option></select></label>
-      </div>
-      <div id="leg-list" class="list"></div>
-    </div>
-
-    <div role="tabpanel" id="view-map" aria-labelledby="tab-map" hidden>
-      <div class="map-bar">
-        <label for="map-trip" class="sr">Trip to play</label><select id="map-trip"><option value="all">All journeys</option></select>
-        <button type="button" class="btn small" id="map-play" aria-pressed="false">Play</button>
-        <button type="button" class="btn small ghost" id="map-restart">Restart</button>
-        <label for="map-speed" class="small">Speed</label><select id="map-speed"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select>
-      </div>
-      <canvas id="route-map" class="route-map" width="900" height="500" role="img" aria-label="Map of the route, travelled journey by journey in date order"></canvas>
-      <p id="map-now" class="map-now" aria-live="polite"></p>
-      <p id="map-notes" class="map-notes small"></p>
     </div>
 
     <div role="tabpanel" id="view-stats" aria-labelledby="tab-stats" hidden>
@@ -204,6 +212,7 @@
     <span>© 2026 Traveler Ai</span>
     <nav aria-label="Footer">
       <a href="#features">What it does</a>
+      <a href="#map">Travel Map</a>
       <a href="#app">Open the app</a>
       <a href="#rova">Rova</a>
       <a href="#faq">FAQ</a>

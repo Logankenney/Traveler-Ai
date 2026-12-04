@@ -257,7 +257,7 @@
   }
 
   function draw() {
-    if (view && view.hidden) return;
+    if ((view && view.hidden) || !cv.clientWidth) return;            // nothing to draw while its page is not shown
     size(); var k = scale(); land(k); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     var reached = {}, head = null, current = -1;
     var paths = legs.map(function (g) { return screenPath(g, k); }), heading = 0, mode = null, lastAt = null;
@@ -317,11 +317,16 @@
     if (skipped.length) html += '<span class="skipped">Not on the map, because the place is not in Traveler Ai\'s list yet: ' +
       skipped.map(function (l) { return esc((l.from || '?') + ' to ' + (l.to || '?')); }).join('; ') + '.</span>';
     notesEl.innerHTML = html;
-    var icons = notesEl.querySelectorAll ? notesEl.querySelectorAll('canvas.mi') : [];
-    Array.prototype.forEach.call(icons || [], function (c) {        // the legend shows the same traveller the map does
-      var x = c.getContext && c.getContext('2d'); if (!x) return; var r = window.devicePixelRatio || 1;
-      c.width = 30 * r; c.height = 30 * r; c.style.width = '30px'; c.style.height = '30px';
-      x.setTransform(r, 0, 0, r, 0, 0); traveller(x, c.getAttribute('data-mode'), 15, 15, 0, 0.8, 1.2);
+    drawIcons(notesEl);
+  }
+  // every <canvas class="mi" data-mode> in root shows the same traveller the map does (legend, travel log, trip page)
+  function drawIcons(root) {
+    var list = root && root.querySelectorAll ? root.querySelectorAll('canvas.mi') : [];
+    Array.prototype.forEach.call(list || [], function (c) {
+      var x = c.getContext && c.getContext('2d'); if (!x) return;
+      var px = +(c.getAttribute('data-size') || c.getAttribute('width')) || 30, r = window.devicePixelRatio || 1;
+      c.setAttribute('data-size', px); c.width = px * r; c.height = px * r; c.style.width = px + 'px'; c.style.height = px + 'px';
+      x.setTransform(r, 0, 0, r, 0, 0); traveller(x, c.getAttribute('data-mode'), px / 2, px / 2, 0, 0.8, px / 25);
     });
   }
 
@@ -358,13 +363,26 @@
     if (build(false)) { t = still || !started ? total : Math.min(t, total); shownLeg = -2; if (!playing) setPlaying(false); }
     draw();
   };
-  TA.onTab = function (id) { if (id === 'tab-map') { build(false); show(); } else setPlaying(false); };
-  TA.showMap = function (tripId) { fillTrips(); sel.value = tripId || 'all'; build(true); TA.tab('tab-map'); };
+  TA.onTab = function (id) { if (id === 'tab-map') { build(false); if (jumped) { jumped = false; draw(); if (!still && t < total) setPlaying(true); } else show(); } else setPlaying(false); };
+  var jumped = false;                                // a journey picked from the log: the page change must not restart the route
+  function toPage() { if (window.location && location.hash !== '#map') { location.hash = '#map'; return true; } return false; }   // the Travel Map page
+  TA.showMap = function (tripId) { fillTrips(); sel.value = tripId || 'all'; build(true); toPage(); show(); };
+  TA.playLeg = function (legId) {                    // a journey from the travel log: its trip's route, from that journey
+    var l = TA.view().db.legs.filter(function (x) { return x.id === legId; })[0]; if (!l) return;
+    fillTrips(); var want = l.tripId && sel.querySelector && sel.querySelector('option[value="' + String(l.tripId).replace(/"/g, '') + '"]') ? l.tripId : 'all';
+    sel.value = want; build(true); jumped = toPage();
+    var i = -1; legs.forEach(function (g, k) { if (g.leg.id === legId) i = k; });
+    started = true; shownLeg = -2;
+    if (i < 0) { t = total; setPlaying(false); draw(); if (nowEl) nowEl.textContent = 'This journey is not on the map: one of its places is not in Traveler Ai\'s list yet.'; return; }
+    t = legs[i].start; draw(); if (still) { t = legs[i].start + legs[i].dur; draw(); } else setPlaying(true);
+    if (cv.scrollIntoView) cv.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+  };
+  TA.drawIcons = drawIcons;
 
   sel.addEventListener('change', function () { build(true); show(); });
   if (playBtn) playBtn.addEventListener('click', function () { started = true; if (playing) setPlaying(false); else if (t >= total) restart(); else setPlaying(true); });
   if (restartBtn) restartBtn.addEventListener('click', restart);
   window.addEventListener('resize', function () { draw(); });
 
-  fillTrips(); build(true); t = total; draw();
+  fillTrips(); build(true); t = total; draw(); drawIcons(document);
 })();
