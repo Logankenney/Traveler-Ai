@@ -302,6 +302,8 @@ dialog form { padding: 20px 22px; }
 .tm-dest:hover { border-color: #5d9fd8; } .tm-dest:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
 .tm-dest.on { color: var(--fg); border-color: #0b3d91; } .tm-dest.now { border-color: #e05cd8; box-shadow: 0 0 0 2px rgba(224,92,216,.25); }
 .tm-dest.main { font-size: 15px; }
+.tm-tour { font: inherit; font-size: 13px; font-weight: 800; border: 0; border-radius: 99px; padding: 6px 13px; background: #e05cd8; color: #fff; cursor: pointer; white-space: nowrap; }
+.tm-tour[aria-pressed="true"] { background: #1d1622; } .tm-tour:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
 i.pin { display: inline-block; width: 10px; height: 10px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #fff; box-shadow: inset 0 0 0 2px #5d9fd8; flex: none; margin: 0 2px; }
 .tm-dest.on i.pin, .map-notes i.pin { background: #0b3d91; box-shadow: inset 0 0 0 2px #0b3d91; }
 .tm-zoom { position: absolute; right: 12px; bottom: 12px; z-index: 3; display: flex; flex-direction: column; gap: 0; background: rgba(255,255,255,.96); border-radius: 14px; box-shadow: 0 6px 22px rgba(29,22,34,.16); overflow: hidden; }
