@@ -134,6 +134,9 @@ details p { color: var(--fg-2); padding-bottom: 1.2rem; font-size: 1.05rem; }
 .btn.file input { display: none; }
 .btn.file { cursor: pointer; }
 .log-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.scan-list { max-height: 52vh; overflow: auto; }
+.scan-item { border-top: 1px solid rgba(127,127,127,.25); padding-top: 8px; margin-top: 8px; }
+.scan-file { margin: 0 0 6px; font-size: .92rem; }
 .csv-preview { margin-top: 10px; font-size: .92rem; }
 .csv-preview table { width: 100%; border-collapse: collapse; }
 .csv-preview th, .csv-preview td { text-align: left; padding: 4px 8px; border-bottom: 1px solid rgba(127,127,127,.25); white-space: nowrap; }

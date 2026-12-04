@@ -412,6 +412,58 @@
   dlg.addEventListener('close', function () { csvPreview = null; $('#dlg-ok').textContent = 'Save'; });
   window.TravelerAiImport = { parse: parseCSV, legs: csvLegs, guess: guessColumns, place: cleanPlace, date: toISO, open: importCsvDialog };
 
+  // ---- boarding passes from screenshots and camera shots (Logan 2026-12-04 08:04Z: "lets add an ocr feature of
+  // screenshots and camera shots of boarding passes"). scan.js reads the barcode, or else the printed text, on this device;
+  // every journey found is shown to be checked and changed before it is added. The name and booking code are not kept.
+  var scanBusy = false;
+  function scanDialog(files) {
+    files = Array.prototype.filter.call(files || [], function (f) { return /^image\//.test(f.type) || /\.(png|jpe?g|webp|heic|gif|bmp)$/i.test(f.name || ''); });
+    if (!files.length) return; if (!window.TravelerAiScan) { alert('The boarding pass reader did not load.'); return; }
+    var tripOpts = '<option value="">(no trip)</option>' + db.trips.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join('') + '<option value="__new">A new trip, named below</option>';
+    openDialog('Read boarding passes', '<p class="hint" id="scan-status" aria-live="polite">Reading ' + files.length + ' picture' + (files.length === 1 ? '' : 's') + ' on this device...</p>' +
+      '<div id="scan-list" class="scan-list"></div><div class="two">' + field('trip', 'Put them in', 'select', tripOpts) + field('tripName', 'New trip name (if a new trip)', 'text', 'Boarding passes', 'maxlength="80"') + '</div>',
+      function (f) {
+        if (scanBusy) return 'Still reading the pictures: a moment.';
+        var legs = [], seen = {};
+        db.legs.forEach(function (l) { seen[[l.mode, l.from, l.to, l.depart].join('|').toLowerCase()] = 1; });
+        Object.keys(f).forEach(function (k) { var m = k.match(/^s-add-(\d+)$/); if (!m || f[k] !== 'yes') return; var i = m[1], g = function (x) { return (f['s-' + x + '-' + i] || '').trim(); };
+          var l = { from: cleanPlace(g('from')), to: cleanPlace(g('to')), depart: g('date'), departTime: g('time'), ref: g('ref').slice(0, 40), seat: g('seat').slice(0, 6) };
+          if (l.from && l.to && l.depart && !seen[['flight', l.from, l.to, l.depart].join('|').toLowerCase()]) { seen[['flight', l.from, l.to, l.depart].join('|').toLowerCase()] = 1; legs.push(l); } });
+        if (!legs.length) return 'Nothing new to add: each journey needs From, To and a date (or it is already in the log).';
+        var tid = f.trip;
+        if (tid === '__new') { var ds = legs.map(function (l) { return l.depart; }).sort(), t = { id: uid(), name: ((f.tripName || '').trim() || 'Boarding passes').slice(0, 80), destination: '', start: ds[0], end: ds[ds.length - 1], currency: 'USD', notes: 'Read from boarding passes.' };
+          db.trips.push(t); tid = t.id; }
+        legs.forEach(function (l) { var e = estimate(l.from, l.to), al = AIRLINES[(l.ref.split(' ')[0] || '').toUpperCase()];
+          db.legs.push({ id: uid(), tripId: tid || '', mode: 'flight', from: l.from, to: l.to, depart: l.depart, departTime: l.departTime, arrive: '', carrier: al || '', ref: l.ref,
+            distanceKm: e == null ? '' : String(e), distanceEstimated: e != null, cost: '', currency: ((db.trips.filter(function (x) { return x.id === tid; })[0] || {}).currency || 'USD'),
+            notes: (l.seat ? 'Seat ' + l.seat + '. ' : '') + 'Read from a boarding pass.' }); });
+        var msg = 'Added ' + legs.length + ' flight' + (legs.length === 1 ? '' : 's') + ' from boarding passes.';
+        setTimeout(function () { $('#saved-note').textContent = msg; }, 0);
+      });
+    $('#dlg-ok').textContent = 'Add';
+    var list = $('#scan-list'), n = 0, done = 0, found = 0; scanBusy = true;
+    function show(file, r) {
+      var box = document.createElement('div'); box.className = 'scan-item';
+      var head = '<p class="scan-file"><b>' + esc(file.name || 'Pasted picture') + '</b>: ' + (r.legs.length ? (r.how === 'barcode' ? 'read from the barcode' : 'read from the printed text, please check it') : esc(r.note || 'nothing found')) + '</p>';
+      box.innerHTML = head + r.legs.map(function (l) { var i = n++; found++;
+        var from = place(l.from) ? place(l.from)[0] : (AIRPORT_CITY(l.from) || l.from), to = place(l.to) ? place(l.to)[0] : (AIRPORT_CITY(l.to) || l.to);
+        return '<div class="three scan-leg">' + field('s-from-' + i, 'From', 'text', from, 'maxlength="80"') + field('s-to-' + i, 'To', 'text', to, 'maxlength="80"') +
+          field('s-date-' + i, 'Date', 'date', l.depart) + field('s-time-' + i, 'Departs', 'time', l.departTime || '') + field('s-ref-' + i, 'Flight', 'text', l.ref, 'maxlength="40"') +
+          field('s-seat-' + i, 'Seat', 'text', l.seat || '', 'maxlength="6"') + field('s-add-' + i, 'Add it', 'select', '<option value="yes" selected>yes</option><option value="no">no</option>') + '</div>'; }).join('');
+      list.appendChild(box);
+    }
+    files.reduce(function (p, file) { return p.then(function () { return TravelerAiScan.read(file).then(function (r) { show(file, r); }); })
+      .then(function () { done++; var st = $('#scan-status'); if (st) st.textContent = done < files.length ? 'Read ' + done + ' of ' + files.length + '...' :
+        (found ? 'Found ' + found + ' flight' + (found === 1 ? '' : 's') + '. Check them, then Add.' : 'No boarding pass could be read. Try a sharper picture with the whole barcode in it.'); }); }, Promise.resolve())
+      .then(function () { scanBusy = false; }, function () { scanBusy = false; });
+  }
+  function AIRPORT_CITY(code) { var c = (window.TA_AIRPORTS || {})[String(code || '').toUpperCase()]; return c || ''; }
+  var AIRLINES = { AA: 'American Airlines', AC: 'Air Canada', AF: 'Air France', AS: 'Alaska Airlines', AY: 'Finnair', AZ: 'ITA Airways', B6: 'JetBlue', BA: 'British Airways',
+    CX: 'Cathay Pacific', DL: 'Delta Air Lines', EI: 'Aer Lingus', EK: 'Emirates', EY: 'Etihad', F9: 'Frontier', FR: 'Ryanair', IB: 'Iberia', JL: 'Japan Airlines', KE: 'Korean Air',
+    KL: 'KLM', LH: 'Lufthansa', LX: 'Swiss', NH: 'ANA', NK: 'Spirit', QF: 'Qantas', QR: 'Qatar Airways', SK: 'SAS', SQ: 'Singapore Airlines', TK: 'Turkish Airlines',
+    TP: 'TAP Air Portugal', U2: 'easyJet', UA: 'United Airlines', VS: 'Virgin Atlantic', VY: 'Vueling', W6: 'Wizz Air', WN: 'Southwest', AM: 'Aeromexico', LA: 'LATAM' };
+  window.TravelerAiImport.scan = scanDialog;
+
   // ---- events -----------------------------------------------------------------------------------------------------
   function find(list, id) { return db[list].filter(function (x) { return x.id === id; })[0]; }
   document.addEventListener('click', function (e) {
@@ -456,6 +508,10 @@
     db.items.forEach(function (i) { var t = find('trips', i.tripId) || {}; rows.push([t.name, catOf(i.category).one, i.name, i.place, i.date, i.endDate, i.cost, i.currency, i.rating, i.notes]); });
     db.legs.forEach(function (l) { var t = find('trips', l.tripId) || {}; rows.push([t.name, 'Journey: ' + modeOf(l.mode).label, l.from + ' to ' + l.to, l.carrier, l.depart, l.arrive, l.cost, l.currency, '', l.notes]); });
     download('traveler-ai-items-' + today() + '.csv', rows.map(function (r) { return r.map(q).join(','); }).join('\r\n'), 'text/csv'); });
+  $('#scan-pass').addEventListener('change', function (e) { var fs = Array.prototype.slice.call(e.target.files || []); e.target.value = ''; scanDialog(fs); });
+  document.addEventListener('paste', function (e) {           // paste a screenshot on the Travel Map page
+    if (location.hash !== '#map' || dlg.open) return; var items = (e.clipboardData && e.clipboardData.files) || [];
+    if (items.length) { e.preventDefault(); scanDialog(items); } });
   $('#import-csv').addEventListener('change', function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader();
     r.onload = function () { e.target.value = ''; importCsvDialog(f.name, r.result); }; r.readAsText(f); });
   $('#import-json').addEventListener('change', function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader();
