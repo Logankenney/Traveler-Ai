@@ -416,11 +416,12 @@
   // screenshots and camera shots of boarding passes"). scan.js reads the barcode, or else the printed text, on this device;
   // every journey found is shown to be checked and changed before it is added. The name and booking code are not kept.
   var scanBusy = false;
-  function scanDialog(files) {
+  function scanDialog(files, opt) {   // opt (the Windows app's pass inbox): title, intro, barcodeOnly, added(n)
+    opt = opt || {};
     files = Array.prototype.filter.call(files || [], function (f) { return /^image\//.test(f.type) || /\.(png|jpe?g|webp|heic|gif|bmp)$/i.test(f.name || ''); });
     if (!files.length) return; if (!window.TravelerAiScan) { alert('The boarding pass reader did not load.'); return; }
     var tripOpts = '<option value="">(no trip)</option>' + db.trips.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join('') + '<option value="__new">A new trip, named below</option>';
-    openDialog('Read boarding passes', '<p class="hint" id="scan-status" aria-live="polite">Reading ' + files.length + ' picture' + (files.length === 1 ? '' : 's') + ' on this device...</p>' +
+    openDialog(opt.title || 'Read boarding passes', (opt.intro ? '<p class="hint">' + esc(opt.intro) + '</p>' : '') + '<p class="hint" id="scan-status" aria-live="polite">Reading ' + files.length + ' picture' + (files.length === 1 ? '' : 's') + ' on this device...</p>' +
       '<div id="scan-list" class="scan-list"></div><div class="two">' + field('trip', 'Put them in', 'select', tripOpts) + field('tripName', 'New trip name (if a new trip)', 'text', 'Boarding passes', 'maxlength="80"') + '</div>',
       function (f) {
         if (scanBusy) return 'Still reading the pictures: a moment.';
@@ -437,6 +438,7 @@
           db.legs.push({ id: uid(), tripId: tid || '', mode: 'flight', from: l.from, to: l.to, depart: l.depart, departTime: l.departTime, arrive: '', carrier: al || '', ref: l.ref,
             distanceKm: e == null ? '' : String(e), distanceEstimated: e != null, cost: '', currency: ((db.trips.filter(function (x) { return x.id === tid; })[0] || {}).currency || 'USD'),
             notes: (l.seat ? 'Seat ' + l.seat + '. ' : '') + 'Read from a boarding pass.' }); });
+        if (opt.added) opt.added(legs.length);
         var msg = 'Added ' + legs.length + ' flight' + (legs.length === 1 ? '' : 's') + ' from boarding passes.';
         setTimeout(function () { $('#saved-note').textContent = msg; }, 0);
       });
@@ -452,7 +454,7 @@
           field('s-seat-' + i, 'Seat', 'text', l.seat || '', 'maxlength="6"') + field('s-add-' + i, 'Add it', 'select', '<option value="yes" selected>yes</option><option value="no">no</option>') + '</div>'; }).join('');
       list.appendChild(box);
     }
-    files.reduce(function (p, file) { return p.then(function () { return TravelerAiScan.read(file).then(function (r) { show(file, r); }); })
+    files.reduce(function (p, file) { return p.then(function () { return TravelerAiScan.read(file, { barcodeOnly: !!opt.barcodeOnly }).then(function (r) { show(file, r); }); })
       .then(function () { done++; var st = $('#scan-status'); if (st) st.textContent = done < files.length ? 'Read ' + done + ' of ' + files.length + '...' :
         (found ? 'Found ' + found + ' flight' + (found === 1 ? '' : 's') + '. Check them, then Add.' : 'No boarding pass could be read. Try a sharper picture with the whole barcode in it.'); }); }, Promise.resolve())
       .then(function () { scanBusy = false; }, function () { scanBusy = false; });
@@ -463,6 +465,7 @@
     KL: 'KLM', LH: 'Lufthansa', LX: 'Swiss', NH: 'ANA', NK: 'Spirit', QF: 'Qantas', QR: 'Qatar Airways', SK: 'SAS', SQ: 'Singapore Airlines', TK: 'Turkish Airlines',
     TP: 'TAP Air Portugal', U2: 'easyJet', UA: 'United Airlines', VS: 'Virgin Atlantic', VY: 'Vueling', W6: 'Wizz Air', WN: 'Southwest', AM: 'Aeromexico', LA: 'LATAM' };
   window.TravelerAiImport.scan = scanDialog;
+  window.TravelerAiImport.dialog = openDialog;           // the Windows app's pass inbox settings use the same dialog
 
   // ---- events -----------------------------------------------------------------------------------------------------
   function find(list, id) { return db[list].filter(function (x) { return x.id === id; })[0]; }

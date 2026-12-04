@@ -115,11 +115,14 @@
         langPath: here(VENDOR.tess + 'lang'), workerBlobURL: false, gzip: true, cacheMethod: 'none' });
       return tessWorker; }).then(function (w) { return w.recognize(file); }).then(function (r) { return r.data.text; });
   }
-  // file -> Promise of { legs: [...], how: 'barcode' | 'text' | '', note }
-  function read(file) {
+  // file -> Promise of { legs: [...], how: 'barcode' | 'text' | '', note }. opts.barcodeOnly: no text reading (the Windows
+  // app's pass inbox looks at every new screenshot: only a boarding pass barcode counts there, so nothing else is guessed at)
+  function read(file, opts) {
+    opts = opts || {};
     var ref = new Date(file.lastModified || Date.now());
     return createImageBitmap(file).then(function (bm) { return barcodes(bm); }).then(function (codes) {
       for (var i = 0; i < codes.length; i++) { var legs = parseBCBP(codes[i], ref); if (legs) return { legs: legs, how: 'barcode' }; }
+      if (opts.barcodeOnly) return { legs: [], how: '', note: 'No boarding pass barcode.' };
       return ocr(file).then(function (text) { var legs = parseText(text, ref); return { legs: legs, how: 'text', note: legs.length ? '' : 'No airports or cities could be read in the text.' }; },
         function () { return { legs: [], how: '', note: codes.length ? 'The barcode is not a boarding pass.' : 'No boarding pass barcode was found, and the text reader is not installed here.' }; });
     }, function () { return { legs: [], how: '', note: 'That file is not a picture this browser can open.' }; });
