@@ -38,7 +38,7 @@
     if (!ps.length) return head + '<p class="empty">Add a destination, a journey or a place this trip goes to, and the starred restaurants within ' + NEAR_KM + ' km show here.</p>';
     return head + (list.length ? '<div class="list">' + list.slice(0, 40).map(function (r, i) { var have = onTrip(t, r);
       return '<div class="row"><span class="ico mich" aria-label="' + r.stars + ' Michelin star' + (r.stars > 1 ? 's' : '') + '">' + '★'.repeat(r.stars) + '</span><div><span class="title">' + esc(r.name) + '</span>' + (r.green ? ' <span class="pill">green star</span>' : '') +
-        '<br><span class="meta">' + esc([r.cuisine, [r.city, r.country].filter(Boolean).join(', '), Math.round(r.km) + ' km from ' + r.near, r.sources > 1 ? 'in ' + r.sources + ' sources' : ''].filter(Boolean).join(' · ')) + '</span></div>' +
+        '<br><span class="meta">' + esc([r.cuisine, [r.city, r.country].filter(Boolean).join(', '), (r.km < 1 ? 'in ' + r.near : Math.round(r.km) + ' km from ' + r.near), r.sources > 1 ? 'in ' + r.sources + ' sources' : ''].filter(Boolean).join(' · ')) + '</span></div>' +
         '<span class="acts">' + (have ? '<span class="pill past">On the trip</span>' : '<button type="button" class="btn small" data-mich-add="' + i + '">Add to trip</button>') + '</span></div>'; }).join('') + '</div>'
       : '<p class="empty">No ' + '★'.repeat(minStars) + (minStars < 3 ? ' or more' : '') + ' restaurants within ' + NEAR_KM + ' km of this trip\'s places.</p>') +
       '<p class="small">' + esc(credit()) + ' Stars as the source lists them; check with the restaurant before you go.</p>'; }
