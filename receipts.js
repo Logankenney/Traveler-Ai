@@ -217,12 +217,13 @@
       function (f) { var made = 0, filled = 0, open = '';
         rows.forEach(function (r, i) { var p = 'r' + i + '_', box = document.querySelector('#dlg-body [name="' + p + 'keep"]'), tid = f[p + 'trip']; if (!box || !box.checked || !tid) return; open = open || tid;
           var t = tripOf(tid) || {}, cur = (f[p + 'currency'] || t.currency || 'USD').toUpperCase().slice(0, 3), note = 'Receipt: ' + (f[p + 'notes'] || 'read ' + x.today()), to = f[p + 'to'] || 'new', cost = f[p + 'cost'];
+          var extra = { receipt: r.kind, receiptTime: r.time || '', tax: r.tax || '', tip: r.tip || '', fees: r.fees || '' };   // flat fields: the breakdown and budgets read them
           var join = function (a) { return a ? (a.indexOf(note) >= 0 ? a : (a + '\n' + note)).slice(0, 2000) : note; };
-          if (/^leg:/.test(to)) { var l = x.db.legs.filter(function (q) { return 'leg:' + q.id === to && q.tripId === tid; })[0]; if (l) { l.cost = cost || l.cost; l.currency = cur; l.notes = join(l.notes); filled++; return; } }
+          if (/^leg:/.test(to)) { var l = x.db.legs.filter(function (q) { return 'leg:' + q.id === to && q.tripId === tid; })[0]; if (l) { l.cost = cost || l.cost; l.currency = cur; l.notes = join(l.notes); Object.assign(l, extra); filled++; return; } }
           if (/^item:/.test(to)) { var it = x.db.items.filter(function (q) { return 'item:' + q.id === to && q.tripId === tid; })[0];
-            if (it) { it.cost = cost || it.cost; it.currency = cur; it.date = it.date || f[p + 'date']; it.endDate = it.endDate || f[p + 'endDate'] || ''; it.place = it.place || f[p + 'place'] || ''; it.notes = join(it.notes); filled++; return; } }
+            if (it) { it.cost = cost || it.cost; it.currency = cur; it.date = it.date || f[p + 'date']; it.endDate = it.endDate || f[p + 'endDate'] || ''; it.place = it.place || f[p + 'place'] || ''; it.notes = join(it.notes); Object.assign(it, extra); filled++; return; } }
           x.db.items.push({ id: x.uid(), tripId: tid, category: f[p + 'category'] || r.category, name: (f[p + 'name'] || r.merchant || 'Receipt').slice(0, 80), place: (f[p + 'place'] || '').slice(0, 120),
-            date: f[p + 'date'] || '', endDate: f[p + 'endDate'] && f[p + 'endDate'] > (f[p + 'date'] || '') ? f[p + 'endDate'] : '', cost: cost || '', currency: cur, rating: '', notes: note }); made++; });
+            date: f[p + 'date'] || '', endDate: f[p + 'endDate'] && f[p + 'endDate'] > (f[p + 'date'] || '') ? f[p + 'endDate'] : '', cost: cost || '', currency: cur, rating: '', notes: note, receipt: extra.receipt, receiptTime: extra.receiptTime, tax: extra.tax, tip: extra.tip, fees: extra.fees }); made++; });
         if (!made && !filled) return 'Tick at least one receipt and give it a trip.';
         if (window.TA_HOOK && window.TA_HOOK.event) window.TA_HOOK.event('receipts', { receipts: rows.length, created: made, updated: filled, files: nFiles });
         setTimeout(function () { x.openTrip(only || open); }, 0); return null; });

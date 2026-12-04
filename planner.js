@@ -280,7 +280,35 @@
 
   TA.hooks.push(function () { if (!$('#view-plan').hidden) render(); });
   var tabBtn = document.getElementById('tab-plan'); if (tabBtn) tabBtn.addEventListener('click', render);
-  TA.plan = { setting: setting, homeGuess: homeGuess, homeCur: homeCur, homeCity: homeCity, homeCountry: homeCountry, rate: rate, inCur: inCur, check: check, budget: budget, days: days, evText: evText,
+  // ---- the trip breakdown (09:50Z: "a travel breakdown trip page ... show each step, each action, each activity etc that
+  // has been appointed to the trip"): the trip as days of steps, read only, in the shape the site edit thread's #trip/<id>
+  // page and Jarvis's /api/traveler/trips read. Each step names its Travel role, for agent and department use.
+  // A receipt is an item with a receipt field (receipts.js), so its ref.list is 'items'.
+  var KIND = { hotel: 'stay', transport: 'transport', activity: 'activity', daytrip: 'activity', landmark: 'activity', restaurant: 'food', food: 'food', drink: 'food', bar: 'food', expense: 'expense' };
+  var ROLE = { journey: 'trv_ta_mobility', stay: 'trv_ta_planner', activity: 'trv_ta_planner', food: 'trv_ta_planner', transport: 'trv_ta_planner', expense: 'trv_ta_expense', receipt: 'trv_ta_import', reminder: 'trv_ta_docs', packing: 'trv_ta_planner' };
+  function breakdown(id) { var x = X(), t = tripOf(id); if (!t) return null;
+    var bcur = (t.budgetCurrency || t.currency || homeCur()).toUpperCase(), b = budget(t), warns = check(t).filter(function (f) { return f[0] === 'warn'; }).map(function (f) { return f[1]; });
+    function cost(r) { if (r.cost === '' || r.cost == null) return null; return { amount: x.num(r.cost), currency: (r.currency || t.currency || 'USD').toUpperCase(), tax: x.num(r.tax), tip: x.num(r.tip), fees: x.num(r.fees) }; }
+    function share(c) { if (!c || !b || !b.amount) return null; var m = {}; m[c.currency] = c.amount; var v = inCur(m, bcur); return v.missing.length ? null : Math.round(10000 * v.total / b.amount) / 10000; }
+    function step(kind, list, r, f) { var c = cost(r), o = { id: list + ':' + r.id, kind: kind, category: list === 'items' ? r.category : list === 'legs' ? r.mode : '', time: f.time || '', title: f.title, place: f.place || '',
+      ref: { list: list, id: r.id }, cost: c, budgetShare: share(c), flags: warns.filter(function (w) { return f.title && w.indexOf(f.title) >= 0; }), role: r.receipt ? ROLE.receipt : ROLE[kind] || 'trv_ta_planner' };
+      if (r.receipt) o.receipt = r.receipt; return Object.assign(o, f.extra || {}); }
+    var seen = {}, out = days(t).map(function (d) { var st = [];
+      d.events.forEach(function (e) { var l = e.leg, it = e.item;
+        if (l && e.kind === 'leg') st.push(step('journey', 'legs', l, { title: x.modeOf(l.mode).label + ' ' + l.from + ' → ' + l.to, time: l.departTime, place: l.from, extra: { to: l.to, km: x.num(l.distanceKm), carrier: l.carrier || '', number: l.ref || '' } }));
+        else if (it && e.kind === 'checkin') st.push(step('stay', 'items', it, { title: it.name, time: '15:00', place: it.place, extra: { until: it.endDate || '', nights: it.endDate ? x.daysBetween(it.date, it.endDate) : 1 } }));
+        else if (it && e.kind === 'item' && !seen[it.id]) { seen[it.id] = 1; st.push(step(KIND[it.category] || 'activity', 'items', it, { title: it.name, time: it.receiptTime || '', place: it.place, extra: it.rating ? { rating: +it.rating } : null })); } });
+      x.db.reminders.filter(function (r) { return r.tripId === id && r.date === d.date; }).forEach(function (r) { st.push(step('reminder', 'reminders', r, { title: r.title || r.kind || 'Reminder', extra: { done: !!r.done } })); });
+      var dayFlags = warns.filter(function (w) { return w.indexOf(x.fmtDate(d.date)) >= 0; });
+      return { date: d.date, where: d.where || '', stay: d.stay ? d.stay.name : '', flags: dayFlags, steps: st }; });
+    var loose = itemsOf(id).filter(function (i) { return !i.date; }).map(function (i) { return step(KIND[i.category] || 'activity', 'items', i, { title: i.name, place: i.place }); })
+      .concat(legsOf(id).filter(function (l) { return !l.depart; }).map(function (l) { return step('journey', 'legs', l, { title: l.from + ' → ' + l.to }); }))
+      .concat(checksOf(t).map(function (k) { return step('packing', 'checks', k, { title: k.text, extra: { done: !!k.done } }); }));
+    if (loose.length) out.push({ date: '', where: '', stay: '', flags: warns.filter(function (w) { return !out.some(function (d) { return d.flags.indexOf(w) >= 0; }); }), steps: loose });
+    return { trip: { id: t.id, name: t.name, destination: t.destination || '', start: t.start || '', end: t.end || '', currency: (t.currency || 'USD').toUpperCase(), status: x.tripStatus(t) },
+      days: out, budget: b ? { total: b.amount, currency: b.cur, spent: Math.round(b.spent * 100) / 100, notCounted: b.missing } : null, warnings: warns }; }
+
+  TA.plan = { breakdown: breakdown, setting: setting, homeGuess: homeGuess, homeCur: homeCur, homeCity: homeCity, homeCountry: homeCountry, rate: rate, inCur: inCur, check: check, budget: budget, days: days, evText: evText,
     span: span, countriesOf: countriesOf, international: international, packFor: packFor, checksOf: checksOf, jetlag: jetlag, legsOf: legsOf, itemsOf: itemsOf, canon: canon, balances: balances, addDays: addDays,
     show: function (tripId, sec) { if (tripId) sel = tripId; if (sec) section = sec; TA.tab('tab-plan'); render(); } };
   render();
