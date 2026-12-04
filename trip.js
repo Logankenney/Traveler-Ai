@@ -13,7 +13,7 @@
     restaurant: 'food', food: 'food', drink: 'food', bar: 'food', expense: 'expense' };
   var RANK = { journey: 0, transport: 1, activity: 2, food: 3, stay: 4, receipt: 5, expense: 5, reminder: 6, packing: 7 };
   var KICON = { journey: '🧭', stay: '🏨', transport: '🚕', activity: '🎟', food: '🍽', expense: '🧾', receipt: '🧾', reminder: '⏰', packing: '🎒' };
-  var cur = null, kindFilter = 'all';
+  var cur = null, kindFilter = 'all', subFilter = '';
   function L() { return TA.lists(); }
   function addDays(d, n) { var t = new Date(d + 'T12:00:00'); t.setDate(t.getDate() + n); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
 
@@ -29,10 +29,12 @@
       steps.push({ id: 'legs:' + l.id, kind: 'journey', mode: l.mode, date: l.depart || '', time: l.departTime || '', title: x.same(l.from, l.to) ? 'Around ' + l.from : l.from + ' → ' + l.to,
         place: l.to, to: l.to, carrier: l.carrier || '', number: l.ref || '', km: Math.round(k), ref: { list: 'legs', id: l.id },
         cost: x.num(l.cost) ? { amount: x.num(l.cost), currency: l.currency || t.currency } : null }); });
-    db.items.filter(function (i) { return i.tripId === id; }).forEach(function (i) { var kind = KIND[i.category] || 'expense';
+    var SL = x.subs ? x.subs() : null;
+    db.items.filter(function (i) { return i.tripId === id; }).forEach(function (i) { var kind = KIND[i.category] || 'expense', sb = x.subOf ? x.subOf(i, SL) : null;
       var nights = kind === 'stay' && i.date && i.endDate ? Math.max(0, x.daysBetween(i.date, i.endDate)) : 0;
       steps.push({ id: 'items:' + i.id, kind: kind, category: i.category, date: i.date || '', time: i.time || '', title: i.name, place: i.place || '',
         until: i.endDate || '', nights: nights, rating: +i.rating || 0, notes: i.notes || '',
+        sub: sb ? sb.id : '', subLabel: sb ? sb.label : '', subIcon: sb ? sb.icon : '', subGuessed: !!(sb && sb.guessed),
         ref: { list: 'items', id: i.id }, cost: x.num(i.cost) ? { amount: x.num(i.cost), currency: i.currency || t.currency } : null }); });
     var days = {}; steps.forEach(function (s) { (days[s.date] = days[s.date] || []).push(s); });
     return { trip: { id: t.id, name: t.name, destination: t.destination || '', start: t.start || '', end: t.end || '', currency: t.currency || 'USD', notes: t.notes || '' },
@@ -55,7 +57,18 @@
     var first = t.start || dates[0] || '';
     b.days = dates.map(function (d) { return { date: d, n: first ? L().daysBetween(first, d) + 1 : 0, steps: by[d].sort(order), where: (meta[d] || {}).where || '', flags: (meta[d] || {}).flags || [] }; });
     if (by[''] && by[''].length) b.days.push({ date: '', n: 0, steps: by[''].sort(order) });
-    b.source = source; return b;
+    b.subs = subGroups(b); b.source = source; return b;
+  }
+  // the activity sub-categories (Breakfast, Lunch, Dinner, Drinks, ...): the planner's list when it gives one, else from the steps,
+  // in the order the traveller set them; each with its steps and spend
+  function subGroups(b) {
+    var x = L(), order = x.subs ? x.subs() : [], by = {};
+    (b.subs || []).forEach(function (g) { by[g.id] = { id: g.id, label: g.label, icon: g.icon || '•', steps: 0, spend: {} }; });
+    b.days.forEach(function (d) { d.steps.forEach(function (st) { if (!st.sub) return;
+      var g = by[st.sub] = by[st.sub] || { id: st.sub, label: st.subLabel || st.sub, icon: st.subIcon || '•', steps: 0, spend: {} };
+      g.steps++; if (st.cost && st.cost.amount) x.addTo(g.spend, st.cost.currency || b.trip.currency, st.cost.amount); }); });
+    var rank = function (id) { for (var i = 0; i < order.length; i++) if (order[i].id === id) return i; return 99; };
+    return Object.keys(by).map(function (k) { return by[k]; }).filter(function (g) { return g.steps; }).sort(function (a, z) { return rank(a.id) - rank(z.id); });
   }
 
   // ---- the numbers that matter: for the traveller and for sharing (TA-ALG-12) --------------------------------------
@@ -109,17 +122,22 @@
       (m.top.length ? '<div class="tb-top"><h3>Highlights</h3><ol>' + m.top.map(function (s) { return '<li><b>' + e(s.title) + '</b> ' + '★'.repeat(s.rating) + (s.place ? ' <span class="meta">' + e(s.place) + '</span>' : '') + '</li>'; }).join('') + '</ol></div>' : '') +
       '<div class="tb-bar"><h3>Day by day</h3><div class="cats" role="group" aria-label="Show">' + kinds.map(function (k) {
         return '<button data-kind="' + k + '" aria-pressed="' + (kindFilter === k) + '">' + (k === 'all' ? 'Everything' : KICON[k] + ' ' + k.charAt(0).toUpperCase() + k.slice(1)) + '</button>'; }).join('') + '</div></div>' +
-      '<ol class="tb-days">' + b.days.map(function (d) { var steps = d.steps.filter(function (s) { return kindFilter === 'all' || s.kind === kindFilter; });
-        if (kindFilter !== 'all' && !steps.length) return '';
+      (b.subs.length ? '<div class="cats tb-subs" role="group" aria-label="Activities by kind">' + b.subs.map(function (g) {
+        return '<button data-sub="' + e(g.id) + '" aria-pressed="' + (subFilter === g.id) + '">' + e(g.icon) + ' ' + e(g.label) + ' <span class="meta">' + g.steps +
+          (Object.keys(g.spend).length ? ' · ' + e(x.moneyList(g.spend)) : '') + '</span></button>'; }).join('') + '</div>' : '') +
+      '<ol class="tb-days">' + b.days.map(function (d) { var steps = d.steps.filter(function (s) { return (kindFilter === 'all' || s.kind === kindFilter) && (!subFilter || s.sub === subFilter); });
+        if ((kindFilter !== 'all' || subFilter) && !steps.length) return '';
+        var grouped = kindFilter !== 'all' && steps.some(function (s) { return s.sub; }), sRank = function (id) { for (var i = 0; i < b.subs.length; i++) if (b.subs[i].id === id) return i; return 99; };
+        if (grouped) steps = steps.slice().sort(function (a, z) { return sRank(a.sub) - sRank(z.sub); });   // the activities under their sub-category, in time order within
         var daySpend = {}; d.steps.forEach(function (s) { if (s.cost && s.cost.amount) x.addTo(daySpend, s.cost.currency || t.currency, s.cost.amount); });
         var dayKm = d.steps.reduce(function (a, s) { return a + (s.kind === 'journey' ? s.km || 0 : 0); }, 0);
         return '<li class="tb-day' + (d.date === x.today() ? ' today' : '') + '" id="day-' + e(d.date || 'any') + '"><div class="tb-dh"><b>' + (d.date ? (d.n > 0 ? 'Day ' + d.n + ' · ' : '') +
           e(new Date(d.date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })) : 'Any day') + '</b><span class="meta">' +
           e([d.steps.length ? d.steps.length + ' step' + (d.steps.length === 1 ? '' : 's') : 'free day', dayKm ? n(dayKm) + ' km' : '', Object.keys(daySpend).length ? x.moneyList(daySpend) : '', d.where].filter(Boolean).join(' · ')) + '</span>' + (d.flags && d.flags.length ? d.flags.map(function (f) { return '<span class="tb-flag">' + e(f) + '</span>'; }).join(' ') : '') + '</div>' +
-          (steps.length ? '<ul>' + steps.map(function (s) { var icon = s.kind === 'journey' ? '<canvas class="mi" data-mode="' + e(s.mode || 'walk') + '" width="34" height="34" aria-hidden="true"></canvas>' : (s.category ? x.catOf(s.category).icon : KICON[s.kind] || '•');
-            return '<li class="tb-step k-' + e(s.kind) + '" id="step-' + e(s.id) + '"><span class="ico" aria-hidden="true">' + icon + '</span><div><span class="title">' + e(s.title) + '</span>' +
+          (steps.length ? '<ul>' + steps.map(function (s, k) { var head = grouped && (k === 0 || steps[k - 1].sub !== s.sub) ? '<li class="tb-subhead">' + (s.sub ? e(s.subIcon || '•') + ' ' + e(s.subLabel || s.sub) : 'Other') + '</li>' : '', icon = s.kind === 'journey' ? '<canvas class="mi" data-mode="' + e(s.mode || 'walk') + '" width="34" height="34" aria-hidden="true"></canvas>' : (s.category ? x.catOf(s.category).icon : KICON[s.kind] || '•');
+            return head + '<li class="tb-step k-' + e(s.kind) + '" id="step-' + e(s.id) + '"><span class="ico" aria-hidden="true">' + icon + '</span><div><span class="title">' + e(s.title) + '</span>' +
               (s.rating ? ' <span class="stars" aria-label="' + s.rating + ' stars">' + '★'.repeat(s.rating) + '</span>' : '') + '<br><span class="meta">' +
-              e([s.time, s.kind === 'journey' && s.mode ? x.modeOf(s.mode).label : (s.category ? x.catOf(s.category).one : s.kind), s.place && s.kind !== 'journey' ? s.place : '', s.detail, s.km ? n(s.km) + ' km' : '',
+              e([s.time, s.kind === 'journey' && s.mode ? x.modeOf(s.mode).label : s.subLabel ? (s.category ? x.catOf(s.category).one + ', ' : '') + s.subLabel + (s.subGuessed ? ' (auto)' : '') : (s.category ? x.catOf(s.category).one : s.kind), s.place && s.kind !== 'journey' ? s.place : '', s.detail, s.km ? n(s.km) + ' km' : '',
                 s.cost && s.cost.amount ? x.money(s.cost.amount, s.cost.currency || t.currency) + (s.cost.tax || s.cost.tip || s.cost.fees ? ' (incl. ' + [s.cost.tax ? 'tax ' + x.money(s.cost.tax, s.cost.currency) : '', s.cost.tip ? 'tip ' + x.money(s.cost.tip, s.cost.currency) : '', s.cost.fees ? 'fees ' + x.money(s.cost.fees, s.cost.currency) : ''].filter(Boolean).join(', ') + ')' : '') : ''].filter(Boolean).join(' · ')) + '</span>' +
               (s.budgetShare ? '<span class="tb-share" title="Share of the trip budget"><i style="width:' + Math.min(100, s.budgetShare * 100).toFixed(1) + '%"></i></span>' : '') +
               ((s.flags || []).length ? '<br>' + s.flags.map(function (f) { return '<span class="tb-flag">' + e(f) + '</span>'; }).join(' ') : '') +
@@ -169,10 +187,11 @@
   }
 
   // ---- wiring: the page by address, a Trip breakdown button on every trip ----------------------------------------
-  function route() { var h = location.hash.match(/^#trip\/([^/]+)/); if (h) { kindFilter = 'all'; show(decodeURIComponent(h[1])); } }
+  function route() { var h = location.hash.match(/^#trip\/([^/]+)/); if (h) { kindFilter = 'all'; subFilter = ''; show(decodeURIComponent(h[1])); } }
   window.addEventListener('hashchange', route);
   root.addEventListener('click', function (ev) { var bt = ev.target.closest('button'); if (!bt || !cur) return;
     if (bt.dataset.kind) { kindFilter = bt.dataset.kind; show(cur.trip.id); }
+    if (bt.dataset.sub) { subFilter = subFilter === bt.dataset.sub ? '' : bt.dataset.sub; show(cur.trip.id); }
     else if (bt.id === 'tb-card') card(cur);
     else if (bt.id === 'tb-caption') copy(caption(cur), 'Caption copied.');
     else if (bt.id === 'tb-text') copy(itinerary(cur), 'Itinerary copied.');
