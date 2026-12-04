@@ -374,6 +374,8 @@ i.pin { display: inline-block; width: 10px; height: 10px; border-radius: 50% 50%
 .tb-dh { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding-bottom: 6px; }
 .tb-dh .meta { color: var(--fg-2); font-size: 14px; }
 .tb-day ul { list-style: none; margin: 0; padding: 0; }
+.tb-subs { margin: -2px 0 12px; } .tb-subs button .meta { font-weight: 500; opacity: .75; }
+.tb-subhead { list-style: none; padding: 10px 0 2px; font: 700 .78rem var(--body, system-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--fg-2); border-top: 1px solid var(--rule); }
 .tb-step { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: start; padding: 8px 0; border-top: 1px solid var(--rule); }
 .tb-step .ico { font-size: 22px; line-height: 34px; text-align: center; } .tb-step canvas.mi { width: 34px; height: 34px; }
 .tb-step .title { font-weight: 700; } .tb-step .meta { color: var(--fg-2); font-size: 14px; }
