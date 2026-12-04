@@ -116,14 +116,17 @@ dialog form { padding: 20px 22px; }
 .foot { border-top: 1px solid var(--rule); margin-top: 40px; padding-top: 18px; padding-bottom: 40px; font-size: 14px; color: var(--fg-2); }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 
-/* route map: each journey drawn in the style of its mode; the travelled part glows orchid */
+/* route map: the traveller moves in the mode of travel; the route is light blue ahead and dark blue once travelled; each place is a dot */
 .map-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
-.route-map { display: block; width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--rule); background: #e9f1f7; }
+.route-map { display: block; width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--rule); background: #eef4f9; }
 .map-now { font-weight: 600; min-height: 1.4em; margin: 10px 2px 4px; }
 .map-notes .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .map-notes .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .map-notes .skipped { display: block; margin-top: 6px; color: var(--warn); }
-.sw { display: inline-block; width: 26px; height: 0; border-top: 3px solid; }
-.sw-flight { border-color: #2b7bbf; border-radius: 50% 50% 0 0; } .sw-train { border-color: #6a3fa8; } .sw-boat { border-color: #16807f; border-top-style: dashed; }
-.sw-car { border-color: #b4541f; border-top-width: 4px; } .sw-bicycle { border-color: #2f7d4f; border-top-style: dashed; } .sw-walk { border-color: #7a5a1e; border-top-style: dotted; }
-.sw-hl { border-top: 8px solid rgba(224, 92, 216, .38); border-radius: 4px; }
+.sw { display: inline-block; width: 26px; height: 0; border-top: 2px solid #0b3d91; box-shadow: 0 0 0 3px #a9d4f5; border-radius: 2px; }
+.sw-flight { border-radius: 50% 50% 0 0; } .sw-boat { border-top-style: dashed; } .sw-bicycle { border-top-style: dashed; } .sw-walk { border-top-style: dotted; border-top-width: 3px; }
+.sw-train { background: repeating-linear-gradient(90deg, #0b3d91 0 1.5px, transparent 1.5px 6px); height: 6px; border: 0; border-top: 2px solid #0b3d91; margin-top: -2px; }
+.sw-todo { border: 0; height: 8px; background: #a9d4f5; box-shadow: none; border-radius: 4px; }
+.sw-hl { border: 0; height: 8px; background: #0b3d91; box-shadow: none; border-radius: 4px; }
+.map-notes .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #0b3d91; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #5d9fd8; margin: 0 3px; }
+.map-notes canvas.mi { width: 30px; height: 30px; }
