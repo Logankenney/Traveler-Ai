@@ -400,3 +400,19 @@ i.pin { display: inline-block; width: 10px; height: 10px; border-radius: 50% 50%
 .phase-head.future { border-color: #a9cbea; background: #eef5fc; } .phase-head.future b { color: #2f6fae; }
 .phase-head.past { border-color: #9fb3d6; background: #eaf0f9; } .phase-head.past b { color: #0b3d91; }
 .scan-phase { margin: -4px 0 12px; } .ph-future[hidden], .ph-past[hidden] { display: none; }
+
+/* legal pages and the cookie note (64h edit 24): quiet, small, left-aligned; the note is Claire-Tian's, in these colours */
+.page.legal:not(.logo-stage):not(.app) > .wrap { align-items: flex-start; text-align: left; max-width: 40rem; gap: .2rem; font-size: .88rem; line-height: 1.7; color: var(--fg-2); }
+.page.legal h2 { font-size: 1.25rem; margin: 0 0 .2rem; color: var(--fg); }
+.page.legal p { margin: 0 0 .7rem; } .page.legal .legal-date { font-size: .78rem; opacity: .8; }
+.legal-list { margin: 0 0 .7rem; padding-left: 1.1rem; } .legal-list b { font-weight: 600; color: var(--fg); }
+.linkish { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.foot-legal { flex-basis: 100%; font-size: .78rem; opacity: .75; } .foot-legal .linkish { text-decoration: none; } .foot-legal .linkish:hover { color: var(--fg); }
+.foot-cookie { display: none; } .ta-web .foot-cookie { display: inline; }
+.ta-cookie-note { position: fixed; right: 24px; bottom: 44px; z-index: 60; width: min(31ch, calc(100vw - 48px)); background: var(--bg); color: var(--fg);
+  padding: 12px 14px 10px; outline: 1px solid var(--fg); outline-offset: 5px; font-size: 11px; line-height: 1.7; }
+.ta-cookie-note p { margin: 0; } .ta-cookie-note a { color: inherit; }
+.ta-cookie-note .pick { display: flex; gap: 2.4em; margin-top: 8px; }
+.ta-cookie-note button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.ta-cookie-note button:hover, .ta-cookie-note button:focus-visible { text-decoration: line-through; }
+@media (max-width: 720px) { .ta-cookie-note { right: 18px; left: 18px; bottom: 46px; width: auto; } }

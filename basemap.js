@@ -5,7 +5,7 @@
 // it; destination pins sized by times reached with their names, the next one ringed; the camera (follow, fly to a place,
 // zoom, tour) moving the globe, tilted when close. Dragging, pinching or scrolling the map turns Follow off, as on the drawn
 // map. Three looks: Map, Light and Night. Only map tiles are asked for: the travel log stays on the device. Offline, without
-// WebGL, or if the tiles cannot be reached, the drawn map stays.
+// WebGL, if the tiles cannot be reached, or after "device only" on the cookie note, the drawn map stays.
 (function () {
   'use strict';
   var TA = window.TravelerAi, stage = document.getElementById('view-map'), cv = document.getElementById('route-map');
@@ -15,13 +15,24 @@
   var ml, map, box, placed = false, styleBtn, ready = false, look = 0, sig = null, madeKey = '', pins = {}, rider = null, last = '', driving = false, timer;
   try { look = Math.max(0, LOOKS.map(function (l) { return l[0]; }).indexOf(localStorage.getItem('ta.maplook') || 'liberty')); } catch (e) { look = 0; }
 
-  var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'vendor/maplibre/maplibre-gl.css'; document.head.appendChild(css);
-  import('./vendor/maplibre/maplibre-gl.mjs').then(function (m) { ml = m.default || m; init(); }, off);
+  // the cookie note (consent.js, edit 24): "device only" (ta-consent 'no') asks for no tiles and keeps the drawn map; a later
+  // "allow" starts the globe there and then, a later "device only" takes it away
+  function refused() { try { return localStorage.getItem('ta-consent') === 'no'; } catch (e) { return false; } }
+  function start() {
+    if (map || refused()) return;
+    if (!document.querySelector('link[href="vendor/maplibre/maplibre-gl.css"]')) {
+      var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'vendor/maplibre/maplibre-gl.css'; document.head.appendChild(css);
+    }
+    if (ml) { init(); return; }
+    import('./vendor/maplibre/maplibre-gl.mjs').then(function (m) { ml = m.default || m; if (!refused()) init(); }, off);
+  }
+  window.addEventListener('ta:consent', function (e) { if (e.detail && e.detail.pick === 'no') off(); else start(); });
+  start();
 
   function webgl() { try { var c = document.createElement('canvas'); return !!(window.WebGL2RenderingContext && c.getContext('webgl2')); } catch (e) { return false; } }
   function off() {
     clearTimeout(timer); stage.classList.remove('tm-globe'); TA.onFrame = null; if (styleBtn) styleBtn.hidden = true;
-    if (map) { try { map.remove(); } catch (e) { /* already gone */ } map = null; } if (box) box.hidden = true;
+    if (map) { try { map.remove(); } catch (e) { /* already gone */ } map = null; } if (box) box.remove(); box = null; ready = false; pins = {}; rider = null; sig = null; madeKey = '';
   }
   function wrap(x) { return ((x + 180) % 360 + 360) % 360 - 180; }
   function init() {
@@ -44,6 +55,7 @@
     styleButton();
   }
   function styleButton() {                                       // Map / Light / Night, kept for next time
+    if (styleBtn) { styleBtn.hidden = false; return; }             // started again after a later "allow"
     var zoom = stage.querySelector('.tm-zoom'); if (!zoom) return;
     styleBtn = document.createElement('button'); styleBtn.type = 'button'; styleBtn.id = 'map-look'; styleBtn.className = 'tm-look';
     var set = function () { styleBtn.textContent = LOOKS[look][1]; styleBtn.title = 'Map look: ' + LOOKS[look][1] + ' (press for ' + LOOKS[(look + 1) % 3][1] + ')'; };

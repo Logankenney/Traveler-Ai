@@ -21,7 +21,8 @@
     pages.forEach(function (p) { p.classList.toggle('active', p.id === id); });
     links.forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('href') === '#' + id ? 'true' : 'false'); });
     var nav = document.querySelector('nav.primary a[href="#' + id + '"]');
-    if (id !== 'trip') document.title = id === 'home' || !nav ? 'Traveler Ai · every trip, every leg, on record' : 'Traveler Ai · ' + nav.textContent.trim();
+    var h2 = !nav && el && el.classList && el.classList.contains('legal') ? el.querySelector('h2') : null;      // the legal pages, linked from the footer
+    if (id !== 'trip') document.title = h2 ? 'Traveler Ai · ' + h2.textContent : id === 'home' || !nav ? 'Traveler Ai · every trip, every leg, on record' : 'Traveler Ai · ' + nav.textContent.trim();
     if (el && el.tagName === 'DETAILS') el.open = true;
     window.scrollTo(0, 0);
     try { window.dispatchEvent(new Event('resize')); } catch (e) { /* old browsers: the map sizes itself on its next draw */ }
