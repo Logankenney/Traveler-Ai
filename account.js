@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   var C = window.TA_ACCOUNT || {}, TA = window.TravelerAi || {};
-  if (!C.url || !C.key || window.TA_HOOK || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(C.url)) return;
+  if (!C.url || !C.key || window.TA_HOOK || !/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(:\d{2,5})?$/i.test(C.url)) return;   // any https service address (a custom domain at rollout), no path
   var KEY = 'ta.session', store = window.localStorage, queue = [], flushT = 0, admin = false, btn, dlg;
   var FEATURES = { 'map-poster': 'share-save', 'map-tour': 'tour', 'map-look': 'map-look', 'map-follow': 'follow', 'map-fit': 'whole-route',
     'scan-open': 'scan', 'import-open': 'import', 'add-open': 'add', 'tb-card': 'trip-share-card', 'tb-caption': 'trip-caption', 'tb-text': 'trip-itinerary', 'tb-map': 'trip-on-map' };
