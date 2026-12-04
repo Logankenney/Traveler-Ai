@@ -276,7 +276,8 @@ dialog form { padding: 20px 22px; }
 .tm-card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .tm-card li { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; font-size: 14px; border-top: 1px solid var(--rule); padding-top: 4px; }
 .tm-x { position: absolute; top: 8px; right: 10px; border: 0; background: transparent; font-size: 22px; line-height: 1; cursor: pointer; color: var(--fg-2); }
-.tm-empty { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 20px; background: rgba(238,244,249,.82); }
+.tm-empty { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 20px; background: rgba(238,244,249,.82); z-index: 2; }
+.tm-globe .tm-empty { background: rgba(13,27,46,.55); color: #fff; backdrop-filter: blur(2px); } .tm-globe .tm-empty p { color: rgba(255,255,255,.86); } .tm-globe .tm-empty .link, .tm-globe .tm-empty .btn.ghost { color: #fff; } .tm-globe .tm-empty .btn.ghost { border-color: rgba(255,255,255,.55); background: rgba(255,255,255,.08); }
 .tm-empty h4 { font: 600 1.6rem var(--display); margin: 0 0 6px; }
 .tm-empty p { max-width: 46ch; margin: 0 auto 14px; color: var(--fg-2); }
 .tm-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
@@ -313,6 +314,18 @@ i.pin { display: inline-block; width: 10px; height: 10px; border-radius: 50% 50%
 .tm-zoom .tm-follow[aria-pressed="true"] { background: #0b3d91; color: #fff; }
 .tm-stage.is-empty .tm-zoom { display: none; }
 @media (max-width: 640px) { .tm-zoom { right: 8px; bottom: 8px; } .tm-zoom button { min-width: 36px; height: 34px; font-size: 16px; } .tm-zoom .tm-follow { font-size: 10px; } .tm-dest { font-size: 13.5px; } }
+/* Travel Map on Google Maps (64h edit 21): on only when maps-config.js holds a key */
+.tm-gmap, .tm-canvas .tm-gmap.maplibregl-map { position: absolute; inset: 0; z-index: 1; } .tm-gmap[hidden] { display: none; }
+.tm-globe .tm-canvas { background: radial-gradient(ellipse at 50% 45%, #1d3557 0%, #0d1b2e 62%, #070d18 100%); }
+.tm-globe .route-map { visibility: hidden; } .tm-gmap .maplibregl-ctrl-attrib { font-size: 11px; }
+.tm-zoom .tm-look { font: 600 12px var(--body, system-ui); min-width: 52px; }
+.gpin { display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+.gpin .gname { font: 700 13px var(--body, system-ui); color: #1d1622; background: rgba(255,255,255,.96); border-radius: 99px; padding: 3px 10px; box-shadow: 0 2px 10px rgba(29,22,34,.18); white-space: nowrap; }
+.gpin.next .gname { box-shadow: 0 0 0 2px #e05cd8, 0 2px 10px rgba(29,22,34,.18); } .gpin.main .gname { font-size: 15px; }
+.gpin .gname { transition: opacity .2s; } .gpin .gname.gone { opacity: 0; } .gpin:hover .gname.gone { opacity: 1; }
+.gpin.start { flex-direction: row; } .gpin .gname.small { font-size: 11.5px; font-weight: 600; padding: 2px 8px; color: #5a5060; }
+.gpin .gdot { width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px #5d9fd8, 0 1px 4px rgba(0,0,0,.25); } .gpin.on .gdot { background: #0b3d91; box-shadow: 0 0 0 2px #fff, 0 1px 4px rgba(0,0,0,.25); }
+.grider { width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px #0b3d91, 0 6px 18px rgba(29,22,34,.3); display: grid; place-items: center; }
 /* Travel Map Rev 7 (64h edit 20): Share and save */
 .tm-out { position: absolute; top: 12px; right: 12px; width: min(380px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; background: rgba(255,255,255,.98); border-radius: 16px; padding: 14px 16px; box-shadow: 0 14px 40px rgba(29,22,34,.2); z-index: 7; }
 .tm-out h4 { margin: 0 28px 10px 0; font: 600 1.25rem var(--display); }
