@@ -11,16 +11,12 @@
   var root = $('#insights'); if (!root) return;
   var year = 'all';
   var EARTH = 40075, MOON = 384400;
-  // kg CO2e per passenger-km, rough public averages (flights include a short-haul uplift). Not shown on the page (Logan
-  // 2026-12-04 08:56Z: "remove the co2 visually, continue tracking it under a sustainability program"): compute() keeps
-  // it for Jarvis's sustainability program.
-  function co2Factor(mode, km) { return mode === 'flight' ? (km < 1500 ? 0.18 : 0.15) : mode === 'train' ? 0.035 : mode === 'boat' ? 0.11 : mode === 'car' ? 0.17 : 0; }
   function canon(n) { var p = X().place(n); return p ? p[0] : String(n || '').trim(); }
   function inYear(d) { return year === 'all' || String(d || '').slice(0, 4) === year; }
 
   function compute() { var x = X(), td = x.today(), legs = x.db.legs.filter(function (l) { return x.legWhen(l) === 'past' && inYear(l.depart); });
-    var s = { legs: legs, km: 0, co2: 0, modes: {}, places: {}, countries: {}, continents: {}, longest: null, days: {}, months: {}, years: {}, firstDate: '' };
-    legs.forEach(function (l) { var k = x.num(l.distanceKm); s.km += k; s.co2 += k * co2Factor(l.mode, k); s.modes[l.mode] = (s.modes[l.mode] || 0) + 1;
+    var s = { legs: legs, km: 0, modes: {}, places: {}, countries: {}, continents: {}, longest: null, days: {}, months: {}, years: {}, firstDate: '' };
+    legs.forEach(function (l) { var k = x.num(l.distanceKm); s.km += k; s.modes[l.mode] = (s.modes[l.mode] || 0) + 1;
       if (!s.longest || k > x.num(s.longest.distanceKm)) s.longest = l; s.months[(l.depart || '').slice(5, 7)] = (s.months[(l.depart || '').slice(5, 7)] || 0) + 1;
       var y = (l.depart || '').slice(0, 4); s.years[y] = s.years[y] || { legs: 0, km: 0, countries: {}, days: 0 }; s.years[y].legs++; s.years[y].km += k;
       if (!s.firstDate || l.depart < s.firstDate) s.firstDate = l.depart;
@@ -110,5 +106,5 @@
       x.save(); x.render(); x.openTrip(id); } });
   TA.hooks.push(function () { if (!$('#view-insights').hidden) render(); });
   var tb = document.getElementById('tab-insights'); if (tb) tb.addEventListener('click', render);
-  TA.insights = { compute: function (y) { var s0 = year; year = y || 'all'; try { return compute(); } finally { year = s0; } }, co2Factor: co2Factor, whereNext: function () { var s0 = year; year = 'all'; try { return whereNext(compute()); } finally { year = s0; } } };
+  TA.insights = { compute: function (y) { var s0 = year; year = y || 'all'; try { return compute(); } finally { year = s0; } }, whereNext: function () { var s0 = year; year = 'all'; try { return whereNext(compute()); } finally { year = s0; } } };
 })();
