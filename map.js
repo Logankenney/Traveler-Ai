@@ -410,6 +410,7 @@
     overview(paths.length ? k : 0);
     if (seek && !dragging) seek.value = total ? Math.round(t / total * 1000) : 1000;
     caption(current);
+    if (TA.onFrame && !forced) TA.onFrame();                            // the globe, when it is on (basemap.js)
   }
 
   // close in, the known cities nearby are named faintly for context, where there is room (none of the route's places)
@@ -744,6 +745,11 @@
       return [ft.properties.kind, ft.properties.name || ft.properties.from + ' to ' + ft.properties.to, g.type, g.type === 'Point' ? g.coordinates : g.type === 'LineString' ? g.coordinates.length + ' points' : g.coordinates.map(function (l) { return l.length; }).join('+') + ' points'].join(' | '); }) },
       kml: (kml(d).match(/<name>[^<]*<\/name>/g) || []).map(function (m) { return m.slice(6, -7); }) };
   };
+  // the engine, for the globe (basemap.js): state to draw from, and what its map can ask for
+  TA._engine = function () { return { legs: legs, places: places, t: t, cam: cam, cos: fit ? fit.cos : 1, scale: scale, ease: ease, current: current0(), reachedAt: reachedAt }; };
+  TA._engineAct = { place: placeCard, redraw: function () { shownLeg = -2; draw(); },
+    manual: function (lon, lat, z) { setFollow(false); cam = { lon: lon, lat: lat, z: Math.max(0.7, Math.min(ZMAX, z)) }; goal = { lon: cam.lon, lat: cam.lat, z: cam.z }; } };
+  function current0() { for (var i = 0; i < legs.length; i++) { var g = legs[i]; if (t >= g.start && (t - g.start - g.dur) < GAP && t < total) return i; } return -1; }
   TA._mapView = function () {                       // the destinations and where the camera is going (TA-ALG-14 log)
     var r = function (x, d) { return Math.round(x * d) / d; };
     return { destinations: dests().map(function (p) { return { name: p.name, reached: p.arrivals, main: p.main }; }), start: home,
