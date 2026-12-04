@@ -38,7 +38,7 @@
   // reminders and packing list follow from it; one already travelled is done, its price the actual cost, ready to rate
   function phaseTag(x, d) { var L = TA.lists && TA.lists(); if (d && L && L.phaseHead) return L.phaseHead(d);   // the site's header, the same rule
     var f = (x.phase ? x.phase(d) : (d >= x.today() ? 'future' : 'past')) === 'future';
-    return '<span class="pill ' + (f ? 'upcoming' : 'past') + '">' + (f ? 'Upcoming' : 'Done') + '</span> <span class="small">' + (f ? 'check-in reminder and packing' : 'actual cost, rate it after') + '</span>'; }
+    return '<span class="pill ' + (f ? 'upcoming' : 'past') + '">' + (f ? 'Upcoming' : 'Past') + '</span> <span class="small">' + (f ? 'check-in reminder and packing' : 'actual cost, rate it after') + '</span>'; }
   function costKind(x, d) { return (x.phase ? x.phase(d) : 'past') === 'future' ? 'booked' : 'actual'; }
   function readBooking(text) { text = String(text || '').replace(/\r/g, '').slice(0, 60000); var lines = text.split('\n'), out = [], seen = {}, yr = new Date().getFullYear();
     var yHint = (text.match(/\b(20\d\d)\b/) || [])[1] ? +text.match(/\b(20\d\d)\b/)[1] : yr, mode = guessMode(text), ref = bookingRef(text);
@@ -93,7 +93,7 @@
     var ds = rows.map(function (r) { return r.depart || r.date; }).filter(Boolean).sort(), dest = (rows.filter(function (r) { return r.kind === 'leg'; })[0] || {}).to || '';
     var match = x.db.trips.filter(function (t) { return t.start && t.end && ds[0] >= TA.plan.addDays(t.start, -3) && ds[0] <= TA.plan.addDays(t.end, 3); })[0];
     var tripOpts = x.db.trips.map(function (t) { return '<option value="' + esc(t.id) + '"' + (match && match.id === t.id ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '<option value="__new"' + (match ? '' : ' selected') + '>A new trip, named below</option>' + '<option value="">(no trip: journeys only)</option>';
-    x.openDialog('Add from ' + source, '<p class="hint">' + esc(intro) + ' Untick anything that is wrong; you can edit each one after.</p><div class="table-wrap"><table><thead><tr><th></th><th>What</th><th>Details</th><th>When</th><th>Upcoming or done</th></tr></thead><tbody>' +
+    x.openDialog('Add from ' + source, '<p class="hint">' + esc(intro) + ' Untick anything that is wrong; you can edit each one after.</p><div class="table-wrap"><table><thead><tr><th></th><th>What</th><th>Details</th><th>When</th><th>Upcoming or past</th></tr></thead><tbody>' +
       rows.map(function (r, i) { var m = r.kind === 'leg' ? x.modeOf(r.mode) : x.catOf(r.kind);
         return '<tr><td><input type="checkbox" name="keep' + i + '" value="1" checked aria-label="Add this"></td><td>' + m.icon + ' ' + esc(r.kind === 'leg' ? m.label : m.one) + '</td><td>' +
           esc(r.kind === 'leg' ? r.from + ' → ' + r.to + (r.ref ? ' · ' + r.ref : '') : r.name + (r.place ? ' · ' + r.place : '')) + (r.cost ? ' · ' + esc(x.money(x.num(r.cost), r.currency || 'USD')) : '') + '</td><td>' +
