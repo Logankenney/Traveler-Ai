@@ -551,6 +551,25 @@
   document.addEventListener('paste', function (e) {           // paste a screenshot on the Travel Map page
     if (location.hash !== '#map' || dlg.open) return; var items = (e.clipboardData && e.clipboardData.files) || [];
     if (items.length) { e.preventDefault(); scanDialog(items); } });
+  // drop files anywhere on the Travel Map page: pictures and Wallet passes go to the pass reader, a CSV to the importer
+  (function () {
+    var page = document.getElementById('map'), over = $('#map-drop'), depth = 0; if (!page || !page.addEventListener) return;
+    function files(e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0; }
+    page.addEventListener('dragenter', function (e) { if (!files(e)) return; e.preventDefault(); depth++; if (over) over.hidden = false; });
+    page.addEventListener('dragover', function (e) { if (files(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+    page.addEventListener('dragleave', function () { if (--depth <= 0) { depth = 0; if (over) over.hidden = true; } });
+    page.addEventListener('drop', function (e) {
+      if (!files(e)) return; e.preventDefault(); depth = 0; if (over) over.hidden = true;
+      var fs = Array.prototype.slice.call(e.dataTransfer.files || []), csv = fs.filter(function (f) { return /\.(csv|tsv|txt)$/i.test(f.name) || /csv/.test(f.type); })[0];
+      if (csv) { var r = new FileReader(); r.onload = function () { importCsvDialog(csv.name, r.result); }; r.readAsText(csv); } else scanDialog(fs);
+    });
+  })();
+  var addMenu = $('#add-menu');                 // the Add menu closes once a choice is made, on Escape, or on a click elsewhere
+  if (addMenu && addMenu.addEventListener) {
+    addMenu.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[role="menuitem"]')) setTimeout(function () { addMenu.open = false; }, 0); });
+    document.addEventListener('click', function (e) { if (addMenu.open && e.target.closest && !e.target.closest('#add-menu')) addMenu.open = false; });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && addMenu.open) { addMenu.open = false; var s = addMenu.querySelector('summary'); if (s) s.focus(); } });
+  }
   $('#import-csv').addEventListener('change', function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader();
     r.onload = function () { e.target.value = ''; importCsvDialog(f.name, r.result); }; r.readAsText(f); });
   $('#import-json').addEventListener('change', function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader();

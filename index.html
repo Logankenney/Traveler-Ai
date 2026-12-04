@@ -101,26 +101,53 @@
 
   <section id="map" class="page travel" aria-labelledby="map-h">
   <!-- Travel Map (Logan 2026-12-04 03:00Z: "add Travel Map to the header and build out the travel log feature there"):
-       the route map and the travel log of every journey on one page. -->
+       the route map and the travel log of every journey on one page. Rev 4 (08:32Z "next clean the travel map site and app
+       (to match) ... 1000x functionality and user experience"): one stage with the controls on it, a timeline to drag,
+       places to click, files to drop, one Add menu. The Windows app shows this same page. -->
   <div class="wrap-wide">
-    <div class="app-head"><h2 id="map-h">Travel Map</h2><p class="small">Every journey you log, played on the map in date order. Pick one in the log to see it on its own.</p></div>
-    <div id="view-map" class="map-view">
-      <div class="map-bar">
+    <div class="tm-head">
+      <div><h2 id="map-h">Travel Map</h2><p class="small">Every journey you log, travelled on the map in date order.</p><div id="map-inbox" class="tm-inbox"></div></div>
+      <details class="add-menu" id="add-menu">
+        <summary class="btn">Add <span aria-hidden="true">+</span></summary>
+        <div class="menu-list log-actions" role="menu">
+          <button type="button" role="menuitem" id="new-leg"><b>A journey</b><span>Type it in: from, to, when, how</span></button>
+          <label role="menuitem" class="file" title="A screenshot or a photo of a boarding pass, or an Apple Wallet pass (.pkpass). Read on this device only."><b>Scan boarding pass</b><span>A screenshot, a photo or a Wallet pass</span><input type="file" id="scan-pass" accept="image/*,.pkpass,.pkpasses,application/vnd.apple.pkpass,application/vnd.apple.pkpasses" multiple></label>
+          <label role="menuitem" class="file" title="A CSV of past trips: a flight log, an airline or booking export, a spreadsheet, or a Traveler Ai export"><b>Import old trips (CSV)</b><span>A flight log, booking export or spreadsheet</span><input type="file" id="import-csv" accept=".csv,text/csv,text/plain"></label>
+          <p class="hint">Or drop files on the map, or paste a screenshot.</p>
+        </div>
+      </details>
+    </div>
+    <div id="map-stats" class="map-stats" aria-live="polite"></div>
+    <div id="view-map" class="map-view tm-stage">
+      <div class="tm-bar tm-top">
         <label for="map-trip" class="sr">Trip to play</label><select id="map-trip"><option value="all">All journeys</option></select>
         <label for="map-year" class="sr">Year to play</label><select id="map-year"><option value="all">Every year</option></select>
-        <button type="button" class="btn small" id="map-play" aria-pressed="false">Play</button>
-        <button type="button" class="btn small ghost" id="map-restart">Restart</button>
-        <label for="map-speed" class="small">Speed</label><select id="map-speed"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select>
-        <button type="button" class="btn small ghost" id="map-poster" title="Save the whole route as a picture, made on this device">Save poster</button>
+        <span class="tm-grow"></span>
+        <button type="button" class="tm-icon" id="map-key" aria-expanded="false" aria-controls="map-notes" title="Key: what the lines and dots mean, and the keyboard shortcuts">Key</button>
+        <button type="button" class="tm-icon" id="map-poster" title="Save the whole route as a picture, made on this device">Save poster</button>
+        <button type="button" class="tm-icon" id="map-full" title="Full screen (F)">Full screen</button>
       </div>
-      <div id="map-stats" class="map-stats" aria-live="polite"></div>
-      <canvas id="route-map" class="route-map" width="900" height="500" role="img" aria-label="Map of the route, travelled journey by journey in date order"></canvas>
+      <div class="tm-canvas">
+        <canvas id="route-map" class="route-map" width="900" height="500" role="img" aria-label="Map of the route, travelled journey by journey in date order"></canvas>
+        <div id="map-card" class="tm-card" hidden></div>
+        <div id="map-empty" class="tm-empty" hidden></div>
+        <div id="map-drop" class="tm-drop" hidden><b>Drop to add</b><span>Boarding pass pictures, Wallet passes or a CSV of old trips. Read on this device.</span></div>
+        <div id="map-notes" class="map-notes tm-key small" hidden></div>
+      </div>
+      <div class="tm-bar tm-bottom">
+        <button type="button" class="tm-icon" id="map-prev" title="Previous journey (Left arrow)" aria-label="Previous journey">&#9664;&#9664;</button>
+        <button type="button" class="btn small tm-play" id="map-play" aria-pressed="false" title="Play or pause (Space)">Play</button>
+        <button type="button" class="tm-icon" id="map-next" title="Next journey (Right arrow)" aria-label="Next journey">&#9654;&#9654;</button>
+        <div class="tm-seek"><label for="map-seek" class="sr">Where in the route</label><input type="range" id="map-seek" min="0" max="1000" value="1000" step="1"><div id="map-ticks" class="tm-ticks"></div></div>
+        <label for="map-speed" class="sr">Speed</label><select id="map-speed" title="Speed"><option value="0.5">0.5&times;</option><option value="1" selected>1&times;</option><option value="2">2&times;</option><option value="4">4&times;</option></select>
+        <button type="button" class="tm-icon" id="map-restart" title="From the start (Home)" aria-label="From the start">&#8634;</button>
+      </div>
       <p id="map-now" class="map-now" aria-live="polite"></p>
-      <p id="map-notes" class="map-notes small"></p>
+      <p id="map-skipped" class="map-skipped small" hidden></p>
     </div>
 
     <div id="view-legs" class="travel-log" aria-labelledby="log-h">
-      <div class="detail-head"><h3 id="log-h">Travel log</h3><div class="log-actions"><label class="btn ghost file" title="A screenshot or a photo of a boarding pass, or an Apple Wallet pass (.pkpass), or paste a screenshot here. Read on this device only.">Scan boarding pass<input type="file" id="scan-pass" accept="image/*,.pkpass,.pkpasses,application/vnd.apple.pkpass,application/vnd.apple.pkpasses" multiple></label><label class="btn ghost file" title="A CSV of past trips: a flight log, an airline or booking export, a spreadsheet, or a Traveler Ai export">Import old trips (CSV)<input type="file" id="import-csv" accept=".csv,text/csv,text/plain"></label><button type="button" class="btn" id="new-leg">Add a journey</button></div></div>
+      <div class="detail-head"><h3 id="log-h">Travel log</h3></div>
       <div id="log-summary" class="log-summary"></div>
       <div class="toolbar">
         <label class="inline">Trip <select id="leg-trip-filter"><option value="all">all trips</option></select></label>
