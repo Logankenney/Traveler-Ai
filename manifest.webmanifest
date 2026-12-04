@@ -1,0 +1,20 @@
+{
+  "name": "Traveler Ai",
+  "short_name": "Traveler Ai",
+  "description": "Trip Planner, Travel Tracker, Trip Recorder and Live Ai Trip Assistant Agent – your Travel Hacker.",
+  "id": "./",
+  "start_url": "./#app",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f4f6",
+  "theme_color": "#f7f4f6",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Plan a trip", "url": "./#app", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Travel Map", "url": "./#map", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
