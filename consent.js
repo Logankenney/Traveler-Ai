@@ -1,6 +1,6 @@
 // The cookie note (64h edit 24, P118 item 23; Logan 2026-12-04 11:10Z "... create a disclosure page, a
 // cookie tracking page and privacy page that are minimally embeded and not striking. add a cookie pop up that matches
-// claire-tian cookies"). Claire-Tian's note, in Traveler Ai's colours: a small slip at the bottom right, lowercase, a link to
+// claire-tian cookies"). Claire-Tian's pop and wording only (11:38Z), in Traveler Ai's own card and type: bottom right, a link to
 // the cookies page and two equal choices. Traveler Ai sets no cookies; what the note asks about is the two outside services a
 // page load reaches, the map tiles (OpenFreeMap), which sees the visitor's IP address. The fonts are served by this site
 // (vendor/fonts, Logan 11:37Z "yes please"). "allow" keeps the tiles; "device only" stops them: the drawn map, nothing leaves

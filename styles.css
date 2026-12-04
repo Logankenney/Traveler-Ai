@@ -482,13 +482,22 @@ fieldset.receipt legend { font-weight: 700; font-size: 14px; padding: 0 6px; } f
 .linkish { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .foot-legal { flex-basis: 100%; font-size: .78rem; opacity: .75; } .foot-legal .linkish { text-decoration: none; } .foot-legal .linkish:hover { color: var(--fg); }
 .foot-cookie { display: none; } .ta-web .foot-cookie { display: inline; }
-.ta-cookie-note { position: fixed; right: 24px; bottom: 44px; z-index: 60; width: min(31ch, calc(100vw - 48px)); background: var(--bg); color: var(--fg);
-  padding: 12px 14px 10px; outline: 1px solid var(--fg); outline-offset: 5px; font-size: 11px; line-height: 1.7; }
-.ta-cookie-note p { margin: 0; } .ta-cookie-note a { color: inherit; }
-.ta-cookie-note .pick { display: flex; gap: 2.4em; margin-top: 8px; }
-.ta-cookie-note button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-.ta-cookie-note button:hover, .ta-cookie-note button:focus-visible { text-decoration: line-through; }
-@media (max-width: 720px) { .ta-cookie-note { right: 18px; left: 18px; bottom: 46px; width: auto; } }
+/* The cookie note: Traveler Ai's own card, type and colours (Logan 11:38Z: "do not use the same fonts as claire-tian, match the
+   traveler-ai aesthetic, only model after the pop effect and wording"); it pops in at the bottom right */
+.ta-cookie-note { position: fixed; right: 20px; bottom: 24px; z-index: 60; width: min(34ch, calc(100vw - 40px)); background: #fff; color: var(--fg);
+  padding: 14px 16px 12px; border-radius: 18px; border: 1px solid var(--rule); box-shadow: 0 14px 40px rgba(29,22,34,.16); font: 500 13px/1.55 var(--body);
+  transform-origin: 100% 100%; }
+.ta-cookie-note p { margin: 0; color: var(--fg-2); } .ta-cookie-note a { color: var(--accent); font-weight: 700; }
+.ta-cookie-note .pick { display: flex; gap: 8px; margin-top: 10px; }
+.ta-cookie-note button { font: 700 13px var(--body); border: 0; border-radius: 99px; padding: 6px 14px; cursor: pointer; background: var(--fg); color: #fff; transition: transform .15s ease, background .15s ease; }
+.ta-cookie-note button[data-pick="no"] { background: var(--bg-2); color: var(--fg); }
+.ta-cookie-note button:hover, .ta-cookie-note button:focus-visible { transform: translateY(-1px); outline: none; } .ta-cookie-note button[data-pick="yes"]:hover { background: var(--accent-2); }
+.ta-cookie-note button[data-pick="no"]:hover { background: #e4dbe3; }
+@media (prefers-reduced-motion: no-preference) {
+  .ta-cookie-note { animation: ta-pop .42s cubic-bezier(.2, 1.4, .4, 1) .6s both; }
+  @keyframes ta-pop { from { opacity: 0; transform: translateY(14px) scale(.86); } to { opacity: 1; transform: none; } }
+}
+@media (max-width: 720px) { .ta-cookie-note { right: 14px; left: 14px; bottom: 16px; width: auto; } }
 
 /* the sample Travel Map on the open page (64h edit 25): the real map in a frame (index.html?demo, demo.js) */
 .home-demo { width: min(1100px, calc(100% - 40px)); margin: 0 auto 3rem; display: grid; gap: .6rem; }
