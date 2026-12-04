@@ -7,7 +7,7 @@
 //   Rev 4 (08:32Z, edit 15) one stage with its controls; a timeline with a tick per journey; step journey by journey;
 //         keyboard (Space, arrows, Home, F); full screen; click a place for its journeys; an empty state.
 //   Rev 5 (09:51Z, edit 18) "make destinations more important, zoom in function for actions": pins sized by times
-//         reached, labels that never overlap, destination chips, an arrival pulse; a camera that follows each journey,
+//         reached, labels that never overlap, destination chips; a camera that follows each journey,
 //         flies to places and steps, and zooms by wheel, pinch, double click, keys and buttons, with drag to pan.
 //   Rev 6 (09:51Z "lets ramp it up and clean it up", edit 19) an overview of the whole route while zoomed in (click it
 //         to go there), nearby cities named for context when close, a destination tour, and the code tidied.
@@ -386,7 +386,7 @@
     });
     if (t >= total) { current = -1; if (lastAt) { head = lastAt.at; heading = lastAt.heading; mode = lastAt.mode; } }
     // destinations are pins, larger the more often they are reached (the trip's own destination largest), dark blue once
-    // reached; the start and places only left from are dots. The next destination is ringed in orchid; an arrival pulses.
+    // reached; the start and places only left from are dots. The next destination is ringed in orchid, steady (no glow or pulse).
     var next = current >= 0 && !legs[current].loop ? legs[current].to : null, boxes = [], all = Object.keys(places).map(function (n) { return places[n]; });
     if (ctx.setLineDash) ctx.setLineDash([]);
     legs.forEach(function (g) { var a = t - g.start - g.dur, p = places[g.to]; if (g.loop || still || a < 0 || a > 1.4 || !p) return;
@@ -396,7 +396,7 @@
       if (p.role !== 'destination') { circle(ctx, q[0], q[1], 5); ctx.fillStyle = on ? DONE : '#fff'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = on ? '#fff' : TODO_LINE; ctx.stroke();
         dots.push({ name: p.name, x: q[0], y: q[1] }); boxes.push([q[0] - 6, q[1] - 6, 12, 12]); p.top = q[1]; return; }
       var r = 7 + Math.min(3, p.arrivals - 1) * 1.3 + (p.main ? 2.5 : 0), isNext = p.name === next && !on;
-      if (isNext) { circle(ctx, q[0], q[1] - r * 1.85, r + 5 + Math.sin(t * 6) * 1.5); ctx.lineWidth = 2.5; ctx.strokeStyle = RIDER; ctx.stroke(); }
+      if (isNext) { circle(ctx, q[0], q[1] - r * 1.85, r + 5); ctx.lineWidth = 2.5; ctx.strokeStyle = RIDER; ctx.stroke(); }
       p.top = pin(q[0], q[1], r, on, isNext ? RIDER : null); dots.push({ name: p.name, x: q[0], y: q[1] - r * 1.6 }); boxes.push([q[0] - r, p.top, r * 2, q[1] - p.top]);
     });
     all.sort(function (a, b) { return (b.name === next) - (a.name === next) || b.rank - a.rank; }).forEach(function (p) {

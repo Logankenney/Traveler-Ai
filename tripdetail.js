@@ -69,16 +69,16 @@
           '<button type="button" class="td-place" data-td-fly="' + esc(s.name) + '">' + esc(s.name) + '</button> <span class="small">' + (s.start ? 'start' : 'arrive') +
           (s.at ? ' ' + esc(x.fmtDate(s.at)) : '') + (nights ? ' &middot; ' + nights + ' night' + (nights === 1 ? '' : 's') : '') + '</span>' +
           (s.items.length ? '<ul class="td-items">' + s.items.slice(0, 6).map(function (it) { var c = x.catOf(it.category);
-            return '<li>' + (c.icon || '') + ' ' + esc(it.name) + (it.cost ? ' <span class="small">' + esc(x.money(parseFloat(it.cost) || 0, it.currency)) + '</span>' : '') + ' ' + stars(it.rating) + '</li>'; }).join('') +
+            return '<li>' + (c.icon || '') + ' ' + esc(it.name) + (it.cost ? ' <span class="small">' + esc(x.money(parseFloat(it.cost) || 0, it.currency)) + '</span>' : '') + ' ' + stars(it.rating) + (x.isNew && x.isNew(it) ? ' <span class="td-tag td-new">New</span>' : '') + '</li>'; }).join('') +
             (s.items.length > 6 ? '<li class="small">and ' + (s.items.length - 6) + ' more on the trip page</li>' : '') + '</ul>' : '') + '</div></li>');
         return;
       }
       var l = e.leg, from = canon(x, l.from), loop = from === canon(x, l.to);
       var m = x.modeOf(l.mode), k = legKm(x, l), h = legHours(l, k), st = stateOf(x, l, today), lr = rems.filter(function (r) { return r.legId === l.id; });
-      var tag = st === 'done' ? 'Past' : st === 'now' ? 'Under way' : next && next.id === l.id ? 'Next' : 'Planned';
+      var tag = st === 'done' ? 'Past' : st === 'now' ? 'Under way' : next && next.id === l.id ? 'Upcoming' : 'Planned';
       row.push('<li class="td-leg st-' + st + (next && next.id === l.id ? ' is-next' : '') + '" data-td-leg="' + esc(l.id) + '">' +
         '<span class="ico"><canvas class="mi" data-mode="' + esc(l.mode) + '" width="34" height="34" aria-hidden="true"></canvas></span><div class="td-legbody">' +
-        '<b>' + esc(m.label) + ' &middot; ' + esc(loop ? from + ' (round trip)' : from + ' to ' + canon(x, l.to)) + '</b> <span class="td-tag">' + tag + '</span><br><span class="small">' +
+        '<b>' + esc(m.label) + ' &middot; ' + esc(loop ? from + ' (round trip)' : from + ' to ' + canon(x, l.to)) + '</b> <span class="td-tag">' + tag + '</span>' + (x.isNew && x.isNew(l) ? ' <span class="td-tag td-new">New</span>' : '') + '<br><span class="small">' +
         [esc(x.fmtDate(l.depart)) + (l.departTime ? ' ' + esc(l.departTime) : ''), [l.carrier, l.ref].filter(Boolean).map(esc).join(' '),
          k ? Math.round(k).toLocaleString() + ' km' + (l.distanceEstimated || !parseFloat(l.distanceKm) ? ' est.' : '') : '', h ? 'about ' + hm(h) : '',
          l.cost ? esc(x.money(parseFloat(l.cost) || 0, l.currency)) + (l.costKind === 'booked' ? ' booked' : l.costKind === 'actual' ? ' paid' : '') : ''].filter(Boolean).join(' &middot; ') +
@@ -96,7 +96,7 @@
       '<button type="button" class="tm-x" data-td-close aria-label="Close trip details">&times;</button></div></header>' +
       (others ? '<p class="td-also small">' + esc(name) + ' is also in: ' + others + '</p>' : '') +
       '<div class="td-progress"><div class="td-bar" role="progressbar" aria-label="Journeys done" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i><b class="td-play" hidden></b></div>' +
-      '<p class="small">' + done + ' of ' + legs.length + ' journeys done' + (next ? ' &middot; next: ' + esc(x.modeOf(next.mode).label.toLowerCase() + ' to ' + canon(x, next.to)) + ' ' + esc(x.fmtDate(next.depart)) : '') +
+      '<p class="small">' + done + ' of ' + legs.length + ' journeys done' + (next ? ' &middot; upcoming: ' + esc(x.modeOf(next.mode).label.toLowerCase() + ' to ' + canon(x, next.to)) + ' ' + esc(x.fmtDate(next.depart)) : '') +
       ' <span class="td-live"></span></p></div><ol class="td-steps">' + row.join('') + '</ol>';
     if (TA.drawIcons) TA.drawIcons(box);
     box.hidden = false; live();

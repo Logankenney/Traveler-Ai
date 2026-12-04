@@ -31,6 +31,7 @@
 
   function webgl() { try { var c = document.createElement('canvas'); return !!(window.WebGL2RenderingContext && c.getContext('webgl2')); } catch (e) { return false; } }
   function off() {
+    clearInterval(lyr.t); Object.keys(lyr.btn).forEach(function (id) { lyr.btn[id].hidden = true; }); if (lyr.pop) lyr.pop.remove();
     clearTimeout(timer); stage.classList.remove('tm-globe'); TA.onFrame = null; if (styleBtn) styleBtn.hidden = true;
     if (map) { try { map.remove(); } catch (e) { /* already gone */ } map = null; } if (box) box.remove(); box = null; ready = false; pins = {}; rider = null; sig = null; madeKey = '';
   }
@@ -48,9 +49,9 @@
     map.on('style.load', function () {
       try { map.setProjection({ type: 'globe' }); } catch (e) { /* mercator is fine */ }
       if (map.setSky) try { map.setSky({ 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0] }); } catch (e) { /* older style spec */ }
-      layers(); sig = null; madeKey = ''; frame();
+      layers(); sig = null; madeKey = ''; frame(); Object.keys(lyr.on).forEach(function (id) { if (lyr.on[id]) addLayer(id); });   // a new look drops them: put them back
     });
-    map.on('load', function () { ready = true; clearTimeout(timer); stage.classList.add('tm-globe'); TA.onFrame = frame; TA._engineAct.redraw(); });
+    map.on('load', function () { ready = true; clearTimeout(timer); stage.classList.add('tm-globe'); TA.onFrame = frame; TA._engineAct.redraw(); layerKit(); lyr.t = setInterval(layerKit, 2000); });
     map.on('move', function (e) { if (e.originalEvent && !driving) manual(); });
     map.on('moveend', function () { if (ready) declutter(); });
     styleButton();
@@ -72,7 +73,7 @@
   }
 
   // the route's sources and layers: a white casing, the whole route light blue (dashed for boat, bicycle and walking), the part
-  // travelled dark blue with a soft glow. They sit under the place names so cities stay readable.
+  // travelled solid dark blue, with no glow (Logan 11:53Z). They sit under the place names so cities stay readable.
   function layers() {
     var empty = { type: 'FeatureCollection', features: [] }, below = firstLabel();
     map.addSource('ta-route', { type: 'geojson', data: empty }); map.addSource('ta-made', { type: 'geojson', data: empty, lineMetrics: false });
@@ -84,7 +85,6 @@
       map.addLayer({ id: 'ta-route-' + m, type: 'line', source: 'ta-route', filter: ['==', ['get', 'mode'], m], layout: { 'line-join': 'round' },
         paint: { 'line-color': LIGHT, 'line-width': ['interpolate', ['linear'], ['zoom'], 1, 3.6, 8, 7], 'line-dasharray': DASH[m] } }, below);
     });
-    map.addLayer({ id: 'ta-glow', type: 'line', source: 'ta-made', layout: round, paint: { 'line-color': DARK, 'line-opacity': 0.25, 'line-blur': 4, 'line-width': ['interpolate', ['linear'], ['zoom'], 1, 12, 8, 22] } }, below);
     map.addLayer({ id: 'ta-made', type: 'line', source: 'ta-made', layout: round, paint: { 'line-color': DARK, 'line-width': ['interpolate', ['linear'], ['zoom'], 1, 4.6, 8, 8.5] } }, below);
   }
   function firstLabel() { var ls = map.getStyle().layers || []; for (var i = 0; i < ls.length; i++) if (ls[i].type === 'symbol') return ls[i].id; return undefined; }
@@ -165,5 +165,50 @@
       tag.classList.toggle('gone', hit); if (!hit) taken.push(bx);
     });
   }
-  TA._basemap = function () { return { on: ready && !!map, look: LOOKS[look][1], projection: map && map.getProjection ? (map.getProjection() || {}).type : null }; };
+  // ---- map layers (64h edit 27; Logan 11:26Z, "a "Michelin Star" map toggle feature" and destinations added up from
+  // everyone's journeys): each entry of TravelerAi.mapLayers, {id, label, icon, load()} with load() giving a GeoJSON
+  // FeatureCollection of points, becomes a toggle beside the zoom buttons. On, its points are drawn on the globe (larger
+  // the more weight `w` a point carries) and a press on one opens its card: name, label, place and detail. Entries pushed
+  // later are picked up. Only on the globe: "device only" on the cookie note or the drawn map shows none.
+  var lyr = { btn: {}, on: {}, data: {}, defs: {}, wired: {}, pop: null, t: 0 }, LCOL = { michelin: '#c8102e', destinations: '#a0308f' };
+  function layerKit() {
+    var zoom = stage.querySelector('.tm-zoom'); if (!zoom || !map) return;
+    (TA.mapLayers || []).forEach(function (L) {
+      if (!L || !L.id || typeof L.load !== 'function') return; lyr.defs[L.id] = L;
+      if (lyr.btn[L.id]) { lyr.btn[L.id].hidden = false; return; }
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'tm-layer'; b.textContent = L.icon || '◎';
+      b.title = L.label + ': show on the map'; b.setAttribute('aria-label', L.label); b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', function () { var on = lyr.on[L.id] = !lyr.on[L.id]; b.setAttribute('aria-pressed', String(on)); if (on) showLayer(L.id); else hideLayer(L.id); });
+      zoom.appendChild(b); lyr.btn[L.id] = b;
+    });
+  }
+  function showLayer(id) {
+    var L = lyr.defs[id], b = lyr.btn[id];
+    var put = function (fc) { fc = fc && Array.isArray(fc.features) ? fc : { type: 'FeatureCollection', features: [] }; lyr.data[id] = fc; if (lyr.on[id]) addLayer(id);
+      var n = fc.features.length; if (b) b.title = L.label + ': ' + (n ? n.toLocaleString() + ' on the map (press to hide)' : 'none to show yet'); if (!n) say(L.label + ': none to show yet.'); };
+    if (lyr.data[id] && !L.live) put(lyr.data[id]); else Promise.resolve().then(function () { return L.load(); }).then(put, function () { put(null); });
+  }
+  function hideLayer(id) { if (map && map.getLayer('ly-' + id + '-dot')) map.setLayoutProperty('ly-' + id + '-dot', 'visibility', 'none'); if (lyr.pop) lyr.pop.remove(); }
+  function say(t) { var n = document.getElementById('map-now'); if (n) n.textContent = t; }
+  function addLayer(id) {
+    if (!map || !lyr.data[id] || !lyr.on[id]) return; var src = 'ly-' + id, col = LCOL[id] || '#2b7bbf';
+    try { if (map.getSource(src)) map.getSource(src).setData(lyr.data[id]); else map.addSource(src, { type: 'geojson', data: lyr.data[id] }); }
+    catch (e) { return void setTimeout(function () { addLayer(id); }, 400); }                        // a look still loading: try again shortly
+    var sz = function (base) { return ['min', 18, ['+', base, ['*', 1.6, ['sqrt', ['to-number', ['get', 'w'], 0]]]]]; },   // zoom has to sit at the top
+      r = ['interpolate', ['linear'], ['zoom'], 1, sz(4), 6, sz(6), 12, sz(8)];
+    // solid dots with a white edge, over the routes (no halo: Logan 11:53Z, no glow anywhere)
+    if (!map.getLayer(src + '-dot')) map.addLayer({ id: src + '-dot', type: 'circle', source: src, paint: { 'circle-radius': r, 'circle-color': col, 'circle-opacity': 0.9, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
+    map.setLayoutProperty(src + '-dot', 'visibility', 'visible');
+    if (lyr.wired[id]) return; lyr.wired[id] = true;
+    map.on('click', src + '-dot', function (e) { var f = e.features && e.features[0]; if (!f) return; card(f.geometry.coordinates, f.properties || {}); });
+    map.on('mouseenter', src + '-dot', function () { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', src + '-dot', function () { map.getCanvas().style.cursor = ''; });
+  }
+  function card(at, p) {
+    var d = el('div', 'ly-card'); d.appendChild(el('b', '', p.name || ''));
+    [p.label, p.city, p.detail || p.cuisine].forEach(function (t) { if (t) d.appendChild(el('span', '', String(t))); });
+    if (p.place && TA._place) { var go = el('button', 'link', 'Trip plan details'); go.type = 'button'; go.addEventListener('click', function () { TA._place(p.place); }); d.appendChild(go); }
+    if (lyr.pop) lyr.pop.remove(); lyr.pop = new ml.Popup({ closeButton: true, maxWidth: '260px', offset: 8 }).setLngLat(at).setDOMContent(d).addTo(map);
+  }
+  TA._basemap = function () { return { layers: Object.keys(lyr.btn), shown: Object.keys(lyr.on).filter(function (k) { return lyr.on[k]; }), drawn: Object.keys(lyr.data).reduce(function (o, k) { o[k] = map && map.getLayer('ly-' + k + '-dot') ? map.queryRenderedFeatures({ layers: ['ly-' + k + '-dot'] }).length : 0; return o; }, {}), on: ready && !!map, look: LOOKS[look][1], projection: map && map.getProjection ? (map.getProjection() || {}).type : null }; };
 })();
