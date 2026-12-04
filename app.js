@@ -288,7 +288,7 @@
   $('#leg-when-filter').addEventListener('change', renderLegs);
   $('#cities').innerHTML = (window.TA_CITIES || []).map(function (c) { return '<option value="' + esc(c[0]) + '">'; }).join('');
 
-  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('#app [role="tab"]'));   // the app's own tabs (the site's pages have theirs)
   function selectTab(tab) { tabs.forEach(function (t) { var on = t === tab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; $('#' + t.getAttribute('aria-controls')).hidden = !on; });
     if (window.TravelerAi.onTab) window.TravelerAi.onTab(tab.id); }
   tabs.forEach(function (t, i) { t.addEventListener('click', function () { selectTab(t); });

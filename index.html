@@ -15,57 +15,90 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:SOFT,opsz,wght@100,9..144,500;100,9..144,600;100,9..144,700&family=Nunito:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <a class="skip" href="#app">Skip to the app</a>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="#top" aria-label="Traveler Ai home">
-      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="15" cy="17" r="10" fill="none" stroke="currentColor" stroke-width="2.2"/><ellipse cx="15" cy="17" rx="4.5" ry="10" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".7"/><path d="M3 22 Q15 -2 28 13" fill="none" stroke="#a0308f" stroke-width="2.4" stroke-dasharray="3 2.5" stroke-linecap="round"/><circle cx="28" cy="13" r="2.6" fill="#a0308f"/></svg>
-      <span class="brand-text">Traveler Ai</span>
+    <a class="brand" href="#home" aria-label="Traveler Ai home">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#eaf3fb"/><circle cx="16" cy="16" r="10" fill="none" stroke="#0b3d91" stroke-width="2"/><ellipse cx="16" cy="16" rx="4.5" ry="10" fill="none" stroke="#0b3d91" stroke-width="1.3" opacity=".6"/><path d="M5 21 Q16 0 27 12" fill="none" stroke="#a0308f" stroke-width="2.4" stroke-dasharray="3 2.5" stroke-linecap="round"/><circle cx="27" cy="12" r="2.6" fill="#a0308f"/></svg>
+      <span class="brand-name">Traveler Ai</span>
     </a>
-    <nav class="primary" aria-label="Sections">
+    <nav class="primary" id="primary-nav" aria-label="Sections">
+      <a href="#features">What it does</a>
       <a href="#how">How it works</a>
       <a href="#app">Open the app</a>
       <a href="#rova">Rova</a>
-      <a href="#privacy">Privacy</a>
+      <a href="#faq">FAQ</a>
     </nav>
+    <span class="hdr-spacer" aria-hidden="true"></span>
   </div>
 </header>
 
 <main id="top">
-  <section class="hero wrap">
-    <div class="hero-copy">
-      <p class="eyebrow">Trip Planner, Travel Tracker, Trip Recorder and Live Ai Trip Assistant Agent – your Travel Hacker</p>
-      <h1>Every trip. Every leg. <em>On record.</em></h1>
-      <p class="lede">Log where you have been and where you are going: flights, trains, boats, bike rides, drives and walks. Keep each trip's hotels, transport, activities, day trips, restaurants, food, drinks, bars, landmarks and spend in one place. Rova, its AI agent, keeps an eye on what is next.</p>
-      <p class="cta"><a class="btn" href="#app">Start a trip log</a> <a class="btn ghost" href="#how">See how it works</a></p>
+
+  <section id="home" class="page logo-stage" aria-label="Traveler Ai">
+    <!-- Home (Logan 2026-12-04, "model the site after noodle ai"): an animated globe where a traveller goes round a route in
+         each mode of travel, then the headline and one way in. Drawn by home.js; a still frame under reduced motion. -->
+    <div class="home-intro">
+      <div class="home-logo">
+        <canvas class="logo" id="home-globe" width="600" height="600" role="img" aria-label="A traveller going round a route on a globe by plane, train, boat, car, bicycle and on foot"></canvas>
+      </div>
+      <div class="home-text">
+        <p class="eyebrow">Trip Planner, Travel Tracker, Trip Recorder and Live Ai Trip Assistant Agent – your Travel Hacker</p>
+        <h1>Every trip. Every leg. <em>On record.</em></h1>
+        <p class="tagline">Plan the trip. Track every leg. Keep it all on record.</p>
+        <div class="actions"><a class="btn primary" href="#app">Start a trip log</a> <a class="btn" href="#features">See what it does</a></div>
+      </div>
     </div>
-    <figure class="hero-mee">
-      <canvas id="rova-hero" width="360" height="420" role="img" aria-label="Rova, the Traveler Ai agent, waving and holding a boarding pass"></canvas>
-      <figcaption>Rova · AI agent <button type="button" class="pause" data-pause="hero" aria-pressed="false">Pause animation</button></figcaption>
-    </figure>
   </section>
 
-  <section id="how" class="wrap band">
-    <h2>How it works</h2>
-    <ol class="steps">
-      <li><strong>Make a trip.</strong> Give it a name, a destination and dates. Past, current and upcoming trips sort themselves.</li>
-      <li><strong>Add the legs.</strong> Flight, train, boat, bicycle, car or walking, past or planned. Pick known cities and Traveler Ai estimates the distance.</li>
-      <li><strong>Track the trip.</strong> Hotels, transportation, activities, day trips, restaurants, food, drinks, bars, landmarks and other expenses, each with its date, place, cost and a rating.</li>
-      <li><strong>Ask Rova.</strong> What is next, what it costs so far, how far you have gone by train, what to pack for a ferry day.</li>
-    </ol>
-    <ul class="modes" aria-label="Ways to travel">
-      <li><span aria-hidden="true">✈</span> Flights</li><li><span aria-hidden="true">🚆</span> Trains</li><li><span aria-hidden="true">⛴</span> Boats</li>
-      <li><span aria-hidden="true">🚲</span> Bicycles</li><li><span aria-hidden="true">🚗</span> Cars</li><li><span aria-hidden="true">🚶</span> Walking</li>
-    </ul>
+  <section id="features" class="page" aria-labelledby="features-h">
+    <div class="wrap">
+      <h2 id="features-h">Your trips, planned, tracked and on record.</h2>
+      <div class="tabs feature-tabs" role="tablist" aria-label="What it does">
+        <button role="tab" id="ftab-plan" aria-selected="true" aria-controls="fpanel-plan">Plan</button>
+        <button role="tab" id="ftab-track" aria-selected="false" aria-controls="fpanel-track" tabindex="-1">Track</button>
+        <button role="tab" id="ftab-record" aria-selected="false" aria-controls="fpanel-record" tabindex="-1">Record</button>
+        <button role="tab" id="ftab-assist" aria-selected="false" aria-controls="fpanel-assist" tabindex="-1">Assist</button>
+      </div>
+      <div class="panel" role="tabpanel" id="fpanel-plan" aria-labelledby="ftab-plan">
+        <div class="col"><h4>Trip planner</h4><p>Make a trip with a name, a destination and dates, then add the legs you have planned. Pick known cities and Traveler Ai estimates the distance. Upcoming, current and past trips sort themselves.</p></div>
+      </div>
+      <div class="panel" role="tabpanel" id="fpanel-track" aria-labelledby="ftab-track" hidden>
+        <div class="col"><h4>Travel tracker</h4><p>Every journey by flight, train, boat, bicycle, car or on foot, past or planned. The map plays them in order: the traveller moves in the mode of each journey, and the route turns from light blue to dark blue as it is travelled.</p></div>
+      </div>
+      <div class="panel" role="tabpanel" id="fpanel-record" aria-labelledby="ftab-record" hidden>
+        <div class="col"><h4>Trip recorder</h4><p>Hotels, transportation, activities, day trips, restaurants, food, drinks, bars, landmarks and other expenses, each with its date, place, cost and a rating. Totals per trip and per currency, and an export whenever you want one.</p></div>
+      </div>
+      <div class="panel" role="tabpanel" id="fpanel-assist" aria-labelledby="ftab-assist" hidden>
+        <div class="col"><h4>Trip assistant</h4><p>Ask Rova what is next, what the trip has cost so far, how far you have gone by train or what to pack for a ferry day. Rova answers from your own log and says so when it does not know. It never books, pays or messages anyone.</p></div>
+      </div>
+      <ul class="modes" aria-label="Ways to travel">
+        <li>Flights</li><li>Trains</li><li>Boats</li><li>Bicycles</li><li>Cars</li><li>Walking</li>
+      </ul>
+    </div>
   </section>
 
-  <section id="app" class="app wrap-wide" aria-label="Traveler Ai app">
+  <section id="how" class="page" aria-labelledby="how-h">
+    <div class="wrap">
+      <h2 id="how-h">Your trip, four steps on record.</h2>
+      <ol class="steps">
+        <li><div><h3>Make a trip</h3><p>Give it a name, a destination and dates. Past, current and upcoming trips sort themselves.</p></div></li>
+        <li><div><h3>Add the legs</h3><p>Flight, train, boat, bicycle, car or walking, past or planned. Pick known cities and the distance is estimated for you.</p></div></li>
+        <li><div><h3>Track the trip</h3><p>Hotels, transportation, activities, day trips, restaurants, food, drinks, bars, landmarks and other expenses, each with its date, place, cost and a rating.</p></div></li>
+        <li><div><h3>Ask Rova</h3><p>What is next, what it costs so far, how far you have gone by train, what to pack for a ferry day.</p></div></li>
+      </ol>
+      <div class="actions"><a class="btn primary" href="#app">Start a trip log</a></div>
+    </div>
+  </section>
+
+  <section id="app" class="page app" aria-labelledby="app-h">
+  <div class="wrap-wide">
     <div class="app-head">
-      <h2>Your travel log</h2>
+      <h2 id="app-h">Your travel log</h2>
       <div class="tabs" role="tablist" aria-label="Views">
         <button role="tab" id="tab-trips" aria-controls="view-trips" aria-selected="true">Trips</button>
         <button role="tab" id="tab-legs" aria-controls="view-legs" aria-selected="false">Journeys</button>
@@ -128,23 +161,54 @@
       <button type="button" class="link" id="load-sample">Load a sample trip</button>
       <button type="button" class="link danger" id="clear-all">Clear everything</button>
     </div>
+  </div>
   </section>
 
-  <section id="rova" class="wrap band">
-    <h2>Meet Rova</h2>
-    <p>Rova is the Traveler Ai agent: an AI character in an aviator cap with a compass in hand and a boarding pass at its shoulder. Rova answers from your own log and says so when it does not know. It logs, sums up and reminds. It never books, pays, messages anyone or shares your data: you do the booking.</p>
-    <p class="small">Rova is an AI agent, not a person. Answers come from the trips and journeys saved in this browser; nothing you type here is sent to a server.</p>
+  <section id="rova" class="page hero" aria-labelledby="rova-h">
+    <div class="wrap">
+      <h2 id="rova-h" class="h1">Meet Rova.</h2>
+      <figure class="hero-mee">
+        <canvas id="rova-hero" width="360" height="420" role="img" aria-label="Rova, the Traveler Ai agent, waving and holding a boarding pass"></canvas>
+        <figcaption>Rova · AI agent <button type="button" class="pause" data-pause="hero" aria-pressed="false">Pause animation</button></figcaption>
+      </figure>
+      <p class="lede"><strong>Your trip assistant, in an aviator cap.</strong> Rova is the Traveler Ai agent, with a compass in hand and a boarding pass at its shoulder. It logs, sums up and reminds. You do the booking.</p>
+      <div class="grid">
+        <div class="card"><h3>Honest</h3><p>Answers come from your own log.</p></div>
+        <div class="card"><h3>Hands off</h3><p>It never books, pays or messages anyone.</p></div>
+        <div class="card"><h3>Private</h3><p>Nothing you type is sent to a server.</p></div>
+        <div class="card"><h3>An AI</h3><p>Rova is an AI agent, not a person.</p></div>
+      </div>
+      <div class="actions"><a class="btn primary" href="#app">Ask Rova in the app</a></div>
+    </div>
   </section>
 
-  <section id="privacy" class="wrap band">
-    <h2>Privacy</h2>
-    <p>Your log is kept in this browser's local storage on this device. Traveler Ai has no account, no server database, no tracking cookies and no analytics. Export a copy to keep it or move it to another device; clearing your browser data clears the log.</p>
+  <section id="faq" class="page" aria-labelledby="faq-h">
+    <div class="wrap">
+      <h2 id="faq-h">What travellers ask first.</h2>
+      <div class="faq-list">
+        <details><summary>What is Traveler Ai?</summary><p>A trip planner, travel tracker and trip recorder in one, with Rova, an AI agent, to answer questions about your trips. It runs in your browser.</p></details>
+        <details id="privacy"><summary>Where is my log kept?</summary><p>In this browser's local storage, on this device. Traveler Ai has no account, no server database, no tracking cookies and no analytics. Clearing your browser data clears the log, so export a copy to keep it.</p></details>
+        <details><summary>Can I move my log to another device?</summary><p>Yes. Export it as a JSON file and import it on the other device. Trip items also export as a CSV for a spreadsheet.</p></details>
+        <details><summary>Does Rova book or pay for anything?</summary><p>No. Rova logs, sums up and reminds. It never books, pays, messages anyone or shares your data. You do the booking.</p></details>
+        <details><summary>How are distances worked out?</summary><p>As a straight-line estimate between known cities, marked "est." Type your own distance for an exact figure.</p></details>
+        <details><summary>Is it travel advice?</summary><p>No. Traveler Ai is not travel, visa, health or legal advice. Check those with the official sources for your trip.</p></details>
+      </div>
+      <div class="actions"><a class="btn primary" href="#app">Start a trip log</a></div>
+    </div>
   </section>
+
 </main>
 
-<footer class="wrap foot">
-  <p>Traveler Ai · a project built and kept in Jarvis. Rova is drawn by <code>mee/rova.js</code>, published from Jarvis Mee Agents.</p>
-  <p class="small">Distances are straight-line estimates between known cities; enter your own for exact figures. Not travel, visa, health or legal advice.</p>
+<footer class="foot">
+  <div class="wrap">
+    <span>© 2026 Traveler Ai</span>
+    <nav aria-label="Footer">
+      <a href="#features">What it does</a>
+      <a href="#app">Open the app</a>
+      <a href="#rova">Rova</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+  </div>
 </footer>
 
 <dialog id="dlg">
@@ -162,5 +226,6 @@
 <script src="app.js"></script>
 <script src="world.js"></script>
 <script src="map.js"></script>
+<script src="home.js"></script>
 </body>
 </html>
