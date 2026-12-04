@@ -41,7 +41,10 @@
     if (hook) { try { hook.saved(db); } catch (e) { /* a sync fault never stops the app */ } } }
   window.TravelerAi = { replace: function (d) { if (!valid(d)) return false; db = d; if (openTrip && !db.trips.some(function (t) { return t.id === openTrip; })) openTrip = null;
     try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* the copy in the app folder is the one kept */ } render(); return true; },
-    note: function (text) { $('#saved-note').textContent = text; } };
+    note: function (text) { $('#saved-note').textContent = text; },
+    // map.js reads the log through view() and is told of each render and each tab change (route map, P118 item 8)
+    view: function () { return { db: db, modeOf: modeOf, place: place, estimate: estimate, legWhen: legWhen, fmtDate: fmtDate }; },
+    tab: function (id) { var b = document.getElementById(id); if (b) selectTab(b); } };
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 
   // ---- helpers ----------------------------------------------------------------------------------------------------
@@ -136,7 +139,7 @@
 
   // ---- views ------------------------------------------------------------------------------------------------------
   var openTrip = null, catFilter = 'all';
-  function render() { renderTrips(); renderLegs(); renderStats(); }
+  function render() { renderTrips(); renderLegs(); renderStats(); if (window.TravelerAi.onRender) window.TravelerAi.onRender(); }
 
   function renderTrips() {
     var f = $('#trip-filter').value, list = $('#trip-list'), det = $('#trip-detail');
@@ -163,7 +166,7 @@
     var html = '<button class="link" id="back">← All trips</button>' +
       '<div class="detail-head"><div><h3>' + esc(t.name) + ' <span class="pill ' + st + '">' + STATUS[st] + '</span></h3><div class="meta">' + esc(t.destination || '') +
       (t.start ? ' · ' + esc(fmtDate(t.start)) : '') + (t.end ? ' to ' + esc(fmtDate(t.end)) : '') + '</div>' + (t.notes ? '<p class="small">' + esc(t.notes) + '</p>' : '') + '</div>' +
-      '<div class="acts"><button class="btn small ghost" id="edit-trip">Edit trip</button> <button class="btn small ghost" id="del-trip">Delete trip</button></div></div>' +
+      '<div class="acts"><button class="btn small" id="map-this-trip">Play route on map</button> <button class="btn small ghost" id="edit-trip">Edit trip</button> <button class="btn small ghost" id="del-trip">Delete trip</button></div></div>' +
       '<div class="totals"><span>Total <b>' + esc(moneyList(c.all)) + '</b></span>' + CATS.filter(function (k) { return c.by[k.id]; }).map(function (k) { return '<span>' + k.icon + ' ' + esc(k.label) + ' <b>' + esc(moneyList(c.by[k.id])) + '</b></span>'; }).join('') + '</div>' +
       '<div class="sub"><div class="detail-head"><h3>Journeys</h3><button class="btn small" id="add-leg">Add a journey</button></div>' + legRows(legs, true) + '</div>' +
       '<div class="sub"><div class="detail-head"><h3>Trip log</h3><button class="btn small" id="add-item">Add</button></div>' +
@@ -265,6 +268,7 @@
     else if (b.id === 'back') { openTrip = null; renderTrips(); }
     else if (b.id === 'new-trip') tripDialog(null);
     else if (b.id === 'edit-trip') tripDialog(find('trips', openTrip));
+    else if (b.id === 'map-this-trip') { if (window.TravelerAi.showMap) window.TravelerAi.showMap(openTrip); }
     else if (b.id === 'del-trip') { var t = find('trips', openTrip); if (t && confirm('Delete the trip "' + t.name + '" and everything logged in it? Its journeys are kept without a trip.')) {
       db.items = db.items.filter(function (i) { return i.tripId !== t.id; }); db.legs.forEach(function (l) { if (l.tripId === t.id) l.tripId = ''; });
       db.trips.splice(db.trips.indexOf(t), 1); openTrip = null; save(); render(); } }
@@ -285,7 +289,8 @@
   $('#cities').innerHTML = (window.TA_CITIES || []).map(function (c) { return '<option value="' + esc(c[0]) + '">'; }).join('');
 
   var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
-  function selectTab(tab) { tabs.forEach(function (t) { var on = t === tab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; $('#' + t.getAttribute('aria-controls')).hidden = !on; }); }
+  function selectTab(tab) { tabs.forEach(function (t) { var on = t === tab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; $('#' + t.getAttribute('aria-controls')).hidden = !on; });
+    if (window.TravelerAi.onTab) window.TravelerAi.onTab(tab.id); }
   tabs.forEach(function (t, i) { t.addEventListener('click', function () { selectTab(t); });
     t.addEventListener('keydown', function (e) { var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { var n = tabs[(i + d + tabs.length) % tabs.length]; n.focus(); selectTab(n); } }); });
 

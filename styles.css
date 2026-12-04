@@ -115,3 +115,15 @@ dialog form { padding: 20px 22px; }
 
 .foot { border-top: 1px solid var(--rule); margin-top: 40px; padding-top: 18px; padding-bottom: 40px; font-size: 14px; color: var(--fg-2); }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+/* route map: each journey drawn in the style of its mode; the travelled part glows orchid */
+.map-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.route-map { display: block; width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--rule); background: #e9f1f7; }
+.map-now { font-weight: 600; min-height: 1.4em; margin: 10px 2px 4px; }
+.map-notes .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.map-notes .legend span { display: inline-flex; align-items: center; gap: 6px; }
+.map-notes .skipped { display: block; margin-top: 6px; color: var(--warn); }
+.sw { display: inline-block; width: 26px; height: 0; border-top: 3px solid; }
+.sw-flight { border-color: #2b7bbf; border-radius: 50% 50% 0 0; } .sw-train { border-color: #6a3fa8; } .sw-boat { border-color: #16807f; border-top-style: dashed; }
+.sw-car { border-color: #b4541f; border-top-width: 4px; } .sw-bicycle { border-color: #2f7d4f; border-top-style: dashed; } .sw-walk { border-color: #7a5a1e; border-top-style: dotted; }
+.sw-hl { border-top: 8px solid rgba(224, 92, 216, .38); border-radius: 4px; }

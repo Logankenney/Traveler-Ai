@@ -69,6 +69,7 @@
       <div class="tabs" role="tablist" aria-label="Views">
         <button role="tab" id="tab-trips" aria-controls="view-trips" aria-selected="true">Trips</button>
         <button role="tab" id="tab-legs" aria-controls="view-legs" aria-selected="false">Journeys</button>
+        <button role="tab" id="tab-map" aria-controls="view-map" aria-selected="false">Map</button>
         <button role="tab" id="tab-stats" aria-controls="view-stats" aria-selected="false">Stats</button>
         <button role="tab" id="tab-rova" aria-controls="view-rova" aria-selected="false">Ask Rova</button>
       </div>
@@ -90,6 +91,18 @@
         <label class="inline">When <select id="leg-when-filter"><option value="all">past and future</option><option value="future">upcoming</option><option value="past">past</option></select></label>
       </div>
       <div id="leg-list" class="list"></div>
+    </div>
+
+    <div role="tabpanel" id="view-map" aria-labelledby="tab-map" hidden>
+      <div class="map-bar">
+        <label for="map-trip" class="sr">Trip to play</label><select id="map-trip"><option value="all">All journeys</option></select>
+        <button type="button" class="btn small" id="map-play" aria-pressed="false">Play</button>
+        <button type="button" class="btn small ghost" id="map-restart">Restart</button>
+        <label for="map-speed" class="small">Speed</label><select id="map-speed"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select>
+      </div>
+      <canvas id="route-map" class="route-map" width="900" height="500" role="img" aria-label="Map of the route, travelled journey by journey in date order"></canvas>
+      <p id="map-now" class="map-now" aria-live="polite"></p>
+      <p id="map-notes" class="map-notes small"></p>
     </div>
 
     <div role="tabpanel" id="view-stats" aria-labelledby="tab-stats" hidden>
@@ -147,5 +160,7 @@
 <script src="mee/rova.js"></script>
 <script src="cities.js"></script>
 <script src="app.js"></script>
+<script src="world.js"></script>
+<script src="map.js"></script>
 </body>
 </html>
