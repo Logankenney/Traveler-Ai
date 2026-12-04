@@ -11,7 +11,9 @@
 //         flies to places and steps, and zooms by wheel, pinch, double click, keys and buttons, with drag to pan.
 //   Rev 6 (09:51Z "lets ramp it up and clean it up", edit 19) an overview of the whole route while zoomed in (click it
 //         to go there), nearby cities named for context when close, a destination tour, and the code tidied.
-// Logged as TA-ALG-09, 10 and 14. It draws from cities.js and world.js on this page. Nothing is fetched and nothing
+//   Rev 7 (09:51Z "give me your all on an output refined system", edit 20) outputs: pictures in four formats from one
+//         engine, a summary to paste, the route for Google Earth (KML) and map tools (GeoJSON).
+// Logged as TA-ALG-09, 10, 14 and 15. It draws from cities.js and world.js on this page. Nothing is fetched and nothing
 // leaves the device.
 (function () {
   'use strict';
@@ -404,7 +406,7 @@
     });
     if (cam.z >= 3) nearby(k, boxes);
     // the traveller, in the mode of the journey under way (and resting at the last place when the route is done)
-    if (head && mode) marker(head[0], head[1], mode, heading, t * 9);
+    if (head && mode && !forced) marker(head[0], head[1], mode, heading, t * 9);   // no traveller on a picture
     overview(paths.length ? k : 0);
     if (seek && !dragging) seek.value = total ? Math.round(t / total * 1000) : 1000;
     caption(current);
@@ -493,23 +495,140 @@
         return '<i class="mix-' + m + '" style="width:' + (100 * s.modes[m].km / all).toFixed(1) + '%" title="' + esc(mo.label + ': ' + n(s.modes[m].km) + ' km') + '"></i>'; }).join('') + '</span>' +
       '<span class="lbl">' + modes.map(function (m) { var mo = v.modeOf(m); return '<span>' + mo.icon + ' ' + esc(mo.label) + ' ' + n(s.modes[m].km) + ' km</span>'; }).join('') + '</span></div>';
   }
-  // ---- a poster of the route, saved as a picture: the whole route travelled, a title and the totals ---------------
-  function poster() {
-    if (!legs.length) { if (nowEl) nowEl.textContent = 'Add journeys between known places first: the poster shows the route.'; return; }
-    var keep = t, wasPlaying = playing, kc = cam, kg = goal, kf = follow; setPlaying(false); follow = false; t = total; shownLeg = -2; forced = { w: 1120, h: 700, dpr: 1.7 }; cam = goal = fitFrame(); draw();
-    var v = TA.view(), s = v.totals(shown), w = 2000, p = document.createElement('canvas'), c = p.getContext('2d');
-    p.width = w; p.height = 220 + Math.round((w - 160) * 700 / 1120) + 160; c.fillStyle = '#f7f4f6'; c.fillRect(0, 0, p.width, p.height);
-    var trip = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : 'All journeys', yr = yearSel && yearSel.value !== 'all' ? yearSel.value : (s.years.length ? s.years[0] + (s.years.length > 1 ? '\u2013' + s.years[s.years.length - 1] : '') : '');
-    c.fillStyle = '#a0308f'; c.font = '700 30px Nunito, "Segoe UI", sans-serif'; c.fillText('TRAVELER AI', 80, 92);
-    c.fillStyle = '#1d1622'; c.font = '600 76px Fraunces, Georgia, serif'; c.fillText((trip === 'All journeys' ? 'My travels' : trip) + (yr ? ' \u00b7 ' + yr : ''), 80, 180);
-    c.drawImage(cv, 80, 220, w - 160, Math.round((w - 160) * cv.height / cv.width));
-    var line = [n(s.journeys) + ' journeys', n(s.km) + ' km', s.aroundEarth.toFixed(2) + '\u00d7 around the Earth', s.places + ' places'].join('   \u00b7   ');
-    c.fillStyle = '#5a5060'; c.font = '600 40px Nunito, "Segoe UI", sans-serif'; c.fillText(line, 80, p.height - 70);
-    var name = 'traveler-ai-' + String(trip + (yr ? '-' + yr : '')).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.png';
-    p.toBlob(function (b) { if (!b) return; var a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = name;
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
-      if (nowEl) nowEl.textContent = 'Poster saved as ' + name + '.'; }, 'image/png');
-    forced = null; cam = kc; goal = kg; follow = kf; t = keep; shownLeg = -2; draw(); if (wasPlaying) setPlaying(true);
+  // ---- outputs (Rev 7, 64h edit 20): one engine draws the route as a picture in four formats (story, square, landscape,
+  // print), with the title, the numbers and the destinations; plus a summary to paste and the route as a file for Google
+  // Earth (KML) or any map tool (GeoJSON). Everything is made on this device. Logged as TA-ALG-15.
+  var FORMATS = { story: [1080, 1920, 'Story 9:16'], square: [1080, 1080, 'Square'], poster: [2400, 1600, 'Landscape 3:2'], print: [4961, 3508, 'Print A3, 300 dpi'] },
+      FONT = 'Nunito, "Segoe UI", sans-serif', SERIF = 'Fraunces, Georgia, serif', outEl = $('#map-out'), outFmt = 'story';
+  function info() {
+    var v = TA.view(), s = v.totals(shown), trip = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : 'All journeys',
+        when = yearSel && yearSel.value !== 'all' ? yearSel.value : s.years.length ? s.years[0] + (s.years.length > 1 ? '\u2013' + s.years[s.years.length - 1] : '') : '';
+    return { title: trip === 'All journeys' ? 'My travels' : trip, when: when, s: s, ds: dests(), v: v };
+  }
+  function slug(x) { return String(x).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  function baseName() { var o = info(); return 'traveler-ai-' + slug(o.title + (o.when ? '-' + o.when : '')); }
+  function withRoute(fn) {                             // the whole route travelled, seen whole, for an output; then back as it was
+    var keep = t, was = playing, kc = cam, kg = goal, kf = follow, r, made = legs.filter(function (g) { return !g.planned; }).pop(); setPlaying(false); follow = false;
+    t = made ? Math.min(total, made.start + made.dur + GAP) : 0; shownLeg = -2;                       // planned journeys stay light blue
+    try { r = fn(); } finally { forced = null; cam = kc; goal = kg; follow = kf; t = keep; shownLeg = -2; draw(); if (was) setPlaying(true); }
+    return r;
+  }
+  function fitFont(c, text, max, size, weight, family) { var z = size; c.font = weight + ' ' + z + 'px ' + family;
+    while ((c.measureText(text).width || 0) > max && z > size * 0.45) { z *= 0.93; c.font = weight + ' ' + z + 'px ' + family; } return z; }
+  // one picture: header, map, numbers, destinations, footer; k scales the whole picture (a preview is k < 1)
+  function render(fmt, k) {
+    var f = FORMATS[fmt] || FORMATS.story, w = Math.round(f[0] * k), h = Math.round(f[1] * k), u = Math.min(w, h) / 1080, P = Math.round(70 * u),
+        o = info(), p = document.createElement('canvas'), c = p.getContext && p.getContext('2d'); if (!c) return null;
+    p.width = w; p.height = h; var wide = w > h * 1.2, tall = h > w * 1.2, y = P, L = { format: fmt, size: [f[0], f[1]] };
+    c.fillStyle = '#f7f4f6'; c.fillRect(0, 0, w, h); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    c.fillStyle = '#a0308f'; c.font = '800 ' + 26 * u + 'px ' + FONT; c.fillText('TRAVELER AI', P, y + 24 * u); y += 24 * u + 22 * u;
+    var ts = fitFont(c, o.title, w - 2 * P, (tall ? 92 : 76) * u, '600', SERIF); c.fillStyle = '#1d1622'; c.fillText(o.title, P, y + ts * 0.82); y += ts + 8 * u;
+    if (o.when) { c.fillStyle = '#5a5060'; c.font = '700 ' + 30 * u + 'px ' + FONT; c.fillText(o.when, P, y + 26 * u); y += 30 * u; }
+    y += 30 * u;
+    var foot = 46 * u, gap = 30 * u, stats = [[n(o.s.journeys), o.s.journeys === 1 ? 'journey' : 'journeys'], [n(o.s.km) + ' km', n(o.s.miles) + ' miles'],
+      [String(o.ds.length), o.ds.length === 1 ? 'destination' : 'destinations'], [o.s.aroundEarth.toFixed(o.s.aroundEarth < 10 ? 2 : 1) + '\u00d7', 'around the Earth']], map, col;
+    if (wide) { map = [P, y, (w - 2 * P) * 0.64, h - y - P - foot]; col = [map[0] + map[2] + 56 * u, y, w - P - (map[0] + map[2] + 56 * u), map[3]]; }
+    else { var rows = Math.ceil(o.ds.length / 3), dh = tall ? Math.min(420, 60 + Math.max(1, rows) * 50) * u : 92 * u, sh = 150 * u; map = [P, y, w - 2 * P, h - y - P - foot - sh - dh - 2 * gap]; col = [P, map[1] + map[3] + gap, w - 2 * P, sh + gap + dh]; }
+    L.map = map.map(Math.round);
+    // the map, drawn by the map's own code at the size of the box (its labels and lines scale with the picture)
+    if (legs.length) withRoute(function () { var sc = Math.max(0.2, u); forced = { w: Math.round(map[2] / sc), h: Math.round(map[3] / sc), dpr: sc }; cam = goal = fitFrame(); draw();
+      c.save(); rr2(c, map[0], map[1], map[2], map[3], 26 * u); c.clip(); c.drawImage(cv, map[0], map[1], map[2], map[3]); c.restore(); });
+    rr2(c, map[0], map[1], map[2], map[3], 26 * u); c.lineWidth = 2 * u; c.strokeStyle = 'rgba(29,22,34,.10)'; c.stroke();
+    // the numbers: four across under the map, or down the side column of a landscape picture
+    var x = col[0], yy = col[1], cw = wide ? col[2] : col[2] / 4, nb = (wide ? 58 : tall ? 64 : 52) * u;
+    stats.forEach(function (st, i) {
+      var sx = wide ? x : x + i * cw, sy = wide ? yy + i * (nb + 52 * u) : yy;
+      c.fillStyle = '#0b3d91'; fitFont(c, st[0], cw - 34 * u, nb, '600', SERIF); c.fillText(st[0], sx, sy + nb * 0.82);
+      c.fillStyle = '#5a5060'; c.font = '700 ' + 22 * u + 'px ' + FONT; c.fillText(st[1], sx, sy + nb + 22 * u);
+    });
+    L.stats = stats.map(function (st) { return st.join(' '); });
+    // the destinations, in the order first reached, as pins with names; those that do not fit are counted
+    var dy = wide ? yy + 4 * (nb + 52 * u) + 10 * u : yy + 150 * u + gap, dx = x, right = col[0] + col[2], bottom = col[1] + col[3], lh = 50 * u, shown2 = [];
+    if (o.ds.length) {
+      c.fillStyle = '#5a5060'; c.font = '800 ' + 20 * u + 'px ' + FONT; c.fillText('DESTINATIONS', dx, dy + 18 * u); dy += 34 * u;
+      for (var i = 0; i < o.ds.length; i++) {
+        var d = o.ds[i], label = d.name + (d.arrivals > 1 ? '  ' + d.arrivals + '\u00d7' : ''); c.font = '700 ' + 26 * u + 'px ' + FONT;
+        var bw = (c.measureText(label).width || label.length * 14 * u) + 64 * u, more = o.ds.length - i;
+        if (dx + bw > right) { dx = x; dy += lh; }
+        if (dy + lh > bottom + 4 * u || (dy + 2 * lh > bottom + 4 * u && dx + bw + 150 * u > right && more > 1)) { c.fillStyle = '#5a5060'; c.font = '700 ' + 24 * u + 'px ' + FONT; c.fillText('+' + more + ' more', dx, dy + 30 * u); break; }
+        rr2(c, dx, dy, bw, 40 * u, 20 * u); c.fillStyle = d.main ? '#0b3d91' : '#fff'; c.fill(); c.lineWidth = 2 * u; c.strokeStyle = d.main ? '#0b3d91' : 'rgba(11,61,145,.35)'; c.stroke();
+        circle(c, dx + 22 * u, dy + 20 * u, 7 * u); c.fillStyle = d.main ? '#fff' : RIDER; c.fill();
+        c.fillStyle = d.main ? '#fff' : '#1d1622'; c.fillText(label, dx + 40 * u, dy + 29 * u); shown2.push(d.name); dx += bw + 12 * u;
+      }
+    }
+    L.destinations = shown2;
+    c.fillStyle = '#8a8090'; c.font = '600 ' + 20 * u + 'px ' + FONT; c.fillText('Made on this device with Traveler Ai', P, h - P + 8 * u);
+    return { canvas: p, layout: L };
+  }
+  function rr2(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  // the summary to paste with a post: title, numbers, destinations, the longest journey, hashtags
+  function summaryText() {
+    var o = info(), s = o.s, lg = s.longest, tags = ['travel'].concat(o.ds.map(function (d) { return slug(d.name).replace(/-/g, ''); })).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).slice(0, 7);
+    return [o.title + (o.when ? ' \u00b7 ' + o.when : ''),
+      n(s.journeys) + (s.journeys === 1 ? ' journey' : ' journeys') + ' \u00b7 ' + n(s.km) + ' km (' + n(s.miles) + ' miles) \u00b7 ' + s.aroundEarth.toFixed(2) + '\u00d7 around the Earth' + (s.planned ? ' \u00b7 ' + s.planned + ' planned' : ''),
+      o.ds.length ? 'Destinations: ' + o.ds.map(function (d) { return d.name + (d.arrivals > 1 ? ' (' + d.arrivals + '\u00d7)' : ''); }).join(', ') : '',
+      lg && lg.km ? 'Longest: ' + o.v.modeOf(lg.mode).icon + ' ' + lg.from + ' to ' + lg.to + ', ' + n(lg.km) + ' km' : '',
+      tags.map(function (x) { return '#' + x; }).join(' ')].filter(Boolean).join('\n');
+  }
+  // the route as data: each journey a line (split where it crosses the date line), each place a point
+  function lonOf(x) { return ((x + 180) % 360 + 360) % 360 - 180; }
+  function r4(x) { return Math.round(x * 1e4) / 1e4; }
+  function lines(geo) {
+    var pts = geo.filter(function (q, i) { return i % 4 === 0 || i === geo.length - 1; }), out = [[]];
+    pts.forEach(function (q, i) {
+      var a = [lonOf(q[0]), q[1]];
+      if (i) { var b = out[out.length - 1][out[out.length - 1].length - 1];
+        if (Math.abs(a[0] - b[0]) > 180) { var e = a[0] > b[0] ? -180 : 180, f = (e - b[0]) / (a[0] - 360 * Math.sign(a[0] - b[0]) - b[0]), m = b[1] + (a[1] - b[1]) * f;
+          out[out.length - 1].push([e, r4(m)]); out.push([[-e, r4(m)]]); } }
+      out[out.length - 1].push([r4(a[0]), r4(a[1])]);
+    });
+    return out;
+  }
+  function routeData() {
+    var o = info(), f = legs.map(function (g) { var ls = lines(g.geo);
+      return { type: 'Feature', properties: { kind: 'journey', mode: g.mode, from: g.from, to: g.to, date: g.leg.depart || '', planned: g.planned, km: Math.round(g.km) },
+        geometry: g.loop ? { type: 'Point', coordinates: [r4(lonOf(g.geo[0][0])), r4(g.geo[0][1])] } : ls.length === 1 ? { type: 'LineString', coordinates: ls[0] } : { type: 'MultiLineString', coordinates: ls } }; });
+    Object.keys(places).forEach(function (k) { var q = places[k];
+      f.push({ type: 'Feature', properties: { kind: 'place', name: k, role: q.role, reached: q.arrivals, tripDestination: q.main }, geometry: { type: 'Point', coordinates: [r4(lonOf(q.lon)), r4(q.lat)] } }); });
+    return { type: 'FeatureCollection', name: o.title + (o.when ? ' \u00b7 ' + o.when : ''), features: f };
+  }
+  function kml(d) {
+    var x = function (v) { return String(v).replace(/[<>&"']/g, function (ch) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[ch]; }); },
+        co = function (cs) { return cs.map(function (q) { return q[0] + ',' + q[1] + ',0'; }).join(' '); };
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>' + x(d.name) + '</name>' +
+      '<Style id="done"><LineStyle><color>ff913d0b</color><width>4</width></LineStyle></Style><Style id="plan"><LineStyle><color>ffd89f5d</color><width>3</width></LineStyle></Style>' +
+      '<Style id="dest"><IconStyle><color>ffd85ce0</color></IconStyle></Style>' +
+      d.features.map(function (ft) { var p = ft.properties, g = ft.geometry;
+        if (p.kind === 'place') return '<Placemark><name>' + x(p.name) + '</name>' + (p.role === 'destination' ? '<styleUrl>#dest</styleUrl>' : '') + '<description>' + x(p.role + (p.reached ? ', reached ' + p.reached : '')) + '</description><Point><coordinates>' + co([g.coordinates]) + '</coordinates></Point></Placemark>';
+        var nm = p.from === p.to ? 'Around ' + p.from : p.from + ' to ' + p.to, body = g.type === 'Point' ? '<Point><coordinates>' + co([g.coordinates]) + '</coordinates></Point>'
+          : '<MultiGeometry>' + (g.type === 'LineString' ? [g.coordinates] : g.coordinates).map(function (l) { return '<LineString><tessellate>1</tessellate><coordinates>' + co(l) + '</coordinates></LineString>'; }).join('') + '</MultiGeometry>';
+        return '<Placemark><name>' + x(nm) + '</name><styleUrl>#' + (p.planned ? 'plan' : 'done') + '</styleUrl><description>' + x(p.mode + (p.date ? ', ' + p.date : '') + ', ' + p.km + ' km' + (p.planned ? ', planned' : '')) + '</description>' + body + '</Placemark>'; }).join('') +
+      '</Document></kml>\n';
+  }
+  function save(blob, name) { var a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
+  function outMsg(text) { var m = $('#map-out-msg'); if (m) m.textContent = text; else if (nowEl) nowEl.textContent = text; }
+  function picture(fmt, then) {
+    var r = render(fmt, 1); if (!r || !r.canvas.toBlob) return; outMsg(fmt === 'print' ? 'Making the print file\u2026' : '');
+    r.canvas.toBlob(function (b) { if (b) then(b, baseName() + '-' + fmt + '.png'); }, 'image/png');
+  }
+  function preview() {
+    if (!outEl || outEl.hidden) return; var f = FORMATS[outFmt], r = render(outFmt, 420 / Math.max(f[0], f[1])), img = $('#map-out-preview');
+    Array.prototype.forEach.call(outEl.querySelectorAll('[data-fmt]'), function (b) { b.setAttribute('aria-checked', String(b.getAttribute('data-fmt') === outFmt)); });
+    if (img && r && r.canvas.toDataURL) { img.src = r.canvas.toDataURL('image/png'); img.alt = 'Preview: ' + f[2]; }
+  }
+  function openOut(on) {
+    if (!outEl) return; outEl.hidden = !on; if (posterBtn) posterBtn.setAttribute('aria-expanded', String(on));
+    if (on) { if (cardEl) cardEl.hidden = true; stopTour(true); var sh = outEl.querySelector('[data-out="share"]'); if (sh) sh.hidden = !(navigator.canShare && window.File); preview(); }
+  }
+  function output(what) {
+    if (!legs.length) { outMsg('Add journeys between known places first: the outputs show the route.'); return; }
+    if (what === 'save') picture(outFmt, function (b, name) { save(b, name); outMsg('Saved ' + name + '.'); });
+    else if (what === 'share') picture(outFmt, function (b, name) { var file = new File([b], name, { type: 'image/png' }), d = { files: [file], title: info().title, text: summaryText() };
+      if (navigator.canShare && navigator.canShare(d)) navigator.share(d).catch(function () {}); else { save(b, name); outMsg('Sharing is not offered here, so it was saved as ' + name + '.'); } });
+    else if (what === 'copy') { var tx = summaryText();
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(tx).then(function () { outMsg('Summary copied.'); }, function () { outMsg(tx); }); else outMsg(tx); }
+    else if (what === 'kml') { save(new Blob([kml(routeData())], { type: 'application/vnd.google-earth.kml+xml' }), baseName() + '.kml'); outMsg('Saved ' + baseName() + '.kml: open it in Google Earth.'); }
+    else if (what === 'geojson') { save(new Blob([JSON.stringify(routeData(), null, 1)], { type: 'application/geo+json' }), baseName() + '.geojson'); outMsg('Saved ' + baseName() + '.geojson.'); }
   }
   // every <canvas class="mi" data-mode> in root shows the same traveller the map does (legend, travel log, trip page)
   function drawIcons(root) {
@@ -618,6 +737,13 @@
   };
   TA.drawIcons = drawIcons;
   TA._place = placeCard;                            // a place's card by name (TA-ALG-10 log)
+  TA._outputs = function () {                       // what each output holds (TA-ALG-15 log)
+    var d = routeData(), L = {};
+    Object.keys(FORMATS).forEach(function (f) { var r = render(f, 1); L[f] = r && r.layout; });
+    return { summary: summaryText(), file: baseName(), layouts: L, geojson: { name: d.name, features: d.features.map(function (ft) { var g = ft.geometry;
+      return [ft.properties.kind, ft.properties.name || ft.properties.from + ' to ' + ft.properties.to, g.type, g.type === 'Point' ? g.coordinates : g.type === 'LineString' ? g.coordinates.length + ' points' : g.coordinates.map(function (l) { return l.length; }).join('+') + ' points'].join(' | '); }) },
+      kml: (kml(d).match(/<name>[^<]*<\/name>/g) || []).map(function (m) { return m.slice(6, -7); }) };
+  };
   TA._mapView = function () {                       // the destinations and where the camera is going (TA-ALG-14 log)
     var r = function (x, d) { return Math.round(x * d) / d; };
     return { destinations: dests().map(function (p) { return { name: p.name, reached: p.arrivals, main: p.main }; }), start: home,
@@ -626,7 +752,11 @@
 
   sel.addEventListener('change', function () { fillTrips(); build(true); show(); });
   if (yearSel) yearSel.addEventListener('change', function () { build(true); show(); });
-  if (posterBtn) posterBtn.addEventListener('click', poster);
+  if (posterBtn) posterBtn.addEventListener('click', function () { openOut(!outEl || outEl.hidden); });
+  if (outEl) outEl.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-fmt],[data-out]'); if (!b) return;
+    if (b.getAttribute('data-fmt')) { outFmt = b.getAttribute('data-fmt'); preview(); } else if (b.getAttribute('data-out') === 'close') openOut(false); else output(b.getAttribute('data-out'));
+  });
   if (prevBtn) prevBtn.addEventListener('click', prev);
   if (nextBtn) nextBtn.addEventListener('click', next);
   if (seek) {
@@ -681,7 +811,7 @@
     if (k === ' ') { e.preventDefault(); if (playBtn) playBtn.click(); }
     else if (k === 'ArrowRight') { e.preventDefault(); next(); } else if (k === 'ArrowLeft') { e.preventDefault(); prev(); }
     else if (k === 'Home') { e.preventDefault(); restart(); } else if (k === 'f' || k === 'F') fullScreen();
-    else if (k === 'Escape' && cardEl) cardEl.hidden = true;
+    else if (k === 'Escape') { if (cardEl) cardEl.hidden = true; openOut(false); }
     else if (k === '+' || k === '=') zoomBy(1.8); else if (k === '-' || k === '_') zoomBy(1 / 1.8);
     else if (k === '0') flyTo(fitFrame()); else if (k === 't' || k === 'T') { if (tour) stopTour(false); else startTour(); } else if (k === 'z' || k === 'Z') { if (followBtn) followBtn.click(); else setFollow(!follow); }
   });

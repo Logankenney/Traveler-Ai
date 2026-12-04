@@ -124,7 +124,7 @@
         <label for="map-year" class="sr">Year to play</label><select id="map-year"><option value="all">Every year</option></select>
         <span class="tm-grow"></span>
         <button type="button" class="tm-icon" id="map-key" aria-expanded="false" aria-controls="map-notes" title="Key: what the lines and dots mean, and the keyboard shortcuts">Key</button>
-        <button type="button" class="tm-icon" id="map-poster" title="Save the whole route as a picture, made on this device">Save poster</button>
+        <button type="button" class="tm-icon" id="map-poster" aria-expanded="false" aria-controls="map-out" title="Share and save: pictures for a story, a post, a poster or print, a summary, the route for Google Earth. Made on this device.">Share &amp; save</button>
         <button type="button" class="tm-icon" id="map-full" title="Full screen (F)">Full screen</button>
       </div>
       <div id="map-dests" class="tm-dests" aria-label="Destinations: choose one to zoom to it" hidden></div>
@@ -137,6 +137,17 @@
           <button type="button" id="map-follow" class="tm-follow" aria-pressed="true" title="Following each journey up close (Z). Press to stop.">Follow</button>
         </div>
         <div id="map-card" class="tm-card" hidden></div>
+        <div id="map-out" class="tm-out" role="dialog" aria-label="Share and save" hidden>
+          <button type="button" class="tm-x" data-out="close" aria-label="Close">&times;</button>
+          <h4>Share and save</h4>
+          <div class="tm-fmts" role="radiogroup" aria-label="Picture format">
+            <button type="button" role="radio" data-fmt="story" aria-checked="true">Story</button><button type="button" role="radio" data-fmt="square" aria-checked="false">Square</button><button type="button" role="radio" data-fmt="poster" aria-checked="false">Landscape</button><button type="button" role="radio" data-fmt="print" aria-checked="false">Print A3</button>
+          </div>
+          <img id="map-out-preview" class="tm-preview" alt="Preview of the picture">
+          <div class="tm-acts tm-out-acts"><button type="button" class="btn small" data-out="save">Save picture</button><button type="button" class="btn small" data-out="share" hidden>Share</button><button type="button" class="btn small ghost" data-out="copy">Copy summary</button></div>
+          <p class="small tm-files">The route as a file: <button type="button" class="link" data-out="kml">Google Earth (KML)</button> &middot; <button type="button" class="link" data-out="geojson">GeoJSON</button></p>
+          <p id="map-out-msg" class="small tm-out-msg" aria-live="polite"></p>
+        </div>
         <div id="map-empty" class="tm-empty" hidden></div>
         <div id="map-drop" class="tm-drop" hidden><b>Drop to add</b><span>Boarding pass pictures, Wallet passes or a CSV of old trips. Read on this device.</span></div>
         <div id="map-notes" class="map-notes tm-key small" hidden></div>
