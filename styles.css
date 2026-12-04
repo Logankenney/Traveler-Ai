@@ -394,3 +394,9 @@ i.pin { display: inline-block; width: 10px; height: 10px; border-radius: 50% 50%
 .acct-alt { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 0; } .acct-acts { display: flex; gap: 8px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
 .acct-report h4 { margin: 18px 0 6px; font-size: 1rem; } .acct-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .acct-table th, .acct-table td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--rule); } .acct-table th { font-weight: 700; color: var(--fg-2); }
+/* upcoming or done: the header under the inputs (Logan 11:11Z) */
+.phase-head { display: grid; gap: 2px; margin: 12px 0 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--rule); background: var(--bg-2); }
+.phase-head b { font-size: .95rem; } .phase-head span { font-size: .85rem; color: var(--fg-2); }
+.phase-head.future { border-color: #a9cbea; background: #eef5fc; } .phase-head.future b { color: #2f6fae; }
+.phase-head.past { border-color: #9fb3d6; background: #eaf0f9; } .phase-head.past b { color: #0b3d91; }
+.scan-phase { margin: -4px 0 12px; } .ph-future[hidden], .ph-past[hidden] { display: none; }

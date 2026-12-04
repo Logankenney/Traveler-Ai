@@ -58,7 +58,33 @@
     try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur, maximumFractionDigits: 2 }).format(n); } catch (e) { return n.toFixed(2) + ' ' + cur; } }
   function km(n) { return Math.round(n).toLocaleString() + ' km (' + Math.round(n * 0.621371).toLocaleString() + ' mi)'; }
   function tripStatus(t) { var d = today(); if (t.start && t.start > d) return 'upcoming'; if (t.end && t.end < d) return 'past'; if (!t.start && !t.end) return 'upcoming'; return 'current'; }
-  function legWhen(l) { return (l.depart || '') >= today() ? 'future' : 'past'; }
+  // future or past (Logan 2026-12-04 11:11Z: "add a header under the inputs and differentiate info grabs based on whether the
+  // "journey" is a future or past trip"): one rule for every input. Today and later is upcoming (planned, light blue on the
+  // map), before today is done. Worked out when read, never stored, so a journey turns from upcoming to done by itself.
+  function phaseOf(date) { return (date || '') >= today() ? 'future' : 'past'; }
+  function legWhen(l) { return phaseOf(l.depart); }
+  var PHASE = { future: { pill: 'Upcoming', head: 'will set reminders', grabs: 'Planned on the map in light blue · cost kept as booked · a check-in reminder before it leaves' },
+    past: { pill: 'Done', head: 'actual cost, rate it', grabs: 'Travelled on the map in dark blue · cost kept as what it actually cost · rate it' } };
+  function phaseHead(date, id) { var ph = date ? phaseOf(date) : '', P = PHASE[ph];
+    return '<div class="phase-head ' + ph + '"' + (id ? ' id="' + id + '"' : '') + ' role="status">' + (P ? '<b>' + P.pill + ' · ' + P.head + '</b><span>' + P.grabs + '</span>' : '<b>Give the date</b><span>Upcoming or done is worked out from it.</span>') + '</div>'; }
+  function addDays(d, n) { var t = new Date(d + 'T12:00:00'); t.setDate(t.getDate() + n); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
+  var RATE = [{ id: '', label: 'Not rated' }, { id: '5', label: '★★★★★' }, { id: '4', label: '★★★★' }, { id: '3', label: '★★★' }, { id: '2', label: '★★' }, { id: '1', label: '★' }];
+  var REMIND = [{ id: '1', label: 'The day before' }, { id: '3', label: '3 days before' }, { id: '0', label: 'No reminder' }];
+  // what an input keeps depends on its phase: upcoming gets reminders (check-in, free cancellation) and a booked cost;
+  // done gets the actual cost and a rating. The journey's own reminders are replaced, not doubled, when it is edited.
+  function applyPhase(l, opt) {
+    var ph = phaseOf(l.depart), title = l.from + ' → ' + l.to;
+    if (l.cost) l.costKind = ph === 'future' ? 'booked' : 'actual'; else delete l.costKind;
+    if (ph === 'future') delete l.rating; else if (!/^[1-5]$/.test(l.rating || '')) delete l.rating;
+    if (!Array.isArray(db.reminders)) db.reminders = [];
+    db.reminders = db.reminders.filter(function (r) { return r.legId !== l.id || r.done; });
+    if (ph === 'future') {
+      var before = +(opt.remind == null ? 1 : opt.remind);
+      if (before > 0) { var on = addDays(l.depart, -before); if (on >= today()) db.reminders.push({ id: uid(), kind: 'checkin', title: 'Check in: ' + title + (l.ref ? ' (' + l.ref + ')' : ''), date: on, tripId: l.tripId || '', legId: l.id, notes: '', done: false }); }
+      if (opt.cancelBy && opt.cancelBy >= today()) db.reminders.push({ id: uid(), kind: 'cancel', title: 'Free cancellation ends: ' + title, date: opt.cancelBy, tripId: l.tripId || '', legId: l.id, notes: '', done: false });
+    }
+    return ph;
+  }
   var STATUS = { upcoming: 'Upcoming', current: 'On now', past: 'Past' };
 
   // distance: great-circle between two known places
@@ -119,7 +145,7 @@
   function addLeg(l, tid) { var e = estimate(l.from, l.to);
     db.legs.push({ id: uid(), tripId: tid || '', mode: l.mode || 'flight', from: l.from, to: l.to, depart: l.depart, departTime: l.departTime || '', arrive: l.arrive && l.arrive >= l.depart ? l.arrive : '',
       carrier: l.carrier || '', ref: l.ref || '', distanceKm: l.distanceKm || (e == null ? '' : String(e)), distanceEstimated: !l.distanceKm && e != null,
-      cost: l.cost || '', currency: (l.currency || tripCurrency(tid)).toUpperCase(), notes: l.notes || '' }); }
+      cost: l.cost || '', currency: (l.currency || tripCurrency(tid)).toUpperCase(), notes: l.notes || '' }); return db.legs[db.legs.length - 1]; }
   function noteLater(msg) { setTimeout(function () { $('#saved-note').textContent = msg; }, 0); }   // after save() writes its own note
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
 
@@ -132,12 +158,29 @@
       '<div class="two">' + field('carrier', 'Carrier or route (optional)', 'text', l.carrier, 'maxlength="60" placeholder="e.g. JAL, Eurostar, ferry line"') + field('ref', 'Flight, train or booking no.', 'text', l.ref, 'maxlength="40"') + '</div>' +
       '<div class="three">' + field('distanceKm', 'Distance (km)', 'number', l.distanceKm, 'min="0" step="any" placeholder="auto"') + field('cost', 'Cost', 'number', l.cost, 'min="0" step="0.01"') + field('currency', 'Currency', 'text', l.currency, 'maxlength="3"') + '</div>' +
       '<p class="hint">Leave the distance empty and pick two cities from the list: Traveler Ai fills in a straight-line estimate.</p>' +
+      phaseHead(l.depart, 'leg-phase') +
+      '<div class="two ph-future">' + field('remind', 'Check-in reminder', 'select', opts(REMIND, isNew || legReminder(l.id) ? String(legReminder(l.id) || 1) : '0')) +
+        field('cancelBy', 'Free cancellation until (optional)', 'date', legCancel(l.id)) + '</div>' +
+      '<div class="two ph-past">' + field('rating', 'How was it', 'select', opts(RATE, l.rating || '')) + '<p class="hint">Done journeys count in your totals and highlights.</p></div>' +
       field('notes', 'Notes', 'textarea', l.notes),
       function (d) { if (!d.from || !d.to) return 'Say where the journey starts and ends.'; if (!d.depart) return 'Give the departure date (past or future).';
         if (d.arrive && d.arrive < d.depart) return 'It arrives before it departs.';
         if (!d.distanceKm) { var e = estimate(d.from, d.to); d.distanceKm = e == null ? '' : String(e); d.distanceEstimated = e != null; } else d.distanceEstimated = false;
         d.currency = (d.currency || 'USD').toUpperCase();
-        if (isNew) { d.id = uid(); db.legs.push(d); } else Object.assign(l, d); }); }
+        var ph = { remind: d.remind, cancelBy: d.cancelBy }; delete d.remind; delete d.cancelBy;
+        if (isNew) { d.id = uid(); db.legs.push(d); l = d; } else Object.assign(l, d);
+        noteLater(applyPhase(l, ph) === 'future' ? 'Saved as upcoming' + (db.reminders.some(function (r) { return r.legId === l.id && !r.done; }) ? ', with its reminders.' : '.') : 'Saved as done' + (l.rating ? ', rated ' + l.rating + '★.' : '. Rate it any time.')); });
+    phaseLive($('#dlg-body'), 'depart', 'leg-phase'); }
+  function legReminder(id) { var r = (db.reminders || []).filter(function (x) { return x.legId === id && x.kind === 'checkin' && !x.done; })[0], l = db.legs.filter(function (x) { return x.id === id; })[0];
+    return r && l ? daysBetween(r.date, l.depart) : 0; }
+  function legCancel(id) { var r = (db.reminders || []).filter(function (x) { return x.legId === id && x.kind === 'cancel'; })[0]; return r ? r.date : ''; }
+  function phaseLive(box, dateName, headId) {                    // the header and the phase's own fields follow the date as it is typed
+    var input = box.querySelector('[name="' + dateName + '"]'); if (!input) return;
+    var set = function () { var head = document.getElementById(headId), ph = input.value ? phaseOf(input.value) : '';
+      if (head) head.outerHTML = phaseHead(input.value, headId);
+      Array.prototype.forEach.call(box.querySelectorAll('.ph-future'), function (e) { e.hidden = ph !== 'future'; });
+      Array.prototype.forEach.call(box.querySelectorAll('.ph-past'), function (e) { e.hidden = ph !== 'past'; }); };
+    input.addEventListener('input', set); input.addEventListener('change', set); set(); }
 
   function itemDialog(it, tripId, cat) { var isNew = !it; var trip = db.trips.filter(function (x) { return x.id === tripId; })[0] || {};
     it = it || { category: cat || 'hotel', name: '', place: '', date: trip.start || '', endDate: '', cost: '', currency: trip.currency || 'USD', rating: '', notes: '', tripId: tripId };
@@ -252,7 +295,7 @@
   function icons(root) { if (window.TravelerAi.drawIcons) window.TravelerAi.drawIcons(root); }
   // the trip page (trip.js, Logan 2026-12-04 09:50Z) reads the log and the helpers through lists(); it changes nothing itself
   window.TravelerAi.lists = function () { return { db: db, CATS: CATS, MODES: MODES, catOf: catOf, modeOf: modeOf, STATUS: STATUS, tripStatus: tripStatus, esc: esc, num: num,
-    money: money, moneyList: moneyList, addTo: addTo, today: today, fmtDate: fmtDate, daysBetween: daysBetween, estimate: estimate, cleanPlace: cleanPlace,
+    money: money, moneyList: moneyList, addTo: addTo, today: today, phaseOf: phaseOf, phaseHead: phaseHead, fmtDate: fmtDate, daysBetween: daysBetween, estimate: estimate, cleanPlace: cleanPlace,
     same: function (a, b) { return String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); }, openTripId: function () { return openTrip; },
     openTrip: function (id) { openTrip = id; catFilter = 'all'; var b = document.getElementById('tab-trips'); if (b) selectTab(b); renderTrips(); } }; };
 
@@ -449,13 +492,14 @@
         Object.keys(f).forEach(function (k) { var m = k.match(/^s-add-(\d+)$/); if (!m || f[k] !== 'yes') return; var i = m[1], g = function (x) { return (f['s-' + x + '-' + i] || '').trim(); };
           var l = { mode: MODES.some(function (x) { return x.id === g('mode'); }) ? g('mode') : 'flight', from: cleanPlace(g('from')), to: cleanPlace(g('to')), depart: g('date'), departTime: g('time'), ref: g('ref').slice(0, 40), seat: g('seat').slice(0, 6) }, key = legKey(l.mode, l.from, l.to, l.depart);
           if (l.from && l.to && l.depart && !seen[key]) { seen[key] = 1; l.carrier = AIRLINES[(l.ref.split(' ')[0] || '').toUpperCase()] || g('carrier').slice(0, 60);
-            l.notes = (l.seat ? 'Seat ' + l.seat + '. ' : '') + (g('how') === 'wallet' ? 'Read from a Wallet pass.' : 'Read from a boarding pass.'); legs.push(l); } });
+            l.notes = (l.seat ? 'Seat ' + l.seat + '. ' : '') + (g('how') === 'wallet' ? 'Read from a Wallet pass.' : 'Read from a boarding pass.');
+            l._ph = { remind: g('remind'), rating: g('rating') }; legs.push(l); } });
         if (!legs.length) return 'Nothing new to add: each journey needs From, To and a date (or it is already in the log).';
         var tid = f.trip;
         if (tid === '__new') tid = newTrip((f.tripName || '').trim() || 'Boarding passes', legs.map(function (l) { return l.depart; }), 'Read from boarding passes.').id;
-        legs.forEach(function (l) { addLeg(l, tid); });
+        var up = 0; legs.forEach(function (l) { var ph = l._ph; delete l._ph; var leg = addLeg(l, tid); if (ph.rating) leg.rating = ph.rating; if (applyPhase(leg, { remind: ph.remind }) === 'future') up++; });
         if (opt.added) opt.added(legs.length);
-        noteLater('Added ' + plural(legs.length, 'journey') + ' from boarding passes.');
+        noteLater('Added ' + plural(legs.length, 'journey') + ' from boarding passes' + (up ? ': ' + up + ' upcoming with check-in reminders, ' + (legs.length - up) + ' done.' : ', all done.'));
       });
     $('#dlg-ok').textContent = 'Add';
     var list = $('#scan-list'), n = 0, done = 0, found = 0; scanBusy = true;
@@ -467,8 +511,12 @@
         return '<div class="three scan-leg"><input type="hidden" name="s-how-' + i + '" value="' + esc(r.how) + '"><input type="hidden" name="s-carrier-' + i + '" value="' + esc(l.carrier || '') + '">' +
           field('s-mode-' + i, 'How', 'select', opts(MODES, l.mode || 'flight')) + field('s-from-' + i, 'From', 'text', from, 'maxlength="80"') + field('s-to-' + i, 'To', 'text', to, 'maxlength="80"') +
           field('s-date-' + i, 'Date', 'date', l.depart) + field('s-time-' + i, 'Departs', 'time', l.departTime || '') + field('s-ref-' + i, 'Flight or train', 'text', l.ref, 'maxlength="40"') +
-          field('s-seat-' + i, 'Seat', 'text', l.seat || '', 'maxlength="6"') + field('s-add-' + i, 'Add it', 'select', '<option value="yes" selected>yes</option><option value="no">no</option>') + '</div>'; }).join('');
+          field('s-seat-' + i, 'Seat', 'text', l.seat || '', 'maxlength="6"') + field('s-add-' + i, 'Add it', 'select', '<option value="yes" selected>yes</option><option value="no">no</option>') + '</div>' +
+          '<div class="scan-phase" data-i="' + i + '">' + phaseHead(l.depart, 'scan-phase-' + i) + '<div class="two ph-future">' + field('s-remind-' + i, 'Check-in reminder', 'select', opts(REMIND, '1')) + '</div>' +
+          '<div class="two ph-past">' + field('s-rating-' + i, 'How was it', 'select', opts(RATE, '')) + '</div></div>'; }).join('');
       list.appendChild(box);
+      Array.prototype.forEach.call(box.querySelectorAll('.scan-phase'), function (ph) { var i = ph.getAttribute('data-i');
+        phaseLive({ querySelector: function (q) { return q === '[name="s-date-' + i + '"]' ? box.querySelector(q) : null; }, querySelectorAll: function (q) { return ph.querySelectorAll(q); } }, 's-date-' + i, 'scan-phase-' + i); });
     }
     files.reduce(function (p, file) { return p.then(function () { return TravelerAiScan.read(file, { barcodeOnly: !!opt.barcodeOnly }).then(function (r) { show(file, r); }); })
       .then(function () { done++; var st = $('#scan-status'); if (st) st.textContent = done < files.length ? 'Read ' + done + ' of ' + files.length + '...' :
