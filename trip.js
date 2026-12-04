@@ -36,6 +36,8 @@
         until: i.endDate || '', nights: nights, rating: +i.rating || 0, notes: i.notes || '',
         sub: sb ? sb.id : '', subLabel: sb ? sb.label : '', subIcon: sb ? sb.icon : '', subGuessed: !!(sb && sb.guessed),
         ref: { list: 'items', id: i.id }, cost: x.num(i.cost) ? { amount: x.num(i.cost), currency: i.currency || t.currency } : null }); });
+    (db.reminders || []).filter(function (r) { return r.tripId === id && !r.done; }).forEach(function (r) {   // check-in and cancellation reminders of upcoming journeys
+      steps.push({ id: 'reminders:' + r.id, kind: 'reminder', date: r.date || '', time: '', title: r.title || 'Reminder', place: '', ref: { list: 'reminders', id: r.id }, cost: null }); });
     var days = {}; steps.forEach(function (s) { (days[s.date] = days[s.date] || []).push(s); });
     return { trip: { id: t.id, name: t.name, destination: t.destination || '', start: t.start || '', end: t.end || '', currency: t.currency || 'USD', notes: t.notes || '' },
       days: Object.keys(days).map(function (d) { return { date: d, steps: days[d] }; }), budget: null };

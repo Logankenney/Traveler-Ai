@@ -457,3 +457,19 @@ fieldset.receipt legend { font-weight: 700; font-size: 14px; padding: 0 6px; } f
 .profile-chip small { font-weight: 400; color: var(--fg-2); }
 .profile-chip:hover, .profile-chip:focus-visible { border-color: var(--accent, #7b2d8e); }
 .pill.current { background: var(--accent, #7b2d8e); color: #fff; }
+/* sign-in and the owner's access report (account.js) */
+.acct-btn { margin-left: 10px; white-space: nowrap; }
+.acct-dlg { width: min(420px, 94vw); border: 0; border-radius: 18px; padding: 22px 22px 18px; box-shadow: 0 24px 60px rgba(29,22,34,.28); }
+.acct-dlg.wide { width: min(860px, 96vw); } .acct-dlg::backdrop { background: rgba(13,27,46,.45); }
+.acct-dlg h3 { font: 600 1.35rem var(--display); margin: 0 0 6px; } .acct-dlg .tm-x { position: absolute; right: 12px; top: 10px; }
+.acct-form { display: grid; gap: 10px; margin-top: 10px; } .acct-form input[type=email], .acct-form input[type=password] { font: inherit; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; }
+.acct-ok { display: flex; gap: 8px; align-items: flex-start; } .acct-msg { min-height: 1.2em; margin: 0; } .acct-msg.bad { color: #b3261e; }
+.acct-alt { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 0; } .acct-acts { display: flex; gap: 8px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
+.acct-report h4 { margin: 18px 0 6px; font-size: 1rem; } .acct-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.acct-table th, .acct-table td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--rule); } .acct-table th { font-weight: 700; color: var(--fg-2); }
+/* upcoming or done: the header under the inputs (Logan 11:11Z) */
+.phase-head { display: grid; gap: 2px; margin: 12px 0 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--rule); background: var(--bg-2); }
+.phase-head b { font-size: .95rem; } .phase-head span { font-size: .85rem; color: var(--fg-2); }
+.phase-head.future { border-color: #a9cbea; background: #eef5fc; } .phase-head.future b { color: #2f6fae; }
+.phase-head.past { border-color: #9fb3d6; background: #eaf0f9; } .phase-head.past b { color: #0b3d91; }
+.scan-phase { margin: -4px 0 12px; } .ph-future[hidden], .ph-past[hidden] { display: none; }

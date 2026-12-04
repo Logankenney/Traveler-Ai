@@ -205,7 +205,8 @@
   // future or past (TA-PAGE-10, x.phase, the one rule): a receipt for a trip still to come is paid in advance; one for a
   // day gone is the actual cost, ready to rate. Neither is stored as a status: it is worked out when read.
   function past(x, d, tripId) { return x.phase ? x.phase(d, tripId) === 'past' : !!d && d < x.today(); }
-  function phaseLine(x, d, tripId) { var p = past(x, d, tripId); return '<p class="phase small"><span class="pill ' + (p ? 'past' : 'upcoming') + '">' + (p ? 'Done' : 'Upcoming') + '</span> ' +
+  function phaseLine(x, d, tripId) { var L = TA.lists && TA.lists(); if (d && L && L.phaseHead) return L.phaseHead(d);   // the site's header, the same rule
+    var p = past(x, d, tripId); return '<p class="phase small"><span class="pill ' + (p ? 'past' : 'upcoming') + '">' + (p ? 'Done' : 'Upcoming') + '</span> ' +
     (p ? 'The actual cost. Rate it below if you like.' : 'Paid in advance: it counts in the budget now, and you can rate it after.') + '</p>'; }
   function subGuess(r) { var x = X(); if (!x.subOf) return ''; var cat = r.category === 'transport' || r.category === 'hotel' ? 'expense' : r.category;
     return x.subOf({ category: cat, name: r.merchant || '', receiptTime: r.time || '', notes: '' }).id; }

@@ -36,7 +36,8 @@
   // ---- the text of a booking -> journeys and stays ---------------------------------------------------------------
   // future or past (TA-PAGE-10, x.phase, the one rule): an upcoming booking is planned, its price "booked", and the
   // reminders and packing list follow from it; one already travelled is done, its price the actual cost, ready to rate
-  function phaseTag(x, d) { var f = (x.phase ? x.phase(d) : (d >= x.today() ? 'future' : 'past')) === 'future';
+  function phaseTag(x, d) { var L = TA.lists && TA.lists(); if (d && L && L.phaseHead) return L.phaseHead(d);   // the site's header, the same rule
+    var f = (x.phase ? x.phase(d) : (d >= x.today() ? 'future' : 'past')) === 'future';
     return '<span class="pill ' + (f ? 'upcoming' : 'past') + '">' + (f ? 'Upcoming' : 'Done') + '</span> <span class="small">' + (f ? 'check-in reminder and packing' : 'actual cost, rate it after') + '</span>'; }
   function costKind(x, d) { return (x.phase ? x.phase(d) : 'past') === 'future' ? 'booked' : 'actual'; }
   function readBooking(text) { text = String(text || '').replace(/\r/g, '').slice(0, 60000); var lines = text.split('\n'), out = [], seen = {}, yr = new Date().getFullYear();
