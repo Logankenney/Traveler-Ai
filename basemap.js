@@ -140,7 +140,7 @@
     driving = true; try { map.jumpTo({ center: [wrap(c.lon), Math.max(-85, Math.min(85, c.lat))], zoom: Math.max(0, Math.min(18, z)), pitch: pitch, bearing: 0 }); } finally { driving = false; }
     return true;
   }
-  function declutter() {                                        // names never overlap: the more important place keeps its name
+  function declutter() {                                        // names never overlap: the more important place keeps its name, and only its pin can cover a lesser name
     var all = Object.keys(pins).map(function (k) { return pins[k]; }).sort(function (a, b) { return b.rank - a.rank; }), taken = [], body = all.map(function (r) {
       var pt = map.project(r.m.getLngLat()); return r.rank >= 1000 ? [pt.x - 9, pt.y - 34, pt.x + 9, pt.y] : [pt.x - 6, pt.y - 6, pt.x + 6, pt.y + 6];
     });
@@ -148,7 +148,7 @@
       var d = r.m.getElement(), tag = d.querySelector('.gname'); if (!tag) return;
       var pt = map.project(r.m.getLngLat()), w = r.name.length * (r.rank >= 1000 ? 8 : 6.5) + 22, h = 24,
           bx = r.rank >= 1000 ? [pt.x - w / 2, pt.y - 64, pt.x + w / 2, pt.y - 64 + h] : [pt.x + 4, pt.y - h / 2, pt.x + 10 + w, pt.y + h / 2];
-      var hit = taken.concat(body.filter(function (b, j) { return j !== i; })).some(function (t) { return bx[0] < t[2] && bx[2] > t[0] && bx[1] < t[3] && bx[3] > t[1]; });
+      var hit = taken.concat(body.filter(function (b, j) { return j < i; })).some(function (t) { return bx[0] < t[2] && bx[2] > t[0] && bx[1] < t[3] && bx[3] > t[1]; });
       tag.classList.toggle('gone', hit); if (!hit) taken.push(bx);
     });
   }
