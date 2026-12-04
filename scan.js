@@ -117,8 +117,59 @@
   }
   // file -> Promise of { legs: [...], how: 'barcode' | 'text' | '', note }. opts.barcodeOnly: no text reading (the Windows
   // app's pass inbox looks at every new screenshot: only a boarding pass barcode counts there, so nothing else is guessed at)
+  // ---- Apple Wallet passes (.pkpass, and .pkpasses bundles): a zip with pass.json in it. The barcode message is the same
+  // boarding pass data (BCBP); without one, the pass's own fields are read. Train, boat and bus tickets work too.
+  var MAX_ZIP = 20 * 1024 * 1024, MAX_JSON = 2 * 1024 * 1024;
+  function unzip(buf) {                                   // -> { name: function () -> Promise<Uint8Array> }
+    var v = new DataView(buf), out = {}, e = -1;
+    for (var i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
+    if (e < 0) throw new Error('not a zip');
+    var n = v.getUint16(e + 10, true), at = v.getUint32(e + 16, true);
+    for (var k = 0; k < n && at + 46 <= buf.byteLength && v.getUint32(at, true) === 0x02014b50; k++) {
+      var method = v.getUint16(at + 10, true), size = v.getUint32(at + 20, true), full = v.getUint32(at + 24, true), nl = v.getUint16(at + 28, true),
+        name = new TextDecoder().decode(new Uint8Array(buf, at + 46, nl)), lo = v.getUint32(at + 42, true);
+      (function (method, size, full, lo) { out[name] = function (limit) {
+        if (full > (limit || MAX_JSON) || lo + 30 > buf.byteLength) return Promise.reject(new Error('too big'));
+        var start = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), data = new Uint8Array(buf.slice(start, start + size));
+        if (method === 0) return Promise.resolve(data);
+        if (method !== 8 || typeof DecompressionStream === 'undefined') return Promise.reject(new Error('cannot unpack'));
+        return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer().then(function (b) { return new Uint8Array(b); }); }; })(method, size, full, lo);
+      at += 46 + nl + v.getUint16(at + 30, true) + v.getUint16(at + 32, true);
+    }
+    return out;
+  }
+  var TRANSIT = { PKTransitTypeAir: 'flight', PKTransitTypeTrain: 'train', PKTransitTypeBoat: 'boat', PKTransitTypeBus: 'car', PKTransitTypeGeneric: 'flight' };
+  function parsePass(p, ref) {                            // pass.json -> legs
+    var bp = p && p.boardingPass; if (!bp) return [];
+    var mode = TRANSIT[bp.transitType] || 'flight', when = String(p.relevantDate || (p.semantics || {}).originalDepartureDate || '').match(/^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?/);
+    var day = when ? when[1] : '', time = when && when[2] ? when[2] : '', r = when ? new Date(day + 'T12:00:00') : ref;
+    var msgs = [].concat(p.barcodes || [], p.barcode || []).map(function (b) { return b && b.message; }).filter(Boolean);
+    for (var i = 0; i < msgs.length; i++) { var legs = parseBCBP(String(msgs[i]), r);
+      if (legs) return legs.map(function (l) { l.mode = 'flight'; if (legs.length === 1 && time && (!day || l.depart === day)) l.departTime = l.departTime || time; return l; }); }
+    var all = [];
+    ['headerFields', 'primaryFields', 'secondaryFields', 'auxiliaryFields', 'backFields'].forEach(function (k) { (bp[k] || []).forEach(function (f) { if (f && f.value != null) all.push(f); }); });
+    var find = function (re) { var f = all.filter(function (x) { return re.test(x.key || '') || re.test(x.label || ''); })[0]; return f ? String(f.value).trim() : ''; };
+    var pf = bp.primaryFields || [], val = function (f) { return f ? String(/^[A-Z]{3}$/.test(String(f.value)) ? f.value : (f.value || f.label || '')).trim() : ''; };
+    var from = find(/^(origin|from|depart(ure)?(station|airport)?)$/i) || val(pf[0]), to = find(/^(dest(ination)?|to|arriv(al|e)(station|airport)?)$/i) || val(pf[1]);
+    if (!day) { var d = find(/date|depart/i).match(/(\d{4})-(\d{2})-(\d{2})/); if (d) day = d[0]; }
+    if (!from || !to || !day) return [];
+    return [{ mode: mode, from: from, to: to, depart: day, departTime: time, ref: find(/flight|train|service|voyage|trip/i).slice(0, 40), seat: find(/seat/i).slice(0, 6), carrier: String(p.organizationName || '').slice(0, 60) }];
+  }
+  function isWallet(file) { return /\.pkpass(es)?$/i.test(file.name || '') || /apple\.pkpass/.test(file.type || ''); }
+  function readWallet(file) {
+    if (file.size > MAX_ZIP) return Promise.resolve({ legs: [], how: '', note: 'That Wallet file is too big.' });
+    var ref = new Date(file.lastModified || Date.now());
+    function one(buf) { var z = unzip(buf), names = Object.keys(z);
+      if (z['pass.json']) return z['pass.json']().then(function (b) { return parsePass(JSON.parse(new TextDecoder().decode(b).replace(/^﻿/, '')), ref); });
+      return names.filter(function (n) { return /\.pkpass$/i.test(n); }).slice(0, 20).reduce(function (p, n) {   // a .pkpasses bundle
+        return p.then(function (acc) { return z[n](MAX_ZIP).then(function (b) { return one(b.buffer); }).then(function (l) { return acc.concat(l); }, function () { return acc; }); }); }, Promise.resolve([])); }
+    return file.arrayBuffer().then(one).then(function (legs) { return { legs: legs, how: 'wallet', note: legs.length ? '' : 'That Wallet pass is not a boarding pass or ticket.' }; },
+      function () { return { legs: [], how: '', note: 'That Wallet pass could not be opened.' }; });
+  }
+
   function read(file, opts) {
     opts = opts || {};
+    if (isWallet(file)) return readWallet(file);
     var ref = new Date(file.lastModified || Date.now());
     return createImageBitmap(file).then(function (bm) { return barcodes(bm); }).then(function (codes) {
       for (var i = 0; i < codes.length; i++) { var legs = parseBCBP(codes[i], ref); if (legs) return { legs: legs, how: 'barcode' }; }
@@ -128,5 +179,5 @@
     }, function () { return { legs: [], how: '', note: 'That file is not a picture this browser can open.' }; });
   }
 
-  window.TravelerAiScan = { bcbp: parseBCBP, text: parseText, read: read };
+  window.TravelerAiScan = { bcbp: parseBCBP, text: parseText, pass: parsePass, wallet: isWallet, read: read };
 })();

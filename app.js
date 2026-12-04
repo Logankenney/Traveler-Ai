@@ -122,11 +122,25 @@
         d.currency = (d.currency || 'USD').toUpperCase();
         if (isNew) { d.id = uid(); db.trips.push(d); openTrip = d.id; } else Object.assign(t, d); }); }
 
+  // ---- shared by the journey dialog and the importers (CSV, boarding passes, Wallet passes)
+  function tripOptions(sel, withNew) { return '<option value="">(no trip)</option>' + db.trips.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === sel ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') +
+    (withNew ? '<option value="__new">A new trip, named below</option>' : ''); }
+  function legKey(mode, from, to, date) { var a = place(from), b = place(to); return [mode, a ? a[0] : from, b ? b[0] : to, date].join('|').toLowerCase(); }
+  function legKeys() { var seen = {}; db.legs.forEach(function (l) { seen[legKey(l.mode, l.from, l.to, l.depart)] = 1; }); return seen; }
+  function tripCurrency(id) { return (db.trips.filter(function (x) { return x.id === id; })[0] || {}).currency || 'USD'; }
+  function newTrip(name, dates, notes) { dates = dates.filter(Boolean).sort();
+    var t = { id: uid(), name: String(name).slice(0, 80), destination: '', start: dates[0] || '', end: dates[dates.length - 1] || '', currency: 'USD', notes: notes || '' }; db.trips.push(t); return t; }
+  function addLeg(l, tid) { var e = estimate(l.from, l.to);
+    db.legs.push({ id: uid(), tripId: tid || '', mode: l.mode || 'flight', from: l.from, to: l.to, depart: l.depart, departTime: l.departTime || '', arrive: l.arrive && l.arrive >= l.depart ? l.arrive : '',
+      carrier: l.carrier || '', ref: l.ref || '', distanceKm: l.distanceKm || (e == null ? '' : String(e)), distanceEstimated: !l.distanceKm && e != null,
+      cost: l.cost || '', currency: (l.currency || tripCurrency(tid)).toUpperCase(), notes: l.notes || '' }); }
+  function noteLater(msg) { setTimeout(function () { $('#saved-note').textContent = msg; }, 0); }   // after save() writes its own note
+  function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+
   function legDialog(l, tripId) { var isNew = !l; var trip = db.trips.filter(function (x) { return x.id === tripId; })[0];
     l = l || { mode: 'flight', from: '', to: '', depart: (trip && trip.start) || '', departTime: '', arrive: '', carrier: '', ref: '', distanceKm: '', cost: '', currency: (trip && trip.currency) || 'USD', notes: '', tripId: tripId || '' };
-    var tripOpts = '<option value="">(no trip)</option>' + db.trips.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === l.tripId ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('');
     openDialog(isNew ? 'Add a journey' : 'Edit journey',
-      '<div class="two">' + field('mode', 'How', 'select', opts(MODES, l.mode)) + field('tripId', 'Trip', 'select', tripOpts) + '</div>' +
+      '<div class="two">' + field('mode', 'How', 'select', opts(MODES, l.mode)) + field('tripId', 'Trip', 'select', tripOptions(l.tripId)) + '</div>' +
       '<div class="two">' + field('from', 'From', 'text', l.from, 'list="cities" required maxlength="80"') + field('to', 'To', 'text', l.to, 'list="cities" required maxlength="80"') + '</div>' +
       '<div class="three">' + field('depart', 'Departs', 'date', l.depart, 'required') + field('departTime', 'Time', 'time', l.departTime) + field('arrive', 'Arrives', 'date', l.arrive) + '</div>' +
       '<div class="two">' + field('carrier', 'Carrier or route (optional)', 'text', l.carrier, 'maxlength="60" placeholder="e.g. JAL, Eurostar, ferry line"') + field('ref', 'Flight, train or booking no.', 'text', l.ref, 'maxlength="40"') + '</div>' +
@@ -366,8 +380,7 @@
   function ownExport(head) { var h = head.map(function (x) { return String(x).trim().toLowerCase(); }); return h.join(',') === 'trip,kind,name,place,date,until,cost,currency,rating,notes'; }
 
   function csvLegs(rows, o) {                   // o: { map, mode, dayFirst, own } -> { legs: [...], skipped: [...] }
-    var out = [], skipped = [], seen = {};
-    db.legs.forEach(function (l) { seen[[l.mode, place(l.from) ? place(l.from)[0] : l.from, place(l.to) ? place(l.to)[0] : l.to, l.depart].join('|').toLowerCase()] = 1; });
+    var out = [], skipped = [], seen = legKeys();
     rows.forEach(function (r, n) { var g = function (k) { var i = o.map[k]; return i == null || i === '' ? '' : String(r[i] == null ? '' : r[i]).trim(); }, l;
       if (o.own) { if (!/^journey:/i.test(r[1] || '')) return; var ft = String(r[2] || '').split(' to ');
         l = { mode: guessMode(String(r[1]).replace(/^journey:\s*/i, ''), o.mode), from: cleanPlace(ft[0]), to: cleanPlace(ft.slice(1).join(' to ')), depart: toISO(r[4], false),
@@ -391,13 +404,12 @@
     var head = rows[0], body = rows.slice(1), own = ownExport(head), map = guessColumns(head);
     var dayFirst = map.date != null && guessDayFirst(body, map.date), hasAir = head.some(function (h) { return /airline|flight|aircraft|airport/i.test(h); });
     var colOpts = function (k) { return '<option value="">(none)</option>' + head.map(function (h, i) { return '<option value="' + i + '"' + (map[k] === i ? ' selected' : '') + '>' + esc(h || 'column ' + (i + 1)) + '</option>'; }).join(''); };
-    var tripOpts = '<option value="">(no trip)</option>' + db.trips.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join('') + '<option value="__new">A new trip, named below</option>';
     var html = '<p class="hint">' + esc(name) + ': ' + body.length + ' row' + (body.length === 1 ? '' : 's') + '. ' + (own ? 'This is a Traveler Ai export: its journeys are read as they were saved.' :
       'Check which column is which. Airport codes and "City / Airport (LIS)" are matched to known places so they show on the map.') + '</p>' +
       (own ? '' : '<div class="three">' + CSV_FIELDS.map(function (f) { return field('col-' + f[0], f[1] + (/^(from|to|date)$/.test(f[0]) ? ' *' : ''), 'select', colOpts(f[0])); }).join('') + '</div>') +
       '<div class="three">' + field('mode', own ? 'If a row has no mode' : 'How, when there is no mode column', 'select', opts(MODES, hasAir || own ? 'flight' : 'car')) +
       (own ? '' : field('dates', 'Dates are written', 'select', '<option value="md"' + (dayFirst ? '' : ' selected') + '>month first (3/14/2024)</option><option value="dm"' + (dayFirst ? ' selected' : '') + '>day first (14/3/2024)</option>')) +
-      field('trip', 'Put them in', 'select', tripOpts) + '</div>' +
+      field('trip', 'Put them in', 'select', tripOptions('', true)) + '</div>' +
       field('tripName', 'New trip name (if a new trip)', 'text', name.replace(/\.csv$/i, ''), 'maxlength="80"') +
       '<div id="csv-preview" class="csv-preview" aria-live="polite"></div>';
     var state = { rows: body, head: head, own: own, result: null };
@@ -411,20 +423,12 @@
         (r.skipped.length ? '<details class="hint"><summary>Rows left out</summary><p>' + r.skipped.slice(0, 40).map(esc).join('<br>') + (r.skipped.length > 40 ? '<br>...' : '') + '</p></details>' : ''); }
     openDialog('Import journeys from a CSV', html, function (f) {
       var r = csvLegs(state.rows, opt()); if (!r.legs.length) return 'Nothing to import: pick the From, To and Date columns.';
-      var tripId = f.trip, made = null;
-      if (tripId === '__new') { var nm = (f.tripName || '').trim() || name.replace(/\.csv$/i, ''); var ds = r.legs.map(function (l) { return l.depart; }).sort();
-        made = { id: uid(), name: nm.slice(0, 80), destination: '', start: ds[0] || '', end: ds[ds.length - 1] || '', currency: 'USD', notes: 'Imported from ' + name + '.' }; db.trips.push(made); tripId = made.id; }
-      var trips = {};
-      r.legs.forEach(function (l) {
-        var tid = tripId || '';
-        if (own && !tid && l.tripName) { var t = db.trips.filter(function (x) { return x.name === l.tripName; })[0] || trips[l.tripName];
-          if (!t) { t = trips[l.tripName] = { id: uid(), name: l.tripName.slice(0, 80), destination: '', start: '', end: '', currency: 'USD', notes: 'Imported from ' + name + '.' }; db.trips.push(t); } tid = t.id; }
-        var e = estimate(l.from, l.to), leg = { id: uid(), tripId: tid, mode: l.mode, from: l.from, to: l.to, depart: l.depart, departTime: l.departTime || '', arrive: l.arrive && l.arrive >= l.depart ? l.arrive : '',
-          carrier: l.carrier || '', ref: l.ref || '', distanceKm: l.distanceKm || (e == null ? '' : String(e)), distanceEstimated: !l.distanceKm && e != null,
-          cost: l.cost || '', currency: (l.currency || (db.trips.filter(function (x) { return x.id === tid; })[0] || {}).currency || 'USD').toUpperCase(), notes: l.notes || '' };
-        db.legs.push(leg); });
-      var msg = 'Imported ' + r.legs.length + ' journey' + (r.legs.length === 1 ? '' : 's') + ' from ' + name + '.';
-      setTimeout(function () { $('#saved-note').textContent = msg; }, 0);   // after save() writes its own note
+      var tripId = f.trip, trips = {}, from = 'Imported from ' + name + '.';
+      if (tripId === '__new') tripId = newTrip((f.tripName || '').trim() || name.replace(/\.csv$/i, ''), r.legs.map(function (l) { return l.depart; }), from).id;
+      r.legs.forEach(function (l) { var tid = tripId || '';
+        if (own && !tid && l.tripName) tid = (db.trips.filter(function (x) { return x.name === l.tripName; })[0] || trips[l.tripName] || (trips[l.tripName] = newTrip(l.tripName, [], from))).id;
+        addLeg(l, tid); });
+      noteLater('Imported ' + plural(r.legs.length, 'journey') + ' from ' + name + '.');
       csvPreview = null;
     });
     $('#dlg-ok').textContent = 'Import'; csvPreview = preview; preview();
@@ -440,45 +444,40 @@
   var scanBusy = false;
   function scanDialog(files, opt) {   // opt (the Windows app's pass inbox): title, intro, barcodeOnly, added(n)
     opt = opt || {};
-    files = Array.prototype.filter.call(files || [], function (f) { return /^image\//.test(f.type) || /\.(png|jpe?g|webp|heic|gif|bmp)$/i.test(f.name || ''); });
+    files = Array.prototype.filter.call(files || [], function (f) { return /^image\//.test(f.type) || /\.(png|jpe?g|webp|heic|gif|bmp|pkpass|pkpasses)$/i.test(f.name || '') || /apple\.pkpass/.test(f.type || ''); });
     if (!files.length) return; if (!window.TravelerAiScan) { alert('The boarding pass reader did not load.'); return; }
-    var tripOpts = '<option value="">(no trip)</option>' + db.trips.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join('') + '<option value="__new">A new trip, named below</option>';
     openDialog(opt.title || 'Read boarding passes', (opt.intro ? '<p class="hint">' + esc(opt.intro) + '</p>' : '') + '<p class="hint" id="scan-status" aria-live="polite">Reading ' + files.length + ' picture' + (files.length === 1 ? '' : 's') + ' on this device...</p>' +
-      '<div id="scan-list" class="scan-list"></div><div class="two">' + field('trip', 'Put them in', 'select', tripOpts) + field('tripName', 'New trip name (if a new trip)', 'text', 'Boarding passes', 'maxlength="80"') + '</div>',
+      '<div id="scan-list" class="scan-list"></div><div class="two">' + field('trip', 'Put them in', 'select', tripOptions('', true)) + field('tripName', 'New trip name (if a new trip)', 'text', 'Boarding passes', 'maxlength="80"') + '</div>',
       function (f) {
         if (scanBusy) return 'Still reading the pictures: a moment.';
-        var legs = [], seen = {};
-        db.legs.forEach(function (l) { seen[[l.mode, l.from, l.to, l.depart].join('|').toLowerCase()] = 1; });
+        var legs = [], seen = legKeys();
         Object.keys(f).forEach(function (k) { var m = k.match(/^s-add-(\d+)$/); if (!m || f[k] !== 'yes') return; var i = m[1], g = function (x) { return (f['s-' + x + '-' + i] || '').trim(); };
-          var l = { from: cleanPlace(g('from')), to: cleanPlace(g('to')), depart: g('date'), departTime: g('time'), ref: g('ref').slice(0, 40), seat: g('seat').slice(0, 6) };
-          if (l.from && l.to && l.depart && !seen[['flight', l.from, l.to, l.depart].join('|').toLowerCase()]) { seen[['flight', l.from, l.to, l.depart].join('|').toLowerCase()] = 1; legs.push(l); } });
+          var l = { mode: MODES.some(function (x) { return x.id === g('mode'); }) ? g('mode') : 'flight', from: cleanPlace(g('from')), to: cleanPlace(g('to')), depart: g('date'), departTime: g('time'), ref: g('ref').slice(0, 40), seat: g('seat').slice(0, 6) }, key = legKey(l.mode, l.from, l.to, l.depart);
+          if (l.from && l.to && l.depart && !seen[key]) { seen[key] = 1; l.carrier = AIRLINES[(l.ref.split(' ')[0] || '').toUpperCase()] || g('carrier').slice(0, 60);
+            l.notes = (l.seat ? 'Seat ' + l.seat + '. ' : '') + (g('how') === 'wallet' ? 'Read from a Wallet pass.' : 'Read from a boarding pass.'); legs.push(l); } });
         if (!legs.length) return 'Nothing new to add: each journey needs From, To and a date (or it is already in the log).';
         var tid = f.trip;
-        if (tid === '__new') { var ds = legs.map(function (l) { return l.depart; }).sort(), t = { id: uid(), name: ((f.tripName || '').trim() || 'Boarding passes').slice(0, 80), destination: '', start: ds[0], end: ds[ds.length - 1], currency: 'USD', notes: 'Read from boarding passes.' };
-          db.trips.push(t); tid = t.id; }
-        legs.forEach(function (l) { var e = estimate(l.from, l.to), al = AIRLINES[(l.ref.split(' ')[0] || '').toUpperCase()];
-          db.legs.push({ id: uid(), tripId: tid || '', mode: 'flight', from: l.from, to: l.to, depart: l.depart, departTime: l.departTime, arrive: '', carrier: al || '', ref: l.ref,
-            distanceKm: e == null ? '' : String(e), distanceEstimated: e != null, cost: '', currency: ((db.trips.filter(function (x) { return x.id === tid; })[0] || {}).currency || 'USD'),
-            notes: (l.seat ? 'Seat ' + l.seat + '. ' : '') + 'Read from a boarding pass.' }); });
+        if (tid === '__new') tid = newTrip((f.tripName || '').trim() || 'Boarding passes', legs.map(function (l) { return l.depart; }), 'Read from boarding passes.').id;
+        legs.forEach(function (l) { addLeg(l, tid); });
         if (opt.added) opt.added(legs.length);
-        var msg = 'Added ' + legs.length + ' flight' + (legs.length === 1 ? '' : 's') + ' from boarding passes.';
-        setTimeout(function () { $('#saved-note').textContent = msg; }, 0);
+        noteLater('Added ' + plural(legs.length, 'journey') + ' from boarding passes.');
       });
     $('#dlg-ok').textContent = 'Add';
     var list = $('#scan-list'), n = 0, done = 0, found = 0; scanBusy = true;
     function show(file, r) {
       var box = document.createElement('div'); box.className = 'scan-item';
-      var head = '<p class="scan-file"><b>' + esc(file.name || 'Pasted picture') + '</b>: ' + (r.legs.length ? (r.how === 'barcode' ? 'read from the barcode' : 'read from the printed text, please check it') : esc(r.note || 'nothing found')) + '</p>';
+      var head = '<p class="scan-file"><b>' + esc(file.name || 'Pasted picture') + '</b>: ' + (r.legs.length ? ({ barcode: 'read from the barcode', wallet: 'read from the Wallet pass' }[r.how] || 'read from the printed text, please check it') : esc(r.note || 'nothing found')) + '</p>';
       box.innerHTML = head + r.legs.map(function (l) { var i = n++; found++;
         var from = place(l.from) ? place(l.from)[0] : (AIRPORT_CITY(l.from) || l.from), to = place(l.to) ? place(l.to)[0] : (AIRPORT_CITY(l.to) || l.to);
-        return '<div class="three scan-leg">' + field('s-from-' + i, 'From', 'text', from, 'maxlength="80"') + field('s-to-' + i, 'To', 'text', to, 'maxlength="80"') +
-          field('s-date-' + i, 'Date', 'date', l.depart) + field('s-time-' + i, 'Departs', 'time', l.departTime || '') + field('s-ref-' + i, 'Flight', 'text', l.ref, 'maxlength="40"') +
+        return '<div class="three scan-leg"><input type="hidden" name="s-how-' + i + '" value="' + esc(r.how) + '"><input type="hidden" name="s-carrier-' + i + '" value="' + esc(l.carrier || '') + '">' +
+          field('s-mode-' + i, 'How', 'select', opts(MODES, l.mode || 'flight')) + field('s-from-' + i, 'From', 'text', from, 'maxlength="80"') + field('s-to-' + i, 'To', 'text', to, 'maxlength="80"') +
+          field('s-date-' + i, 'Date', 'date', l.depart) + field('s-time-' + i, 'Departs', 'time', l.departTime || '') + field('s-ref-' + i, 'Flight or train', 'text', l.ref, 'maxlength="40"') +
           field('s-seat-' + i, 'Seat', 'text', l.seat || '', 'maxlength="6"') + field('s-add-' + i, 'Add it', 'select', '<option value="yes" selected>yes</option><option value="no">no</option>') + '</div>'; }).join('');
       list.appendChild(box);
     }
     files.reduce(function (p, file) { return p.then(function () { return TravelerAiScan.read(file, { barcodeOnly: !!opt.barcodeOnly }).then(function (r) { show(file, r); }); })
       .then(function () { done++; var st = $('#scan-status'); if (st) st.textContent = done < files.length ? 'Read ' + done + ' of ' + files.length + '...' :
-        (found ? 'Found ' + found + ' flight' + (found === 1 ? '' : 's') + '. Check them, then Add.' : 'No boarding pass could be read. Try a sharper picture with the whole barcode in it.'); }); }, Promise.resolve())
+        (found ? 'Found ' + plural(found, 'journey') + '. Check them, then Add.' : 'No boarding pass could be read. Try a sharper picture with the whole barcode in it.'); }); }, Promise.resolve())
       .then(function () { scanBusy = false; }, function () { scanBusy = false; });
   }
   function AIRPORT_CITY(code) { var c = (window.TA_AIRPORTS || {})[String(code || '').toUpperCase()]; return c || ''; }
