@@ -2,9 +2,9 @@
 // the app opens and works with no connection. The travel log itself is never here: it stays in the page's local storage.
 // The page (index.html) is network first, so a new version shows as soon as there is a connection; the other files are
 // served from the device and refreshed in the background. Nothing from another site is kept except the web fonts.
-var CACHE = 'traveler-ai-v4';                                          // v4: the cookie note, the sample map, trip details (edits 24 to 26)
+var CACHE = 'traveler-ai-v5';                                          // v5: the cookie note, the sample map, trip details (edits 24 to 26), Michelin stars
 var FILES = ['./', 'index.html', 'styles.css', 'app.js', 'cities.js', 'places.js', 'world.js', 'map.js', 'home.js', 'planner.js', 'docs.js',
-  'insights.js', 'smartimport.js', 'receipts.js', 'rova-plus.js', 'pwa.js', 'consent.js', 'demo.js', 'tripdetail.js', 'basemap.js', 'mee/rova.js', 'favicon.svg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+  'insights.js', 'smartimport.js', 'receipts.js', 'michelin-data.js', 'michelin.js', 'rova-plus.js', 'pwa.js', 'consent.js', 'demo.js', 'tripdetail.js', 'basemap.js', 'mee/rova.js', 'favicon.svg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return Promise.all(FILES.map(function (f) { return c.add(f).catch(function () { /* a missing file never blocks the rest */ }); })); }).then(function () { return self.skipWaiting(); }));
 });

@@ -230,12 +230,12 @@
   TA.ics = ics;
 
   // ---- the tab ---------------------------------------------------------------------------------------------------
-  var SECTIONS = [['itinerary', 'Itinerary'], ['check', 'Trip check'], ['budget', 'Budget'], ['split', 'Split costs'], ['pack', 'Packing'], ['world', 'Jet lag and local facts']];
+  var SECTIONS = [['itinerary', 'Itinerary'], ['check', 'Trip check'], ['budget', 'Budget'], ['split', 'Split costs'], ['pack', 'Packing'], ['world', 'Jet lag and local facts'], ['michelin', 'Michelin stars']];
   function render() { var x = X(), esc = x.esc, trips = x.db.trips.slice().sort(function (a, b) { var o = { current: 0, upcoming: 1, past: 2 }; return (o[x.tripStatus(a)] - o[x.tripStatus(b)]) || (a.start || '').localeCompare(b.start || ''); });
     if (!trips.length) { root.innerHTML = '<div class="empty">Make a trip first (Trips, New trip), or load the sample trip, and plan it here.</div>'; return; }
     if (!tripOf(sel)) sel = (trips.filter(function (t) { return x.tripStatus(t) !== 'past'; })[0] || trips[0]).id;
     var t = tripOf(sel), issues = check(t).filter(function (c) { return c[0] === 'warn'; }).length;
-    var body = section === 'itinerary' ? renderItinerary(t) : section === 'check' ? renderCheck(t) : section === 'budget' ? renderBudget(t) : section === 'split' ? renderSplit(t) : section === 'pack' ? renderPack(t) : renderWorld(t);
+    var body = section === 'itinerary' ? renderItinerary(t) : section === 'check' ? renderCheck(t) : section === 'budget' ? renderBudget(t) : section === 'split' ? renderSplit(t) : section === 'pack' ? renderPack(t) : section === 'michelin' ? (TA.michelin ? TA.michelin.render(t) : '') : renderWorld(t);
     var b = budget(t), cs = checksOf(t);
     root.innerHTML = '<div class="toolbar"><label class="inline">Trip <select id="plan-trip">' + trips.map(function (x2) { return '<option value="' + esc(x2.id) + '"' + (x2.id === t.id ? ' selected' : '') + '>' + esc(x2.name) + ' (' + esc(x.STATUS[x.tripStatus(x2)]) + ')</option>'; }).join('') + '</select></label>' +
       '<span class="plan-acts"><button class="btn small ghost" data-act="ics" title="A calendar file with every journey, stay and plan, with check-in alarms">Add to calendar (.ics)</button><button class="btn small ghost" data-act="copy">Copy as text</button><button class="btn small ghost" data-act="print">Print</button></span></div>' +
@@ -284,7 +284,7 @@
   var tabBtn = document.getElementById('tab-plan'); if (tabBtn) tabBtn.addEventListener('click', render);
   // ---- the trip breakdown (09:50Z: "a travel breakdown trip page ... show each step, each action, each activity etc that
   // has been appointed to the trip"): the trip as days of steps, read only, in the shape the site edit thread's #trip/<id>
-  // page and Jarvis's /api/traveler/trips read. Each step names its Travel role, for agent and department use.
+  // page and the Windows app read. Each step names its Travel role, for agent and department use.
   // A receipt is an item with a receipt field (receipts.js), so its ref.list is 'items'.
   var KIND = { hotel: 'stay', transport: 'transport', activity: 'activity', daytrip: 'activity', landmark: 'activity', restaurant: 'food', food: 'food', drink: 'food', bar: 'food', expense: 'expense' };
   var ROLE = { journey: 'trv_ta_mobility', stay: 'trv_ta_planner', activity: 'trv_ta_planner', food: 'trv_ta_planner', transport: 'trv_ta_planner', expense: 'trv_ta_expense', receipt: 'trv_ta_import', reminder: 'trv_ta_docs', packing: 'trv_ta_planner' };
@@ -315,6 +315,7 @@
 
   TA.plan = { breakdown: breakdown, setting: setting, homeGuess: homeGuess, homeCur: homeCur, homeCity: homeCity, homeCountry: homeCountry, rate: rate, inCur: inCur, check: check, budget: budget, days: days, evText: evText,
     span: span, countriesOf: countriesOf, international: international, packFor: packFor, checksOf: checksOf, jetlag: jetlag, legsOf: legsOf, itemsOf: itemsOf, canon: canon, balances: balances, addDays: addDays,
+    current: function () { return sel; },
     show: function (tripId, sec) { if (tripId) sel = tripId; if (sec) section = sec; TA.tab('tab-plan'); render(); } };
   render();
 })();

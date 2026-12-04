@@ -473,6 +473,9 @@ fieldset.receipt legend { font-weight: 700; font-size: 14px; padding: 0 6px; } f
 .phase-head.future { border-color: #a9cbea; background: #eef5fc; } .phase-head.future b { color: #2f6fae; }
 .phase-head.past { border-color: #9fb3d6; background: #eaf0f9; } .phase-head.past b { color: #0b3d91; }
 .scan-phase { margin: -4px 0 12px; } .ph-future[hidden], .ph-past[hidden] { display: none; }
+/* Michelin stars in the Plan tab (michelin.js) */
+.mich-filter { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
+.ico.mich { color: #c8102e; font-size: 13px; letter-spacing: -1px; }
 
 /* legal pages and the cookie note (64h edit 24): quiet, small, left-aligned; the note is Claire-Tian's, in these colours */
 .page.legal:not(.logo-stage):not(.app) > .wrap { align-items: flex-start; text-align: left; max-width: 40rem; gap: .2rem; font-size: .88rem; line-height: 1.7; color: var(--fg-2); }
