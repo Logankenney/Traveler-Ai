@@ -339,8 +339,8 @@
     var hit = MODES.filter(function (x) { return x.id === s; })[0]; return hit ? hit.id : dflt; }
   function cleanPlace(v) {                      // "Lisbon / Lisbon Portela (LIS/LPPT)", "LIS", "Lisbon, Portugal" -> a known name
     var s = String(v || '').trim(); if (!s) return '';
-    var code = (s.match(/\(([A-Z]{3})(?:\/[A-Z]{4})?\)/) || s.match(/^([A-Z]{3})$/) || [])[1];
-    var tries = [s, s.split(' / ')[0], s.replace(/\s*\(.*?\)\s*/g, ' ').trim(), s.split(',')[0], s.split(' - ')[0], code || ''];
+    var code = (s.match(/\(([A-Z]{3})(?:\/[A-Z]{4})?\)/) || s.match(/^([A-Za-z]{3})$/) || [])[1];   // "jfk" too (TA-ALG-06)
+    var tries = [s, s.split(' / ')[0], s.replace(/\s*\(.*?\)\s*/g, ' ').trim(), s.split(',')[0], s.split(' - ')[0], (code || '').toUpperCase()];
     for (var i = 0; i < tries.length; i++) { var p = place(tries[i].trim()); if (p) return p[0]; }
     return s.replace(/\s*\(.*?\)\s*/g, ' ').split(' / ')[0].trim().slice(0, 80); }
   function toISO(v, dayFirst) { var s = String(v || '').trim(), m;
@@ -414,7 +414,7 @@
   var csvPreview = null;                        // the open CSV dialog's preview, redrawn when a choice changes
   $('#dlg-body').addEventListener('change', function () { if (csvPreview && $('#csv-preview')) csvPreview(); });
   dlg.addEventListener('close', function () { csvPreview = null; $('#dlg-ok').textContent = 'Save'; });
-  window.TravelerAiImport = { parse: parseCSV, legs: csvLegs, guess: guessColumns, place: cleanPlace, date: toISO, open: importCsvDialog };
+  window.TravelerAiImport = { parse: parseCSV, legs: csvLegs, guess: guessColumns, mode: guessMode, dayFirst: guessDayFirst, place: cleanPlace, date: toISO, key: legKey, open: importCsvDialog };
 
   // ---- boarding passes from screenshots and camera shots (Logan 2026-12-04 08:04Z: "lets add an ocr feature of
   // screenshots and camera shots of boarding passes"). scan.js reads the barcode, or else the printed text, on this device;
