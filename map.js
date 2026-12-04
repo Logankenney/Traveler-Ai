@@ -1,6 +1,9 @@
 // Traveler Ai route map (Logan 2026-12-04: "an animation feature that shows the travel from one location to the next,
 // animated by the type of travel and highlights the route traveled"). It plays a trip's journeys in date order: each one
 // is drawn in the style of its mode, a marker moves along it, and the part already travelled is highlighted.
+// Rev 2 (Logan 2026-12-04, through the project coordinator): the marker is the traveller in the mode of travel (a plane,
+// a train, a boat, a bicycle, a car, or on foot), the whole route is highlighted light blue before it is travelled and
+// turns dark blue as it is travelled, and every destination is a dot on the map.
 // It draws from cities.js and world.js on this page. Nothing is fetched and nothing leaves the device.
 (function () {
   'use strict';
@@ -14,19 +17,24 @@
 
   // How each mode is drawn. bend bows the line (a flight arcs up, a boat swings out); ties draws rails; loop is for an
   // outing that starts and ends in the same place.
+  // The colour says how far the traveller has got; the line's texture (dashes, rail ties, the bow) says the mode.
   var STYLE = {
-    flight:  { color: '#2b7bbf', width: 2.5, dash: [],      bend: 0.2 },
-    train:   { color: '#6a3fa8', width: 3,   dash: [],      bend: 0, ties: true },
-    boat:    { color: '#16807f', width: 2.5, dash: [10, 6], bend: -0.12 },
-    car:     { color: '#b4541f', width: 3.5, dash: [],      bend: 0 },
-    bicycle: { color: '#2f7d4f', width: 2.5, dash: [3, 5],  bend: 0 },
-    walk:    { color: '#7a5a1e', width: 3,   dash: [0.5, 6], bend: 0 }
+    flight:  { width: 2,   dash: [],       bend: 0.2 },
+    train:   { width: 2,   dash: [],       bend: 0, ties: true },
+    boat:    { width: 2,   dash: [9, 6],   bend: -0.12 },
+    car:     { width: 2.5, dash: [],       bend: 0 },
+    bicycle: { width: 2,   dash: [3, 5],   bend: 0 },
+    walk:    { width: 2.5, dash: [0.5, 6], bend: 0 }
   };
-  var GLOW = 'rgba(224, 92, 216, .38)', GLOW_PLAN = 'rgba(224, 92, 216, .2)', SEA = '#e9f1f7', LAND = '#f6f0e6', COAST = '#d9cdb8';
+  var TODO = '#a9d4f5', TODO_LINE = '#5d9fd8',            // light blue: the route still to travel
+      DONE = '#0b3d91', DONE_LINE = '#cfe3f7',            // dark blue: the route travelled
+      BAND = 8,                                           // width of the highlight band
+      RIDER = '#e05cd8', GLASS = '#d8ebfb',               // the traveller (Rova's orchid) and window glass
+      SEA = '#eef4f9', LAND = '#f6f0e6', COAST = '#d9cdb8';
   var GAP = 0.6;                          // seconds the marker rests in a city between journeys
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  var legs = [], skipped = [], total = 0, t = 0, playing = false, last = 0, sig = '', W = 0, H = 0, fit = null, shownLeg = -1, started = false;
+  var legs = [], skipped = [], total = 0, t = 0, playing = false, last = 0, sig = '', W = 0, H = 0, fit = null, shownLeg = -1, started = false, DPR = 0;
 
   // ---- geometry --------------------------------------------------------------------------------------------------
   function rad(d) { return d * Math.PI / 180; }
@@ -115,7 +123,7 @@
   // ---- drawing ---------------------------------------------------------------------------------------------------
   function size() {
     var w = Math.round(cv.clientWidth || cv.width || 900), h = Math.max(260, Math.min(560, Math.round(w * 0.56))), dpr = window.devicePixelRatio || 1;
-    if (w !== W || h !== H) { W = w; H = h; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); if (cv.style) cv.style.height = h + 'px'; }
+    if (w !== W || h !== H || dpr !== DPR) { W = w; H = h; DPR = dpr; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); if (cv.style) cv.style.height = h + 'px'; }   // also on a move to a screen of another scale
     if (ctx.setTransform) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   function stroke(pts, color, width, dash) {
@@ -133,6 +141,101 @@
       acc += d;
     }
   }
+  function headingOf(pts, loop) {      // direction of travel at the end of a drawn path, in radians on screen
+    var n = pts.length; if (n < 2) return 0;
+    var a = pts[Math.max(0, n - (loop ? 2 : 4))], b = pts[n - 1];
+    return Math.atan2(b[1] - a[1], b[0] - a[0]);
+  }
+
+  // ---- the traveller: each mode drawn side on in a 20 x 20 box facing right, with the traveller in orchid ----------
+  // p is a running phase for wheels, pedals, legs and waves. Drawn with canvas paths only, so it looks the same on
+  // every computer (an emoji differs from system to system).
+  function circle(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); }
+  function poly(c, pts) { c.beginPath(); c.moveTo(pts[0], pts[1]); for (var i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); }
+  function line(c, pts, w, col) { c.beginPath(); c.moveTo(pts[0], pts[1]); for (var i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.lineWidth = w; c.strokeStyle = col; c.stroke(); }
+  function wheel(c, x, y, r, p, col) {
+    circle(c, x, y, r); c.fillStyle = col; c.fill();
+    circle(c, x, y, r * 0.45); c.fillStyle = '#fff'; c.fill();
+    line(c, [x + Math.cos(p) * r * 0.45, y + Math.sin(p) * r * 0.45, x - Math.cos(p) * r * 0.45, y - Math.sin(p) * r * 0.45], 0.8, col);
+  }
+  function rider(c, x, y, r) { circle(c, x, y, r); c.fillStyle = RIDER; c.fill(); }
+  var DRAW = {
+    flight: function (c, p) {
+      poly(c, [-9, -6, -9.8, -7.5, -6.8, -7.5, -3.5, -1.8]); c.fillStyle = DONE; c.fill();                  // tail fin
+      c.beginPath(); c.moveTo(-9.5, -2); c.lineTo(5.5, -2.3); c.quadraticCurveTo(10, -2, 10, 0.4);         // fuselage
+      c.quadraticCurveTo(9.6, 2.2, 6, 2.2); c.lineTo(-7.5, 2.2); c.closePath(); c.fill();
+      poly(c, [-1, 0.8, -4.8, 6.8, -2.4, 6.8, 3.4, 0.9]); c.fill();                                           // wing
+      poly(c, [6.3, -1.5, 8.8, -1.1, 9.2, 0, 6.3, 0]); c.fillStyle = GLASS; c.fill();                        // cockpit
+      rider(c, 7.3, -0.6, 1.05);
+      [-6, -4, -2, 0, 2].forEach(function (x) { circle(c, x + 1.2, -0.6, 0.55); c.fillStyle = GLASS; c.fill(); });
+    },
+    train: function (c, p) {
+      line(c, [-10.5, 7.4, 10.5, 7.4], 1, DONE);                                                             // rail
+      c.beginPath(); c.moveTo(-10, -5.5); c.lineTo(3.5, -5.5); c.quadraticCurveTo(10, -5, 10, 1.2);
+      c.lineTo(10, 4.2); c.lineTo(-10, 4.2); c.closePath(); c.fillStyle = DONE; c.fill();
+      poly(c, [5, -4, 7.2, -3.6, 8.8, 0, 5, 0]); c.fillStyle = GLASS; c.fill();                              // front window
+      [-8.5, -4.5].forEach(function (x) { c.fillStyle = GLASS; c.fillRect(x, -4, 3, 3.2); });
+      c.fillStyle = GLASS; c.fillRect(-0.5, -4, 3.8, 3.2); rider(c, 1.4, -2.2, 1.15);                         // the traveller at a window
+      line(c, [-10, 1.5, 10, 1.5], 0.8, GLASS);
+      [-6.5, -3, 3, 6.5].forEach(function (x) { wheel(c, x, 5.4, 1.7, p, DONE); });
+    },
+    boat: function (c, p) {
+      var w = Math.sin(p * 0.6) * 0.6; c.save(); c.translate(0, w);
+      poly(c, [-6, -1.5, 4, -1.5, 4, -6.5, -4.5, -6.5]); c.fillStyle = DONE; c.fill();                       // cabin
+      [-3.8, -1, 1.8].forEach(function (x) { c.fillStyle = GLASS; c.fillRect(x, -5.3, 1.6, 1.8); });
+      poly(c, [-1.5, -6.5, 1, -6.5, 1.5, -9.5, -1, -9.5]); c.fillStyle = DONE; c.fill();                     // funnel
+      poly(c, [-10, -1.5, 10, -1.5, 7, 4, -8, 4]); c.fill();                                                 // hull
+      line(c, [-9, 0.8, 8.6, 0.8], 0.8, GLASS);
+      rider(c, 7, -5.6, 1.3); line(c, [7, -4.3, 7, -1.6], 1.6, RIDER);                                         // the traveller on deck
+      c.restore();
+      c.beginPath(); for (var x = -10; x <= 10; x += 0.5) { var y = 6.4 + Math.sin(x * 0.9 + p) * 0.8; if (x === -10) c.moveTo(x, y); else c.lineTo(x, y); }
+      c.lineWidth = 1.1; c.strokeStyle = TODO_LINE; c.stroke();
+    },
+    car: function (c, p) {
+      poly(c, [-10, 3, -10, -1, -6, -2, -3, -6.2, 3.8, -6.2, 7, -2, 10, -0.8, 10, 3]); c.fillStyle = DONE; c.fill();
+      poly(c, [-2.4, -5.1, 3.2, -5.1, 5.4, -2, -4.6, -2]); c.fillStyle = GLASS; c.fill();                     // windows
+      rider(c, 1.6, -3.3, 1.3); line(c, [0.4, -5.1, 0.4, -2], 0.8, DONE);                                      // the traveller driving
+      circle(c, 9.3, 0.2, 0.7); c.fillStyle = '#ffe9a8'; c.fill();                                            // headlight
+      wheel(c, -5.5, 3.6, 2.6, p, DONE); wheel(c, 5.5, 3.6, 2.6, p, DONE);
+    },
+    bicycle: function (c, p) {
+      var rear = [-6, 5], front = [6, 5], crank = [-0.5, 5], seat = [-2.6, -0.8], bar = [4.2, -1.6];
+      [rear, front].forEach(function (q) { circle(c, q[0], q[1], 3.8); c.lineWidth = 1.3; c.strokeStyle = DONE; c.stroke();
+        line(c, [q[0] + Math.cos(p) * 3.8, q[1] + Math.sin(p) * 3.8, q[0] - Math.cos(p) * 3.8, q[1] - Math.sin(p) * 3.8], 0.6, DONE); });
+      line(c, [rear[0], rear[1], crank[0], crank[1], seat[0], seat[1], rear[0], rear[1]], 1.3, DONE);         // frame
+      line(c, [seat[0], seat[1], bar[0], bar[1], front[0], front[1]], 1.3, DONE); line(c, [bar[0], bar[1], crank[0], crank[1]], 1.3, DONE);
+      var hip = [-2.4, -2], sh = [2, -6.6], ped = [crank[0] + Math.cos(p) * 2.2, crank[1] + Math.sin(p) * 2.2];
+      var mx = (hip[0] + ped[0]) / 2 + 2.2, my = (hip[1] + ped[1]) / 2 - 1;                                   // knee
+      line(c, [hip[0], hip[1], mx, my, ped[0], ped[1]], 1.6, RIDER);                                           // leg on the pedal
+      line(c, [hip[0], hip[1], sh[0], sh[1], bar[0], bar[1] - 0.3], 1.6, RIDER);                               // back and arm
+      rider(c, 3, -8.6, 1.6);
+    },
+    walk: function (c, p) {
+      var s = Math.sin(p) * 0.55, hip = [0, 1.2], sh = [0.4, -4.6];
+      c.fillStyle = DONE; c.fillRect(-3.1, -5, 2.6, 4.6);                                                     // backpack
+      line(c, [hip[0], hip[1], hip[0] + Math.sin(s) * 7.6, hip[1] + Math.cos(s) * 7.6], 1.7, RIDER);          // legs
+      line(c, [hip[0], hip[1], hip[0] - Math.sin(s) * 7.6, hip[1] + Math.cos(s) * 7.6], 1.7, RIDER);
+      line(c, [hip[0], hip[1], sh[0], sh[1]], 1.9, RIDER);                                                     // body
+      line(c, [sh[0], sh[1] + 0.4, sh[0] - Math.sin(s) * 5, sh[1] + 0.4 + Math.cos(s) * 5], 1.4, RIDER);      // arm
+      rider(c, 0.8, -7.4, 2);
+    }
+  };
+  // c: a 2d context; heading in radians; r is the drawing's half size in pixels
+  function traveller(c, mode, x, y, heading, p, r) {
+    var left = Math.cos(heading) < 0, a = left ? Math.atan2(Math.sin(heading), -Math.cos(heading)) : heading;
+    var lim = mode === 'flight' ? 0.7 : 0.35; a = Math.max(-lim, Math.min(lim, a));
+    c.save(); c.translate(x, y); if (left) c.scale(-1, 1); c.rotate(a); c.scale(r, r);
+    if (c.setLineDash) c.setLineDash([]); c.lineCap = 'round'; c.lineJoin = 'round';
+    (DRAW[mode] || DRAW.car)(c, p || 0);
+    c.restore();
+  }
+  function marker(x, y, mode, heading, p) {
+    if (ctx.setLineDash) ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(x, y, 18, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = DONE; ctx.stroke();
+    traveller(ctx, mode, x, y, heading, p, 1.25);
+  }
+
   function land(k) {
     ctx.fillStyle = SEA; ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = 'rgba(43, 123, 191, .08)'; ctx.lineWidth = 1; if (ctx.setLineDash) ctx.setLineDash([]);
@@ -156,42 +259,44 @@
     if (view && view.hidden) return;
     size(); var k = scale(); land(k); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     var reached = {}, head = null, current = -1;
-    legs.forEach(function (g, i) {
-      var st = STYLE[g.mode], pts = screenPath(g, k);
-      stroke(pts, hexA(st.color, 0.28), st.width, st.dash.length ? st.dash : [5, 5]);           // the route still to go
+    var paths = legs.map(function (g) { return screenPath(g, k); }), heading = 0, mode = null, lastAt = null;
+    paths.forEach(function (pts, i) {                                                          // the whole route, light blue
+      var st = STYLE[legs[i].mode];
+      stroke(pts, TODO, BAND, []);
+      stroke(pts, TODO_LINE, st.width, st.dash); if (st.ties) ties(pts, TODO_LINE);
+    });
+    legs.forEach(function (g, i) {                                                             // what is travelled, dark blue
+      var st = STYLE[g.mode], pts = paths[i];
       var f = Math.max(0, Math.min(1, (t - g.start) / g.dur)); if (f <= 0) return;
       var done = partOf(pts, ease(f));
-      stroke(done, g.planned ? GLOW_PLAN : GLOW, st.width + 8, []);                              // the highlight of what is travelled
-      stroke(done, st.color, st.width, st.dash);
-      if (st.ties) ties(done, st.color);
+      stroke(done, DONE, BAND, []);
+      stroke(done, DONE_LINE, st.width, st.dash); if (st.ties) ties(done, DONE_LINE);
       reached[g.from] = true; if (f >= 1) reached[g.to] = true;
-      if (f < 1 || (t - g.start - g.dur) < GAP) { head = done[done.length - 1]; current = i; }
+      var h = headingOf(done.length > 1 ? done : pts.slice(0, 2), g.loop);
+      lastAt = { at: done[done.length - 1], heading: h, mode: g.mode };
+      if (f < 1 || (t - g.start - g.dur) < GAP) { head = done[done.length - 1]; current = i; heading = h; mode = g.mode; }
     });
-    if (t >= total) current = -1;
-    // places
-    var seen = {};
+    if (t >= total) { current = -1; if (lastAt) { head = lastAt.at; heading = lastAt.heading; mode = lastAt.mode; } }
+    // every place is a dot: dark blue once reached, white ringed light blue before; the next destination is ringed
+    var seen = {}, next = current >= 0 ? legs[current].to : null;
     legs.forEach(function (g) {
       [[g.from, g.geo[0]], [g.to, g.geo[g.geo.length - 1]]].forEach(function (c) {
         if (seen[c[0]]) return; seen[c[0]] = true; var p = project(c[1][0], c[1][1], k), on = reached[c[0]];
-        ctx.beginPath(); ctx.arc(p[0], p[1], on ? 5 : 4, 0, Math.PI * 2); ctx.fillStyle = on ? '#a0308f' : '#fff'; ctx.fill();
-        ctx.lineWidth = 2; ctx.strokeStyle = on ? '#fff' : '#a0308f'; if (ctx.setLineDash) ctx.setLineDash([]); ctx.stroke();
+        if (ctx.setLineDash) ctx.setLineDash([]);
+        if (c[0] === next && !on) { ctx.beginPath(); ctx.arc(p[0], p[1], 10, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = TODO_LINE; ctx.stroke(); }
+        ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, Math.PI * 2); ctx.fillStyle = on ? DONE : '#fff'; ctx.fill();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = on ? '#fff' : TODO_LINE; ctx.stroke();
         label(c[0], p[0], p[1], on);
       });
     });
-    // the moving marker, in the mode of the journey under way
-    if (head && current >= 0) {
-      var g = legs[current], st = STYLE[g.mode];
-      ctx.beginPath(); ctx.arc(head[0], head[1], 14, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = st.color; ctx.stroke();
-      ctx.font = '15px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000';
-      ctx.fillText(g.icon, head[0], head[1] + 1);
-    }
+    // the traveller, in the mode of the journey under way (and resting at the last place when the route is done)
+    if (head && mode) marker(head[0], head[1], mode, heading, t * 9);
     if (!legs.length) {
       ctx.font = '15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#5a5060';
       ctx.fillText('Add journeys between places Traveler Ai knows to see them here.', W / 2, H / 2);
     }
     caption(current);
   }
-  function hexA(hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
 
   function caption(i) {
     if (i === shownLeg && !(i < 0 && t >= total)) return; shownLeg = i;
@@ -204,11 +309,19 @@
   function notes() {
     if (!notesEl) return;
     var html = '<span class="legend">' + Object.keys(STYLE).map(function (m) { var mo = TA.view().modeOf(m);
-      return '<span><i class="sw sw-' + m + '" aria-hidden="true"></i>' + mo.icon + ' ' + esc(mo.label) + '</span>'; }).join('') +
-      '<span><i class="sw sw-hl" aria-hidden="true"></i>Travelled so far</span></span>';
+      return '<span><canvas class="mi" data-mode="' + m + '" width="30" height="30" aria-hidden="true"></canvas><i class="sw sw-' + m + '" aria-hidden="true"></i>' + esc(mo.label) + '</span>'; }).join('') +
+      '<span><i class="sw sw-todo" aria-hidden="true"></i>Route to travel</span>' +
+      '<span><i class="sw sw-hl" aria-hidden="true"></i>Travelled so far</span>' +
+      '<span><i class="dot" aria-hidden="true"></i>Destination</span></span>';
     if (skipped.length) html += '<span class="skipped">Not on the map, because the place is not in Traveler Ai\'s list yet: ' +
       skipped.map(function (l) { return esc((l.from || '?') + ' to ' + (l.to || '?')); }).join('; ') + '.</span>';
     notesEl.innerHTML = html;
+    var icons = notesEl.querySelectorAll ? notesEl.querySelectorAll('canvas.mi') : [];
+    Array.prototype.forEach.call(icons || [], function (c) {        // the legend shows the same traveller the map does
+      var x = c.getContext && c.getContext('2d'); if (!x) return; var r = window.devicePixelRatio || 1;
+      c.width = 30 * r; c.height = 30 * r; c.style.width = '30px'; c.style.height = '30px';
+      x.setTransform(r, 0, 0, r, 0, 0); traveller(x, c.getAttribute('data-mode'), 15, 15, 0, 0.8, 1.2);
+    });
   }
 
   // ---- playback --------------------------------------------------------------------------------------------------
