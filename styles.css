@@ -217,6 +217,9 @@ dialog form { padding: 20px 22px; }
 
 /* route map: the traveller moves in the mode of travel; the route is light blue ahead and dark blue once travelled; each place is a dot */
 .map-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.map-stats { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; margin: 0 2px 10px; font-size: .92rem; color: var(--fg-2); }
+.map-stats b { color: var(--fg); font-weight: 700; }
+.map-stats .modes { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; }
 .route-map { display: block; width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--rule); background: #eef4f9; }
 .map-now { font-weight: 600; min-height: 1.4em; margin: 10px 2px 4px; }
 .map-notes .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; }

@@ -104,10 +104,13 @@
     <div id="view-map" class="map-view">
       <div class="map-bar">
         <label for="map-trip" class="sr">Trip to play</label><select id="map-trip"><option value="all">All journeys</option></select>
+        <label for="map-year" class="sr">Year to play</label><select id="map-year"><option value="all">Every year</option></select>
         <button type="button" class="btn small" id="map-play" aria-pressed="false">Play</button>
         <button type="button" class="btn small ghost" id="map-restart">Restart</button>
         <label for="map-speed" class="small">Speed</label><select id="map-speed"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select>
+        <button type="button" class="btn small ghost" id="map-poster" title="Save the whole route as a picture, made on this device">Save poster</button>
       </div>
+      <div id="map-stats" class="map-stats" aria-live="polite"></div>
       <canvas id="route-map" class="route-map" width="900" height="500" role="img" aria-label="Map of the route, travelled journey by journey in date order"></canvas>
       <p id="map-now" class="map-now" aria-live="polite"></p>
       <p id="map-notes" class="map-notes small"></p>
