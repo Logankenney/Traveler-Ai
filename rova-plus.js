@@ -1,6 +1,6 @@
 // Rova, more answers (Rev 3, 2026-12-04, "Make Traveler AI 100x better"). Rova keeps its rules: an AI agent, answers only
 // from the log (and the general facts in places.js, said as general), never books, pays or sends anything. These add
-// answers for countries, records, CO2, the budget, countdowns, reminders, packing, the trip check, the day's plan, jet
+// answers for countries, records, the budget, countdowns, reminders, packing, the trip check, the day's plan, jet
 // lag, plugs, money and emergency numbers abroad, who owes whom, badges, a year in review and where to go next.
 (function () {
   'use strict';
@@ -20,7 +20,6 @@
     if (/countr|continent|flags?\b/.test(s) && I) { var a = I.compute('all'), cs = Object.keys(a.countries).map(function (k) { return a.countries[k]; });
       return [cs.length ? 'From your finished journeys: ' + cs.length + ' countr' + (cs.length === 1 ? 'y' : 'ies') + ' on ' + Object.keys(a.continents).length + ' continent' + (Object.keys(a.continents).length === 1 ? '' : 's') + ':\n' + cs.map(function (p) { return p.flag + ' ' + p.country; }).join(', ') + '.' :
         'No countries yet: countries count for finished journeys between known cities.', 'compass']; }
-    if (/co2|carbon|footprint|emission/.test(s) && I) { var c = I.compute('all'); return ['Roughly ' + Math.round(c.co2).toLocaleString() + ' kg CO2e for your share of ' + c.legs.length + ' finished journeys (' + Math.round(c.km).toLocaleString() + ' km). A rough estimate from average factors per passenger-km, not an audit.', 'log']; }
     if (/longest|record|furthest|farthest|biggest/.test(s) && I) { var r = I.compute('all'); if (!r.longest) return ['No finished journeys with a distance yet.', 'compass'];
       return ['Your longest journey: ' + x.modeOf(r.longest.mode).icon + ' ' + r.longest.from + ' → ' + r.longest.to + ', ' + x.km(x.num(r.longest.distanceKm)) + ' on ' + x.fmtDate(r.longest.depart) + '. In all you have gone ' + (r.km / 40075).toFixed(2) + ' times around the world.', 'thumb']; }
     if (/badge|achiev|award|trophy/.test(s)) { return ['Your badges are on the Insights tab, each with how close you are. Open Insights to see them.', 'point']; }

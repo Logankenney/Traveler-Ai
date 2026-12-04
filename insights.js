@@ -1,6 +1,6 @@
 // Traveler Ai insights (Rev 3, 2026-12-04, "Make Traveler AI 100x better"). The Insights tab: countries and continents,
-// a calendar of days away, each year at a glance, records, the distance against the world and the Moon, a rough CO2
-// estimate, badges with their progress, favourite places by rating, "where next?" ideas from the places not yet reached,
+// a calendar of days away, each year at a glance, records, the distance against the world and the Moon,
+// badges with their progress, favourite places by rating, "where next?" ideas from the places not yet reached,
 // and Travel Wrapped, a picture of the year to save or share. Worked out on the page from the log; nothing is sent.
 (function () {
   'use strict';
@@ -11,7 +11,9 @@
   var root = $('#insights'); if (!root) return;
   var year = 'all';
   var EARTH = 40075, MOON = 384400;
-  // kg CO2e per passenger-km, rough public averages (flights include a short-haul uplift); an estimate, not an audit
+  // kg CO2e per passenger-km, rough public averages (flights include a short-haul uplift). Not shown on the page (Logan
+  // 2026-12-04 08:56Z: "remove the co2 visually, continue tracking it under a sustainability program"): compute() keeps
+  // it for Jarvis's sustainability program.
   function co2Factor(mode, km) { return mode === 'flight' ? (km < 1500 ? 0.18 : 0.15) : mode === 'train' ? 0.035 : mode === 'boat' ? 0.11 : mode === 'car' ? 0.17 : 0; }
   function canon(n) { var p = X().place(n); return p ? p[0] : String(n || '').trim(); }
   function inYear(d) { return year === 'all' || String(d || '').slice(0, 4) === year; }
@@ -77,10 +79,6 @@
     html += '<h3>Records</h3><ul class="records">' + [s.longest ? ['Longest journey', s.longest.from + ' → ' + s.longest.to + ', ' + x.km(x.num(s.longest.distanceKm))] : null, top ? ['Most visited', top + ' (' + s.places[top] + ' times)'] : null,
       topMode ? ['Favourite way to travel', x.modeOf(topMode).icon + ' ' + x.modeOf(topMode).label + ' (' + s.modes[topMode] + ' journey' + (s.modes[topMode] === 1 ? '' : 's') + ')'] : null, bm ? ['Busiest month', new Date('2000-' + bm + '-15').toLocaleDateString(undefined, { month: 'long' })] : null,
       s.firstDate ? ['On record since', x.fmtDate(s.firstDate)] : null, ['To the Moon', (100 * s.km / MOON).toFixed(1) + '% of the way']].filter(Boolean).map(function (r) { return '<li><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></li>'; }).join('') + '</ul>';
-    html += '<h3>CO2, roughly</h3><p>About <b>' + Math.round(s.co2).toLocaleString() + ' kg CO2e</b> for your share of these journeys' + (s.km ? ', ' + Math.round(1000 * s.co2 / s.km) + ' g a km on average' : '') + '.</p>' +
-      '<div class="bars">' + x.MODES.map(function (m) { var k = s.legs.filter(function (l) { return l.mode === m.id; }).reduce(function (a, l) { var d = x.num(l.distanceKm); return a + d * co2Factor(m.id, d); }, 0);
-        return k ? '<div class="bar"><span>' + m.icon + ' ' + esc(m.label) + '</span><span class="track"><span class="fill co2" style="width:' + (100 * k / Math.max(1, s.co2)).toFixed(1) + '%"></span></span><span class="v">' + Math.round(k).toLocaleString() + ' kg</span></div>' : ''; }).join('') + '</div>' +
-      '<p class="small">Rough averages per passenger-km (flight 150 to 180 g, car 170 g, ferry 110 g, train 35 g, bicycle and walking 0). An estimate for curiosity, not an audit.</p>';
     html += '<h3>Badges</h3><div class="badges">' + badges(s, all).map(function (b) { var got = b[2] >= b[3];
       return '<div class="bdg' + (got ? ' got' : '') + '"><span class="e" aria-hidden="true">' + b[0] + '</span><b>' + esc(b[1]) + '</b><span class="meter small-meter" aria-hidden="true"><span style="width:' + Math.min(100, 100 * b[2] / b[3]).toFixed(1) + '%"></span></span><span class="small">' + (got ? 'Earned' : Math.min(b[2], b[3]).toLocaleString() + ' / ' + b[3].toLocaleString()) + '</span></div>'; }).join('') + '</div>';
     var fav = x.db.items.filter(function (i) { return +i.rating >= 5; }).slice(-8).reverse();
