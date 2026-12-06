@@ -39,7 +39,7 @@
     (db.reminders || []).filter(function (r) { return r.tripId === id && !r.done; }).forEach(function (r) {   // check-in and cancellation reminders of upcoming journeys
       steps.push({ id: 'reminders:' + r.id, kind: 'reminder', date: r.date || '', time: '', title: r.title || 'Reminder', place: '', ref: { list: 'reminders', id: r.id }, cost: null }); });
     var days = {}; steps.forEach(function (s) { (days[s.date] = days[s.date] || []).push(s); });
-    return { trip: { id: t.id, name: t.name, destination: t.destination || '', stops: (t.stops || []).slice(), start: t.start || '', end: t.end || '', currency: t.currency || 'USD', notes: t.notes || '' },
+    return { trip: { id: t.id, name: t.name, destination: t.destination || '', origin: t.origin || '', stops: (t.stops || []).slice(), start: t.start || '', end: t.end || '', currency: t.currency || 'USD', notes: t.notes || '' },
       days: Object.keys(days).map(function (d) { return { date: d, steps: days[d] }; }), budget: null };
   }
   // every date from the start to the end gets a day (free days too), steps in time order, undated ones last

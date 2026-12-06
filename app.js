@@ -216,7 +216,10 @@
   // (the stops and the final one); "Destination" reads "Final Destination"; the Main currency box is gone, set once when the
   // trip is made from where it is made (locale.currency()); "invite friends to the trip", above Notes, by email for now.
   var MAX_DEST = 50, MAX_INVITES = 50, EMAIL = /^[^\s@<>()"',;]{1,64}@[^\s@<>()"',;]+\.[a-z]{2,}$/i;
-  function tripRoute(t) { return (t.stops || []).concat(t.destination ? [t.destination] : []).filter(Boolean); }
+  // Start Location (Logan 2026-12-06 02:05Z: "add a start location"): where the trip sets out from, the profile's home city for a
+  // new trip. It leads the route but is not one of the 50 destinations, and the Destinations layer does not count it.
+  function tripRoute(t) { return [t.origin || ''].concat(t.stops || [], t.destination ? [t.destination] : []).filter(Boolean); }
+  function homeCity() { var p = prof.profiles.filter(function (q) { return q.id === prof.active; })[0]; return (p && p.homeCity) || ''; }
   function stopRow(v) { return '<div class="stop-row"><input name="stop" type="text" list="cities" maxlength="80" aria-label="Location" placeholder="A city on the way" value="' + esc(v) + '">' +
     '<button type="button" class="btn small ghost" data-stop-del aria-label="Remove this location">×</button></div>'; }
   function inviteRow(i) { return '<li data-email="' + esc(i.email) + '"><span>' + esc(i.email) + '</span> <span class="pill ' + (i.status === 'joined' ? 'past' : 'upcoming') + '">' + (i.status === 'joined' ? 'Joined' : 'Invited') + '</span>' +
@@ -226,10 +229,11 @@
     var body = 'Hi,\n\nI am planning "' + (t.name || 'a trip') + '"' + (route.length ? ' to ' + route.join(', ') : '') + ' (' + when + ') and would love you to come.\n\n' +
       'I keep the plan in Traveler Ai: ' + location.origin + location.pathname.replace(/[^/]*$/, '') + (link ? '\nAdd me as a friend there: ' + link : '') + '\n\nSee you there!';
     return 'mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent('Join my trip: ' + (t.name || 'Traveler Ai')) + '&body=' + encodeURIComponent(body); }
-  function tripDialog(t) { var isNew = !t; t = t || { id: uid(), name: '', destination: '', stops: [], start: '', end: '', currency: locale.currency(), invites: [], notes: '' };
+  function tripDialog(t) { var isNew = !t; t = t || { id: uid(), name: '', origin: homeCity(), destination: '', stops: [], start: '', end: '', currency: locale.currency(), invites: [], notes: '' };
     var invites = (t.invites || []).map(function (i) { return Object.assign({}, i); });
     openDialog(isNew ? 'New trip' : 'Edit trip',
       field('name', 'Trip name', 'text', t.name, 'required maxlength="80" placeholder="e.g. Spring in Kyoto"') +
+      field('origin', 'Start Location', 'text', t.origin || '', 'list="cities" maxlength="80" placeholder="Where the trip sets out from"') +
       '<div class="field" id="stops-field"' + ((t.stops || []).length ? '' : ' hidden') + '>Locations on the way<div id="stops">' + (t.stops || []).map(stopRow).join('') + '</div></div>' +
       field('destination', 'Final Destination', 'text', t.destination, 'list="cities" maxlength="80"') +
       '<div class="loc-act"><span class="hint" id="stop-count"></span><button type="button" class="btn small ghost" id="add-stop">+ Location</button></div>' +   // Logan's green box
@@ -253,7 +257,7 @@
       if (invites.length >= MAX_INVITES) { $('#dlg-err').textContent = 'A trip can have up to ' + MAX_INVITES + ' invites.'; return; }
       $('#dlg-err').textContent = '';
       if (!invites.some(function (i) { return i.email === email; })) { invites.push({ email: email, status: 'invited', invited: today(), profile: '' }); $('#invites').insertAdjacentHTML('beforeend', inviteRow(invites[invites.length - 1])); }
-      var draft = { name: $('#dlg-body [name="name"]').value.trim(), destination: $('#dlg-body [name="destination"]').value.trim(), start: $('#dlg-body [name="start"]').value, end: $('#dlg-body [name="end"]').value,
+      var draft = { name: $('#dlg-body [name="name"]').value.trim(), origin: $('#dlg-body [name="origin"]').value.trim(), destination: $('#dlg-body [name="destination"]').value.trim(), start: $('#dlg-body [name="start"]').value, end: $('#dlg-body [name="end"]').value,
         stops: Array.prototype.map.call(box.querySelectorAll('input'), function (el) { return el.value.trim(); }).filter(Boolean) };
       var TV = window.TravelerAi.traveler, sent = null;                 // Traveler Profiles (traveler.js): an accepted invite becomes a friend
       if (TV && TV.invite) { try { sent = TV.invite(t.id, email); } catch (e) { /* profiles are an add-on */ } }
