@@ -2,8 +2,9 @@
 // animated asisted by Rova showing the plan * (add a voting on feature for actities int each plan) * and Rova
 // reccomendation then the travel support, show how it records and builds tracking, expenses splitting feature and
 // exemplify how Rova is your travel support along every step of the way"). Seven scenes play under the four step cards;
-// the card of the scene playing is lit, a click on a card jumps to it, and hovering pauses. With reduced motion nothing
-// plays by itself. A made-up example trip: nothing is read from or written to the travel log, and nothing is sent.
+// the card of the scene playing is lit, a click on a card jumps to it, and hovering pauses. The scenes play once, then the
+// last one stays (Logan 12:57Z: "do not repeat any animation after the first loop"); Rova acts out each scene as it plays
+// (window.TravelerAiScene). With reduced motion nothing plays by itself. A made-up example trip: nothing is read from or written to the travel log, and nothing is sent.
 (function () {
   'use strict';
   var stage = document.getElementById('wid-stage'), cards = Array.prototype.slice.call(document.querySelectorAll('.wid-steps [data-scene]:not([data-rova-ask])'));
@@ -36,21 +37,27 @@
       '<ul class="ws-split"><li><span class="ws-av2">A</span>Ana pays you <b>¥7,400</b></li><li><span class="ws-av2">S</span>Sam pays you <b>¥7,400</b></li></ul><div class="ws-btns"><span class="on">Mark paid</span></div>']];
   // no Ask Rova scene: Rova's conversation shows only when you click her (Logan 2026-12-06 10:57Z: "do not automatically
   // show her conversation pop out feature unless she is clicked upon")
-  var at = 0, timer = null, paused = false;
+  var at = 0, timer = null, paused = false, done = false;
+  // Rova's move for each scene: the map for the plan, the bookings laptop for the swap, the ticket for the train, the passport stamp
+  // for the log, the camera for the pictures, thumbs up for the split; she walks in with her rolling case
+  var POSE = ['map', 'laptop', 'ticket', 'stamp', 'camera', 'thumb'];
+  window.TravelerAiScene = { pose: POSE[0], done: false };
   stage.innerHTML = '<div class="ws-head"><span class="ws-av" aria-hidden="true">✦</span><b>Rova</b><span class="ws-step"></span></div><div class="ws-bubble" aria-live="polite"></div><div class="ws-screen"></div>' +
     '<div class="ws-dots">' + S.map(function (s, i) { return '<button type="button" data-ws="' + i + '" aria-label="Scene ' + (i + 1) + '"></button>'; }).join('') + '</div>';
   function show(i) { at = (i + S.length) % S.length; var s = S[at];
     stage.querySelector('.ws-step').textContent = ['Plan', 'Go', 'Share', 'Ask Rova'][s[0]];
-    stage.querySelector('.ws-bubble').textContent = s[1];
+    stage.querySelector('.ws-bubble').textContent = s[1]; window.TravelerAiScene = { pose: POSE[at] || 'wave', done: done };
     var scr = stage.querySelector('.ws-screen'); scr.innerHTML = s[2]; stage.classList.remove('play'); void stage.offsetWidth; stage.classList.add('play');
     cards.forEach(function (c) { c.classList.toggle('on', +c.getAttribute('data-scene') === s[0]); c.setAttribute('aria-pressed', String(+c.getAttribute('data-scene') === s[0])); });
     stage.querySelectorAll('[data-ws]').forEach(function (d) { d.classList.toggle('on', +d.getAttribute('data-ws') === at); });
     scr.querySelectorAll('.ws-count').forEach(function (n) { var to = +n.getAttribute('data-to'), t0 = null;
       if (still) { n.textContent = to; return; }
       (function step(ts) { t0 = t0 || ts; var k = Math.min(1, (ts - t0) / 900); n.textContent = Math.round(to * k); if (k < 1) requestAnimationFrame(step); })(performance.now()); }); }
-  // each scene holds 4.2s; the plan holds longer so Rova's adds land and can be read
-  function run() { clearTimeout(timer); if (still) return;
-    timer = setTimeout(function () { if (!paused && document.getElementById('features').classList.contains('active')) show(at + 1); run(); }, at === 0 ? 7000 : 4200); }
+  // each scene holds 4.2s; the plan holds longer so Rova's adds land and can be read; after the last scene it stops
+  function run() { clearTimeout(timer); if (still || done) return;
+    timer = setTimeout(function () { if (paused || !document.getElementById('features').classList.contains('active')) return run();
+      if (at === S.length - 1) { done = true; window.TravelerAiScene = { pose: POSE[at], done: true }; return; }
+      show(at + 1); run(); }, at === 0 ? 7000 : 4200); }
   cards.forEach(function (c) { c.addEventListener('click', function () { var k = +c.getAttribute('data-scene'); show(S.findIndex(function (s) { return s[0] === k; })); run(); }); });
   stage.addEventListener('click', function (e) { var d = e.target.closest('[data-ws]'); if (d) { show(+d.getAttribute('data-ws')); run(); } });
   [stage].concat(cards).forEach(function (el) { el.addEventListener('mouseenter', function () { paused = true; }); el.addEventListener('mouseleave', function () { paused = false; }); });
@@ -101,7 +108,8 @@ window.TravelerAiRovaChat = function (btn, act) {
 // restrictive to the box, no text only the coolest animatin process that Rova does, add visual of Rova, make it clickable
 // with a pop out text input that creates a thread conversation with Rova"). No card: Rova stands on the page, bigger than
 // its cell, going through its moves (wave, compass, boarding pass, journal, thumbs up) while a plane circles it on a dotted
-// orbit that passes behind and in front. A click opens a small window by Rova: type, and the thread grows, each answer
+// orbit that passes behind and in front. In step with the walkthrough, she acts out each scene; once it has played through, she
+// and the plane hold still (12:57Z), moving again only while you talk to her. A click opens a small window by Rova: type, and the thread grows, each answer
 // from Rova's own engine (app.js answer(): your log only, nothing sent). Rova acts out each answer. Esc or × closes it.
 (function () {
   'use strict';
@@ -113,8 +121,7 @@ window.TravelerAiRovaChat = function (btn, act) {
   var W = cv.width, H = cv.height, ctx = cv.getContext('2d');
   function size() { var w = Math.round(cv.clientWidth) || W, h = Math.round(cv.clientHeight) || H; if (w === W && h === H && cv.width === w * r) return; W = w; H = h; cv.width = W * r; cv.height = H * r; }
   size(); if (window.ResizeObserver) new ResizeObserver(function () { size(); if (still) frame(performance.now()); }).observe(cv); else window.addEventListener('resize', size);
-  var MOVES = ['wave', 'camera', 'laptop', 'map', 'compass', 'suitcase', 'ticket', 'stamp', 'log', 'thumb'],   // 11:23Z: camera, bookings, map, case, stamp
-      act = null, t0 = performance.now(), talk = null;
+  var act = null, t0 = performance.now(), talk = null, rest = null;
   // she walks in from the right edge of the screen each time What it does opens, then stays (Logan 11:17Z)
   var page = document.getElementById('features'), dock = btn.parentNode, wasOn = false, walk0 = null, WALK = 2600;
   function orbit(t, front) {                                         // the dotted orbit and its plane, half behind Rova, half in front
@@ -128,11 +135,13 @@ window.TravelerAiRovaChat = function (btn, act) {
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = front ? 1 : .75; ctx.fillText('✈️', 0, 0); }
     ctx.restore(); }
   function frame(now) {
-    var t = still ? 3.2 : (now - t0) / 1000, pose = act && now < act.until ? act.pose : talk && talk.open ? 'point' : MOVES[Math.floor(t / 2.6) % MOVES.length];
-    var on = !page || page.classList.contains('active'); if (on && !wasOn && !still) walk0 = now; wasOn = on;
+    var sc = window.TravelerAiScene || { pose: 'wave' }, busy = (act && now < act.until) || (talk && talk.open), t = still ? 3.2 : (now - t0) / 1000;
+    if (sc.done && !busy) { if (rest == null) rest = t; t = rest; } else if (rest != null) { t0 = now - rest * 1000; t = rest; rest = null; }   // held still after the first pass
+    var pose = act && now < act.until ? act.pose : talk && talk.open ? 'point' : sc.pose;
+    var on = !page || page.classList.contains('active'); if (on && !wasOn && !still && walk0 == null) walk0 = now; wasOn = on;   // she walks in once a visit
     var p = walk0 == null ? 1 : Math.min(1, (now - walk0) / WALK), walking = p < 1, step = walking ? Math.abs(Math.sin(t * 9)) * (1 - p * p) : 0;
     btn.style.transform = walking ? 'translateX(' + Math.round((1 - (1 - Math.pow(1 - p, 2))) * (window.innerWidth - dock.getBoundingClientRect().left + 30)) + 'px)' : '';
-    if (walking) pose = p > .8 ? 'wave' : 'down';
+    if (walking) pose = p > .8 ? 'wave' : 'suitcase';
     ctx.setTransform(r, 0, 0, r, 0, 0); ctx.clearRect(0, 0, W, H); if (!walking) orbit(t, false);
     // Rova in every pose fills x -122..102, y -216..8 at scale 1 (measured 12-06): a 224 square, set at 90% of the box, centred,
     // with a step bob while she walks

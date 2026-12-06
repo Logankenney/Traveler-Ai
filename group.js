@@ -83,7 +83,7 @@
     var acts = vis
       .map(function (i) { return { i: i, n: tally(votesOf(t.id, i.id)) }; }).filter(function (o) { return o.n.up + o.n.maybe + o.n.down; })
       .sort(function (a, b) { return b.n.score - a.n.score; }).slice(0, 3);
-    var bal = balances(t), pay = settle(bal), money = function (a, c) { return x.money(a, c); }, sec = document.createElement('div');
+    var bal = balances(t), pay = settle(bal), money = function (a, c) { return x.money(a, c, true); }   // with today's conversion beside it (12:57Z), sec = document.createElement('div');
     sec.className = 'sub group'; sec.id = 'trip-group';
     sec.innerHTML = '<div class="detail-head"><h3>Together</h3><span class="g-ppl">' + ppl.map(function (p) { return '<span class="g-who' + (p.me ? ' me' : '') + '">' + e(p.name) + '</span>'; }).join('') + '</span></div>' +
       '<div class="g-cols">' + (up ? '<div><h4>Votes</h4><label class="inline">Voting as <select id="g-voter">' + ppl.map(function (p) { return '<option value="' + e(p.who) + '"' + (p.who === v ? ' selected' : '') + '>' + e(p.name) + '</option>'; }).join('') + '</select></label>' +

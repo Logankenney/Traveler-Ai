@@ -131,7 +131,9 @@
   // "¥18,000 ($121.44 on Apr 4, 2025)".
   function money(n, cur, when) { cur = (cur || 'USD').toUpperCase(); var s;
     try { s = new Intl.NumberFormat(cur === 'USD' ? 'en-US' : undefined, { style: 'currency', currency: cur, maximumFractionDigits: 2 }).format(n); } catch (e) { s = n.toFixed(2) + ' ' + cur; }
-    var F = window.TravelerAiFx; return when == null || when === false || cur === 'USD' || !n || !F ? s : s + ' (' + F.label(n, cur, when === true ? '' : when) + ')'; }
+    var F = window.TravelerAiFx; return when == null || when === false || cur === shownCur() || !n || !F ? s : s + ' (' + F.label(n, cur, when === true ? '' : when) + ')'; }
+  // the currency amounts are shown in: US dollars, or the traveller's own once signed in (fx.js; Logan 12:57Z "usd unless they sign in")
+  function shownCur() { var F = window.TravelerAiFx; return F && F.cur ? F.cur() : 'USD'; }
   // Distance unit (Logan 2026-12-06 01:45Z: "change km to mi on the site and put a feature in the traveler profile to toggle
   // between mi (defualt) and km"). Logs keep kilometres (distanceKm); everything shown goes through dist(). The choice is
   // localStorage 'ta.units' ('mi', the default, or 'km'); TravelerAi.units.set() or the 'ta:units' event changes it.
@@ -198,13 +200,13 @@
   // a total keeps each currency, and beside them (hidden from Object.keys) its dollars, each cost at the rate of its own day
   function addTo(map, cur, n, date) { if (!n) return; cur = (cur || 'USD').toUpperCase(); map[cur] = (map[cur] || 0) + n;
     if (!('_usd' in map)) Object.defineProperties(map, { _usd: { value: 0, writable: true }, _wait: { value: {}, writable: true } });
-    var F = window.TravelerAiFx, v = cur === 'USD' ? n : F ? F.usd(n, cur, date) : null; if (v == null) map._wait[cur] = (map._wait[cur] || 0) + n; else map._usd += v; }
+    var F = window.TravelerAiFx, v = cur === shownCur() ? n : F ? F.usd(n, cur, date) : null; if (v == null) map._wait[cur] = (map._wait[cur] || 0) + n; else map._usd += v; }
   // in dollars; about a trip (trip true), in the trip's own currencies with the dollars beside them
-  function moneyList(map, trip) { map = map || {}; var ks = Object.keys(map); if (!ks.length) return money(0, 'USD');
+  function moneyList(map, trip) { var to = shownCur(); map = map || {}; var ks = Object.keys(map); if (!ks.length) return money(0, to);
     if (!('_usd' in map)) { var m = {}; ks.forEach(function (k) { addTo(m, k, map[k]); }); map = m; }          // made without dates: today's rates
-    var usd = money(Math.round(map._usd * 100) / 100, 'USD'), wait = Object.keys(map._wait), own = ks.map(function (k) { return money(map[k], k); }).join(' + ');
-    if (trip) return ks.length === 1 && ks[0] === 'USD' ? own : own + ' (' + (wait.length ? (map._usd ? usd + ' + ' : '') + 'USD pending' : usd) + ')';
-    return wait.length ? (map._usd ? usd + ' + ' : '') + wait.map(function (k) { return money(map._wait[k], k); }).join(' + ') + ' (USD pending)' : usd; }
+    var usd = money(Math.round(map._usd * 100) / 100, to), wait = Object.keys(map._wait), own = ks.map(function (k) { return money(map[k], k); }).join(' + ');
+    if (trip) return ks.length === 1 && ks[0] === to ? own : own + ' (' + (wait.length ? (map._usd ? usd + ' + ' : '') + to + ' pending' : usd) + ')';
+    return wait.length ? (map._usd ? usd + ' + ' : '') + wait.map(function (k) { return money(map._wait[k], k); }).join(' + ') + ' (' + to + ' pending)' : usd; }
   function tripCosts(tid) { var by = {}, all = {}, sb = {}, L = subs();
     db.items.filter(function (i) { return i.tripId === tid; }).forEach(function (i) { addSub(sb, i, L); by[i.category] = by[i.category] || {}; addTo(by[i.category], i.currency, num(i.cost), i.date); addTo(all, i.currency, num(i.cost), i.date); });
     db.legs.filter(function (l) { return l.tripId === tid; }).forEach(function (l) { by.transport = by.transport || {}; addTo(by.transport, l.currency, num(l.cost), l.depart); addTo(all, l.currency, num(l.cost), l.depart); });
@@ -611,7 +613,7 @@
         return [sb.icon + ' ' + sb.label + (tr ? ' on ' + tr.name : '') + ': ' + hits.length + ' logged, ' + moneyList(m, !!tr) + '.' + (hits.length ? '\n' + hits.slice(0, 6).map(function (i) { return '· ' + i.name + (num(i.cost) ? ' ' + money(num(i.cost), i.currency, i.date || true) : ''); }).join('\n') : ''), 'thumb']; }
       var subLines = function (map) { return L.filter(function (x) { return map[x.id]; }).map(function (x) { return x.icon + ' ' + x.label + ': ' + moneyList(map[x.id], true); }).join('\n'); };
       if (tr) { var c = tripCosts(tr.id); return [tr.name + ' so far: ' + moneyList(c.all, true) + '.\n' + CATS.filter(function (k) { return c.by[k.id]; }).map(function (k) { return k.icon + ' ' + k.label + ': ' + moneyList(c.by[k.id], true); }).join('\n') + (Object.keys(c.subs).length ? '\nActivities by sub-category:\n' + subLines(c.subs) : ''), 'thumb']; }
-      return ['Everything logged: ' + moneyList(t.spend) + ' (in US dollars, each cost at the rate of its own day).\n' + CATS.filter(function (k) { return t.cats[k.id]; }).map(function (k) { return k.icon + ' ' + k.label + ': ' + moneyList(t.cats[k.id]); }).join('\n'), 'thumb']; }
+      return ['Everything logged: ' + moneyList(t.spend) + ' (in ' + (shownCur() === 'USD' ? 'US dollars' : shownCur()) + ', each cost at the rate of its own day).\n' + CATS.filter(function (k) { return t.cats[k.id]; }).map(function (k) { return k.icon + ' ' + k.label + ': ' + moneyList(t.cats[k.id]); }).join('\n'), 'thumb']; }
     if (/far|distance|km|mile/.test(s) || (mode && /how many|count|times/.test(s))) { var list = mode ? [mode] : MODES;
       return [list.map(function (m) { var x = t.modes[m.id]; return m.icon + ' ' + m.label + ': ' + x.past + ' done, ' + dist(x.kmPast) + (x.future ? '; ' + x.future + ' planned, ' + dist(x.kmFuture) : ''); }).join('\n') +
         '\nDistances you did not type are straight-line estimates.', 'compass']; }

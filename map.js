@@ -319,7 +319,7 @@
     (DRAW[mode] || DRAW.car)(c, p || 0);
     c.restore();
   }
-  window.TravelerAiDraw = { traveller: traveller, colors: { todo: TODO, todoLine: TODO_LINE, done: DONE, doneLine: DONE_LINE } };   // the home page's globe draws the same travellers
+  window.TravelerAiDraw = { traveller: traveller, colors: { todo: TODO, todoLine: TODO_LINE, done: DONE, doneLine: DONE_LINE } };   // one place to draw the travellers
   function marker(x, y, mode, heading, p) {
     if (ctx.setLineDash) ctx.setLineDash([]);
     ctx.beginPath(); ctx.arc(x, y, 18, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
