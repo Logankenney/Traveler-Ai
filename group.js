@@ -110,7 +110,7 @@
   function splitDialog(t) { var x = X(), e = x.esc, ppl = travellers(t), recs = costed(t);
     x.openDialog('Who paid, who shares',
       '<p class="small">Each cost is shared evenly by the ticked travellers.</p><div class="g-split">' + recs.map(function (r, k) { var s = shares(t, r).map(function (q) { return q.who; });
-        return '<fieldset><legend>' + e(r.name || ((r.from || '') + ' → ' + (r.to || ''))) + ' <span class="meta">' + e(x.money(x.num(r.cost), r.currency)) + '</span></legend>' +
+        return '<fieldset><legend>' + e(r.name || ((r.from || '') + ' → ' + (r.to || ''))) + ' <span class="meta">' + e(x.money(x.num(r.cost), r.currency, r.date || r.depart || true)) + '</span></legend>' +
           '<label class="inline">Paid by <select name="paid-' + k + '">' + ppl.map(function (p) { return '<option value="' + e(p.who) + '"' + (p.who === payer(r) ? ' selected' : '') + '>' + e(p.name) + '</option>'; }).join('') + '</select></label> ' +
           ppl.map(function (p) { return '<label class="inline"><input type="checkbox" name="sh-' + k + '-' + e(p.who) + '"' + (s.indexOf(p.who) >= 0 ? ' checked' : '') + '> ' + e(p.name) + '</label>'; }).join(' ') + '</fieldset>'; }).join('') + '</div>',
       function () { var f = document.getElementById('dlg-body'); recs.forEach(function (r, k) { var sel = f.querySelector('[name="paid-' + k + '"]'); if (sel) r.paidBy = sel.value;

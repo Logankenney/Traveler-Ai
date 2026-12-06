@@ -68,7 +68,7 @@
     (b.subs || []).forEach(function (g) { by[g.id] = { id: g.id, label: g.label, icon: g.icon || '•', steps: 0, spend: {} }; });
     b.days.forEach(function (d) { d.steps.forEach(function (st) { if (!st.sub) return;
       var g = by[st.sub] = by[st.sub] || { id: st.sub, label: st.subLabel || st.sub, icon: st.subIcon || '•', steps: 0, spend: {} };
-      g.steps++; if (st.cost && st.cost.amount) x.addTo(g.spend, st.cost.currency || b.trip.currency, st.cost.amount); }); });
+      g.steps++; if (st.cost && st.cost.amount) x.addTo(g.spend, st.cost.currency || b.trip.currency, st.cost.amount, st.date); }); });
     var rank = function (id) { for (var i = 0; i < order.length; i++) if (order[i].id === id) return i; return 99; };
     return Object.keys(by).map(function (k) { return by[k]; }).filter(function (g) { return g.steps; }).sort(function (a, z) { return rank(a.id) - rank(z.id); });
   }
@@ -76,7 +76,7 @@
   // ---- the numbers that matter: for the traveller and for sharing (TA-ALG-12) --------------------------------------
   function metrics(b) {
     var x = L(), t = b.trip, all = [], spend = {}, places = {}, modes = {}, kmT = 0, nights = 0, stayCost = 0, rated = [];
-    b.days.forEach(function (d) { d.steps.forEach(function (s) { all.push(s); if (s.cost && s.cost.amount) x.addTo(spend, s.cost.currency || t.currency, s.cost.amount);
+    b.days.forEach(function (d) { d.steps.forEach(function (s) { all.push(s); if (s.cost && s.cost.amount) x.addTo(spend, s.cost.currency || t.currency, s.cost.amount, s.date);
       if (s.kind === 'journey') { kmT += s.km || 0; if (s.mode) modes[s.mode] = (modes[s.mode] || 0) + 1; }
       if (s.place && s.kind !== 'journey') places[x.cleanPlace(s.place).toLowerCase()] = x.cleanPlace(s.place);
       if (s.kind === 'journey') String(s.title || '').split(' → ').concat(s.to ? [s.to] : []).forEach(function (p) { p = x.cleanPlace(String(p).replace(/^Around /, '')); if (p) places[p.toLowerCase()] = p; });
@@ -114,7 +114,7 @@
       '<div class="map-stats tb-stats">' + tile(m.days, m.days === 1 ? 'day' : 'days', m.nights ? m.nights + (m.nights === 1 ? ' night' : ' nights') + ' booked' : (m.free ? m.free + ' free' : '')) +
         tile(m.places, m.places === 1 ? 'place' : 'places', m.placeNames.slice(0, 3).join(', ')) +
         tile(D(m.km), 'travelled', m.journeys + ' journey' + (m.journeys === 1 ? '' : 's') + ' ' + Object.keys(m.modes).map(function (k) { return x.modeOf(k).icon; }).join('')) +
-        tile(x.money(m.mainSpend, m.currency), 'spent', [m.perDay ? x.money(m.perDay, m.currency) + ' a day' : '', Object.keys(m.other).length ? '+ ' + x.moneyList(m.other) : ''].filter(Boolean).join(' · ')) +
+        tile(x.money(m.mainSpend, m.currency), 'spent', [m.perDay ? x.money(m.perDay, m.currency) + ' a day' : '', Object.keys(m.other).length ? '+ ' + x.moneyList(m.other, true) : ''].filter(Boolean).join(' · ')) +
         tile(m.activities + m.food, 'things done', m.activities + ' sights and activities · ' + m.food + ' food and drink') +
         (m.rating ? tile(m.rating.toFixed(1) + ' ★', 'average rating', m.top[0] ? 'Best: ' + m.top[0].title : '') : '') +
         (m.perNight ? tile(x.money(m.perNight, m.currency), 'a night', 'where you stayed') : '') +
@@ -126,21 +126,21 @@
         return '<button data-kind="' + k + '" aria-pressed="' + (kindFilter === k) + '">' + (k === 'all' ? 'Everything' : KICON[k] + ' ' + k.charAt(0).toUpperCase() + k.slice(1)) + '</button>'; }).join('') + '</div></div>' +
       (b.subs.length ? '<div class="cats tb-subs" role="group" aria-label="Activities by kind">' + b.subs.map(function (g) {
         return '<button data-sub="' + e(g.id) + '" aria-pressed="' + (subFilter === g.id) + '">' + e(g.icon) + ' ' + e(g.label) + ' <span class="meta">' + g.steps +
-          (Object.keys(g.spend).length ? ' · ' + e(x.moneyList(g.spend)) : '') + '</span></button>'; }).join('') + '</div>' : '') +
+          (Object.keys(g.spend).length ? ' · ' + e(x.moneyList(g.spend, true)) : '') + '</span></button>'; }).join('') + '</div>' : '') +
       '<ol class="tb-days">' + b.days.map(function (d) { var steps = d.steps.filter(function (s) { return (kindFilter === 'all' || s.kind === kindFilter) && (!subFilter || s.sub === subFilter); });
         if ((kindFilter !== 'all' || subFilter) && !steps.length) return '';
         var grouped = kindFilter !== 'all' && steps.some(function (s) { return s.sub; }), sRank = function (id) { for (var i = 0; i < b.subs.length; i++) if (b.subs[i].id === id) return i; return 99; };
         if (grouped) steps = steps.slice().sort(function (a, z) { return sRank(a.sub) - sRank(z.sub); });   // the activities under their sub-category, in time order within
-        var daySpend = {}; d.steps.forEach(function (s) { if (s.cost && s.cost.amount) x.addTo(daySpend, s.cost.currency || t.currency, s.cost.amount); });
+        var daySpend = {}; d.steps.forEach(function (s) { if (s.cost && s.cost.amount) x.addTo(daySpend, s.cost.currency || t.currency, s.cost.amount, s.date); });
         var dayKm = d.steps.reduce(function (a, s) { return a + (s.kind === 'journey' ? s.km || 0 : 0); }, 0);
         return '<li class="tb-day' + (d.date === x.today() ? ' today' : '') + '" id="day-' + e(d.date || 'any') + '"><div class="tb-dh"><b>' + (d.date ? (d.n > 0 ? 'Day ' + d.n + ' · ' : '') +
           e(new Date(d.date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })) : 'Any day') + '</b><span class="meta">' +
-          e([d.steps.length ? d.steps.length + ' step' + (d.steps.length === 1 ? '' : 's') : 'free day', dayKm ? D(dayKm) : '', Object.keys(daySpend).length ? x.moneyList(daySpend) : '', d.where].filter(Boolean).join(' · ')) + '</span>' + (d.flags && d.flags.length ? d.flags.map(function (f) { return '<span class="tb-flag">' + e(f) + '</span>'; }).join(' ') : '') + '</div>' +
+          e([d.steps.length ? d.steps.length + ' step' + (d.steps.length === 1 ? '' : 's') : 'free day', dayKm ? D(dayKm) : '', Object.keys(daySpend).length ? x.moneyList(daySpend, true) : '', d.where].filter(Boolean).join(' · ')) + '</span>' + (d.flags && d.flags.length ? d.flags.map(function (f) { return '<span class="tb-flag">' + e(f) + '</span>'; }).join(' ') : '') + '</div>' +
           (steps.length ? '<ul>' + steps.map(function (s, k) { var head = grouped && (k === 0 || steps[k - 1].sub !== s.sub) ? '<li class="tb-subhead">' + (s.sub ? e(s.subIcon || '•') + ' ' + e(s.subLabel || s.sub) : 'Other') + '</li>' : '', icon = s.kind === 'journey' ? '<canvas class="mi" data-mode="' + e(s.mode || 'walk') + '" width="34" height="34" aria-hidden="true"></canvas>' : (s.category ? x.catOf(s.category).icon : KICON[s.kind] || '•');
             return head + '<li class="tb-step k-' + e(s.kind) + '" id="step-' + e(s.id) + '"><span class="ico" aria-hidden="true">' + icon + '</span><div><span class="title">' + e(s.title) + '</span>' +
               (s.rating ? ' <span class="stars" aria-label="' + s.rating + ' stars">' + '★'.repeat(s.rating) + '</span>' : '') + '<br><span class="meta">' +
               e([s.time, s.kind === 'journey' && s.mode ? x.modeOf(s.mode).label : s.subLabel ? (s.category ? x.catOf(s.category).one + ', ' : '') + s.subLabel + (s.subGuessed ? ' (auto)' : '') : (s.category ? x.catOf(s.category).one : s.kind), s.place && s.kind !== 'journey' ? s.place : '', s.detail, s.km ? D(s.km) : '',
-                s.cost && s.cost.amount ? x.money(s.cost.amount, s.cost.currency || t.currency) + (s.cost.tax || s.cost.tip || s.cost.fees ? ' (incl. ' + [s.cost.tax ? 'tax ' + x.money(s.cost.tax, s.cost.currency) : '', s.cost.tip ? 'tip ' + x.money(s.cost.tip, s.cost.currency) : '', s.cost.fees ? 'fees ' + x.money(s.cost.fees, s.cost.currency) : ''].filter(Boolean).join(', ') + ')' : '') : ''].filter(Boolean).join(' · ')) + '</span>' +
+                s.cost && s.cost.amount ? x.money(s.cost.amount, s.cost.currency || t.currency, s.date || true) + (s.cost.tax || s.cost.tip || s.cost.fees ? ' (incl. ' + [s.cost.tax ? 'tax ' + x.money(s.cost.tax, s.cost.currency) : '', s.cost.tip ? 'tip ' + x.money(s.cost.tip, s.cost.currency) : '', s.cost.fees ? 'fees ' + x.money(s.cost.fees, s.cost.currency) : ''].filter(Boolean).join(', ') + ')' : '') : ''].filter(Boolean).join(' · ')) + '</span>' +
               (s.budgetShare ? '<span class="tb-share" title="Share of the trip budget"><i style="width:' + Math.min(100, s.budgetShare * 100).toFixed(1) + '%"></i></span>' : '') +
               ((s.flags || []).length ? '<br>' + s.flags.map(function (f) { return '<span class="tb-flag">' + e(f) + '</span>'; }).join(' ') : '') +
               (s.notes ? '<br><span class="meta">' + e(s.notes) + '</span>' : '') +
