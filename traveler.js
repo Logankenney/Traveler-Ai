@@ -331,10 +331,10 @@
     url: function (h) { return '#traveler/@' + (h || me().handle); },
     cardLink: function (level) { return me().handle ? link(level === 'friends' ? 'friends' : 'public') : ''; },
     invite: function (tripId, email) { var t = me(), e = String(email || '').trim().toLowerCase(), trip = X().db.trips.filter(function (x) { return x.id === tripId; })[0];
-      if (!trip || !/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(e)) return null;
+      if (typeof tripId !== 'string' || !tripId || !/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(e)) return null;   // a new trip is not saved yet: its name is read when shown
       var v = t.invites.filter(function (x) { return x.tripId === tripId && x.email === e; })[0];
-      if (!v) { if (t.invites.length >= 500) t.invites.shift(); v = { id: X().uid(), tripId: tripId, tripName: clean(trip.name, 60), email: e, sent: X().today(), status: 'sent' }; t.invites.push(v); store('trip_invite', { trip: tripId }); draw(); }
-      return { id: v.id, link: t.handle ? link('friends', '&trip=' + encodeURIComponent(clean(trip.name, 60))) : base() };
+      if (!v) { if (t.invites.length >= 500) t.invites.shift(); v = { id: X().uid(), tripId: tripId, tripName: trip ? clean(trip.name, 60) : '', email: e, sent: X().today(), status: 'sent' }; t.invites.push(v); store('trip_invite', { trip: tripId }); draw(); }
+      return { id: v.id, link: t.handle ? link('friends', trip ? '&trip=' + encodeURIComponent(clean(trip.name, 60)) : '') : base() };
     },
     accepted: function (inviteId, handle) { var t = me(), v = t.invites.filter(function (x) { return x.id === inviteId; })[0]; if (!v) return false; v.status = 'accepted'; if (HANDLE.test(handle || '')) v.handle = handle; store('trip_invite_accept', { trip: v.tripId }); draw(); return true; },
     confirmed: function () { var s = confirmed(); return { journeys: s.journeys, km: Math.round(s.km), countries: Object.keys(s.countries).sort(), cities: Object.keys(s.cities).sort(), trips: s.trips.length, badges: earned(s).map(function (b) { return b[2]; }) }; },

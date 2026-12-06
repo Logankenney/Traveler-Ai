@@ -482,19 +482,22 @@
   }
   // ---- what the journeys shown add up to (app.js mapTotals, TA-ALG-09) --------------------------------------------
   function n(x) { return Number(x).toLocaleString(); }
+  function D(k) { var u = window.TravelerAi && window.TravelerAi.units; return u ? u.fmt(k) : Math.round(k).toLocaleString() + ' km'; }   // a distance, in mi or km
+  function UN() { var u = window.TravelerAi && window.TravelerAi.units; return u ? u.get() : 'km'; }
+  function UV(k) { return Math.round(UN() === 'km' ? k : k * 0.621371); }   // a km figure as a number in the chosen unit
   function tile(big, lbl, sub, title) { return '<div class="tile"' + (title ? ' title="' + esc(title) + '"' : '') + '><b>' + esc(big) + '</b><span class="lbl">' + esc(lbl) + '</span>' + (sub ? '<span class="sub">' + esc(sub) + '</span>' : '') + '</div>'; }
   function totalsStrip() {
     if (!statsEl) return; var v = TA.view(), s = v.totals(shown);
     if (!s.journeys) { statsEl.innerHTML = s.planned ? tile(s.planned, 'planned', 'none travelled yet') : ''; return; }
     var modes = Object.keys(s.modes).sort(function (a, b) { return s.modes[b].km - s.modes[a].km; }), lg = s.longest, all = Math.max(1, s.km);
     statsEl.innerHTML = tile(n(s.journeys), s.journeys === 1 ? 'journey' : 'journeys', s.planned ? '+' + s.planned + ' planned' : '') +
-      tile(n(s.km) + ' km', n(s.miles) + ' miles') +
+      tile(D(s.km), 'travelled') +
       tile(s.aroundEarth.toFixed(s.aroundEarth < 10 ? 2 : 1) + '\u00d7', 'around the Earth') +
       tile(n(s.places), s.places === 1 ? 'place' : 'places') +
-      (lg && lg.km ? tile(n(lg.km) + ' km', 'longest', v.modeOf(lg.mode).icon + ' ' + lg.from + ' to ' + lg.to) : '') +
+      (lg && lg.km ? tile(D(lg.km), 'longest', v.modeOf(lg.mode).icon + ' ' + lg.from + ' to ' + lg.to) : '') +
       '<div class="tile wide"><span class="mix">' + modes.map(function (m) { var mo = v.modeOf(m);
-        return '<i class="mix-' + m + '" style="width:' + (100 * s.modes[m].km / all).toFixed(1) + '%" title="' + esc(mo.label + ': ' + n(s.modes[m].km) + ' km') + '"></i>'; }).join('') + '</span>' +
-      '<span class="lbl">' + modes.map(function (m) { var mo = v.modeOf(m); return '<span>' + mo.icon + ' ' + esc(mo.label) + ' ' + n(s.modes[m].km) + ' km</span>'; }).join('') + '</span></div>';
+        return '<i class="mix-' + m + '" style="width:' + (100 * s.modes[m].km / all).toFixed(1) + '%" title="' + esc(mo.label + ': ' + D(s.modes[m].km)) + '"></i>'; }).join('') + '</span>' +
+      '<span class="lbl">' + modes.map(function (m) { var mo = v.modeOf(m); return '<span>' + mo.icon + ' ' + esc(mo.label) + ' ' + D(s.modes[m].km) + '</span>'; }).join('') + '</span></div>';
   }
   // ---- outputs (Rev 7, 64h edit 20): one engine draws the route as a picture in four formats (story, square, landscape,
   // print), with the title, the numbers and the destinations; plus a summary to paste and the route as a file for Google
@@ -526,7 +529,7 @@
     var ts = fitFont(c, o.title, w - 2 * P, (tall ? 92 : 76) * u, '600', SERIF); c.fillStyle = '#1d1622'; c.fillText(o.title, P, y + ts * 0.82); y += ts + 8 * u;
     if (o.when) { c.fillStyle = '#5a5060'; c.font = '700 ' + 30 * u + 'px ' + FONT; c.fillText(o.when, P, y + 26 * u); y += 30 * u; }
     y += 30 * u;
-    var foot = 46 * u, gap = 30 * u, stats = [[n(o.s.journeys), o.s.journeys === 1 ? 'journey' : 'journeys'], [n(o.s.km) + ' km', n(o.s.miles) + ' miles'],
+    var foot = 46 * u, gap = 30 * u, stats = [[n(o.s.journeys), o.s.journeys === 1 ? 'journey' : 'journeys'], [n(UV(o.s.km)), UN() === 'km' ? 'kilometres' : 'miles'],
       [String(o.ds.length), o.ds.length === 1 ? 'destination' : 'destinations'], [o.s.aroundEarth.toFixed(o.s.aroundEarth < 10 ? 2 : 1) + '\u00d7', 'around the Earth']], map, col;
     if (wide) { map = [P, y, (w - 2 * P) * 0.64, h - y - P - foot]; col = [map[0] + map[2] + 56 * u, y, w - P - (map[0] + map[2] + 56 * u), map[3]]; }
     else { var rows = Math.ceil(o.ds.length / 3), dh = tall ? Math.min(420, 60 + Math.max(1, rows) * 50) * u : 92 * u, sh = 150 * u; map = [P, y, w - 2 * P, h - y - P - foot - sh - dh - 2 * gap]; col = [P, map[1] + map[3] + gap, w - 2 * P, sh + gap + dh]; }
@@ -566,9 +569,9 @@
   function summaryText() {
     var o = info(), s = o.s, lg = s.longest, tags = ['travel'].concat(o.ds.map(function (d) { return slug(d.name).replace(/-/g, ''); })).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).slice(0, 7);
     return [o.title + (o.when ? ' \u00b7 ' + o.when : ''),
-      n(s.journeys) + (s.journeys === 1 ? ' journey' : ' journeys') + ' \u00b7 ' + n(s.km) + ' km (' + n(s.miles) + ' miles) \u00b7 ' + s.aroundEarth.toFixed(2) + '\u00d7 around the Earth' + (s.planned ? ' \u00b7 ' + s.planned + ' planned' : ''),
+      n(s.journeys) + (s.journeys === 1 ? ' journey' : ' journeys') + ' \u00b7 ' + D(s.km) + ' \u00b7 ' + s.aroundEarth.toFixed(2) + '\u00d7 around the Earth' + (s.planned ? ' \u00b7 ' + s.planned + ' planned' : ''),
       o.ds.length ? 'Destinations: ' + o.ds.map(function (d) { return d.name + (d.arrivals > 1 ? ' (' + d.arrivals + '\u00d7)' : ''); }).join(', ') : '',
-      lg && lg.km ? 'Longest: ' + o.v.modeOf(lg.mode).icon + ' ' + lg.from + ' to ' + lg.to + ', ' + n(lg.km) + ' km' : '',
+      lg && lg.km ? 'Longest: ' + o.v.modeOf(lg.mode).icon + ' ' + lg.from + ' to ' + lg.to + ', ' + D(lg.km) : '',
       tags.map(function (x) { return '#' + x; }).join(' ')].filter(Boolean).join('\n');
   }
   // the route as data: each journey a line (split where it crosses the date line), each place a point
@@ -603,7 +606,7 @@
         if (p.kind === 'place') return '<Placemark><name>' + x(p.name) + '</name>' + (p.role === 'destination' ? '<styleUrl>#dest</styleUrl>' : '') + '<description>' + x(p.role + (p.reached ? ', reached ' + p.reached : '')) + '</description><Point><coordinates>' + co([g.coordinates]) + '</coordinates></Point></Placemark>';
         var nm = p.from === p.to ? 'Around ' + p.from : p.from + ' to ' + p.to, body = g.type === 'Point' ? '<Point><coordinates>' + co([g.coordinates]) + '</coordinates></Point>'
           : '<MultiGeometry>' + (g.type === 'LineString' ? [g.coordinates] : g.coordinates).map(function (l) { return '<LineString><tessellate>1</tessellate><coordinates>' + co(l) + '</coordinates></LineString>'; }).join('') + '</MultiGeometry>';
-        return '<Placemark><name>' + x(nm) + '</name><styleUrl>#' + (p.planned ? 'plan' : 'done') + '</styleUrl><description>' + x(p.mode + (p.date ? ', ' + p.date : '') + ', ' + p.km + ' km' + (p.planned ? ', planned' : '')) + '</description>' + body + '</Placemark>'; }).join('') +
+        return '<Placemark><name>' + x(nm) + '</name><styleUrl>#' + (p.planned ? 'plan' : 'done') + '</styleUrl><description>' + x(p.mode + (p.date ? ', ' + p.date : '') + ', ' + D(p.km) + (p.planned ? ', planned' : '')) + '</description>' + body + '</Placemark>'; }).join('') +
       '</Document></kml>\n';
   }
   function save(blob, name) { var a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }

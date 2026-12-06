@@ -31,7 +31,8 @@
     function who(d, r, fallback) { var n = (r && r.byName) || fallback; if (n) d.who[n] = 1; }
     logs().forEach(function (o) {
       var L = o.log, trips = {};
-      (L.trips || []).forEach(function (t) { trips[t.id] = t; var d = t.destination && at(t.destination); if (d) { d.trips[t.name || t.id] = 1; who(d, t, o.who); } });
+      (L.trips || []).forEach(function (t) { trips[t.id] = t;                    // every stop on the way and the final destination
+        (t.stops || []).concat(t.destination ? [t.destination] : []).forEach(function (n) { var d = at(n); if (d) { d.trips[t.name || t.id] = 1; who(d, t, o.who); } }); });
       (L.legs || []).forEach(function (l) {
         var d = at(l.to); if (!d || x.place(l.from) && x.place(l.from)[0] === d.name) return;   // a round trip is not an arrival
         var day = String(l.arrive || l.depart || '').slice(0, 10);

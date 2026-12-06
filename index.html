@@ -301,7 +301,7 @@
       <p>Traveler Ai keeps your travel log (trips, journeys, places, costs, ratings, notes, reminders and profiles) in this browser's storage on your device. It is not sent to us or to anyone else. You can export it as a file, import it, or clear it at any time; clearing your browser's site data deletes it.</p>
       <p>Your Traveler Profile (handle, bio, social links and privacy choices) is kept on this device too. When you share your card, the link itself carries only the parts you set to Public (or Public and Friends, for a friend card); we do not store it. Upcoming trips are kept to you unless you change that, and even then a card shows only the destination and month.</p>
       <p>Boarding pass and receipt scanning reads the picture in your browser. Nothing is uploaded, and the passenger name and booking code are not kept.</p>
-      <p>One outside service is reached when the map loads, unless you choose "device only" on the cookie note: OpenFreeMap (the map tiles, from OpenStreetMap data). Like any web request, it receives your IP address and browser details, under its own privacy terms. It receives nothing from your travel log. The typefaces are served by this site.</p>
+      <p>Two outside services are reached, unless you choose "device only" on the cookie note: OpenFreeMap (the map tiles, from OpenStreetMap data) when the map loads, and country.is, asked once a visit for the country of your connection so a new trip starts in your local currency. Like any web request, each receives your IP address and browser details, under its own privacy terms. Neither receives anything from your travel log. With "device only", a new trip takes its currency from your browser's language and region instead. Invites to a trip open an email in your own mail app: Traveler Ai sends nothing and keeps the addresses in your log on this device. The typefaces are served by this site.</p>
       <p>Rova, the assistant on the page, is automated and runs in your browser. There are no ads, no analytics and no selling or sharing of personal information.</p>
       <p>Signing in is not available yet. When it is, it will be optional: your email and password are kept by our sign-in provider, and for signed-in people only, the names of the pages and features opened, the travel profile in use and the time are recorded for up to a year, so we can see how Traveler Ai is used. This page will say so before it starts, and you will be asked at sign-up.</p>
       <p>Your rights: you can see, export, correct or delete everything Traveler Ai holds about you, because it is on your device. Where the law of your country (for example the GDPR in the EU and UK, or California's CCPA) gives you rights over data a service holds, you can use them by opening an issue on the <a href="https://github.com/Logankenney/Traveler-Ai/issues">project page</a>. Traveler Ai is not meant for children under 13 and does not knowingly collect their information. We do not respond to "Do Not Track" signals because nothing is tracked.</p>
@@ -318,14 +318,15 @@
         <li><b>traveler-ai.v1</b>, and one per extra profile: your travel log.</li>
         <li><b>traveler-ai-profiles</b>: the list of travel profiles and which one is in use.</li>
         <li><b>ta.traveler</b>: your Traveler Profile (handle, bio, social links, privacy choices, saved friends' cards and the trip invites you sent).</li>
-        <li><b>ta.units</b>: miles or kilometres for distances (miles unless you choose km).</li>
         <li><b>ta.maplook</b>: the map look you chose (Map, Light or Night).</li>
         <li><b>ta-consent</b>: your answer to the cookie note.</li>
+        <li><b>ta.units</b>: miles or kilometres, only once you choose kilometres.</li>
+        <li><b>ta.country</b> (for this visit only, in session storage): the country of your connection, after "allow", so a new trip starts in your currency.</li>
         <li><b>traveler-ai.notified</b>: the day reminders were last shown, only if you turn on notifications.</li>
         <li>An offline copy of the site's own files (and, if allowed, its fonts) in the browser's cache, so it opens with no connection. It never holds your travel log.</li>
       </ul>
       <p>These stay until you clear them and are never sent anywhere. Signing in, when it is offered, will add one more: <b>ta.session</b>, which keeps you signed in.</p>
-      <p>Outside service: OpenFreeMap map tiles see your IP address when the map loads. Choose "allow" to use them, or "device only" for the plain drawn map, with nothing leaving the browser. <button type="button" class="linkish" data-cookie-choice>Change your cookie choice</button>.</p>
+      <p>Outside services: OpenFreeMap map tiles see your IP address when the map loads, and country.is sees it once a visit to say which country a new trip is made in. Choose "allow" to use them, or "device only" for the plain drawn map, with nothing leaving the browser. <button type="button" class="linkish" data-cookie-choice>Change your cookie choice</button>.</p>
     </div>
   </section>
 
@@ -390,6 +391,7 @@
 <script src="michelin-data.js"></script>
 <script src="michelin.js"></script>
 <script src="destinations.js"></script>
+<script src="country.js"></script>
 <script src="docs.js"></script>
 <script src="insights.js"></script>
 <script src="smartimport.js"></script>
