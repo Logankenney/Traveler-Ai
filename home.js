@@ -14,6 +14,7 @@
   function show() {
     var id = (location.hash || '#' + first).slice(1);
     if (/^trip\//.test(id)) id = 'trip';                               // #trip/<id>: a trip's breakdown page (trip.js)
+    else if (/^traveler\//.test(id)) id = 'traveler';                 // #traveler/@handle: a traveller's card (traveler.js)
     var el = document.getElementById(id);
     if (!el || !el.classList || !el.classList.contains('page')) {
       var inner = el && el.closest ? el.closest('.page') : null;     // a link to something inside a page opens that page

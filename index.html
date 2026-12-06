@@ -33,6 +33,7 @@
       <a href="#how">How it works</a>
       <a href="#map">Travel Map</a>
       <a href="#app">Open the app</a>
+      <a href="#traveler">Profile</a>
       <a href="#rova">Rova</a>
       <a href="#faq">FAQ</a>
     </nav>
@@ -250,6 +251,12 @@
     <div class="wrap-wide"><div id="trip-page"><div class="empty">Open a trip in <a href="#app">the app</a> and choose Trip breakdown.</div></div></div>
   </section>
 
+  <section id="traveler" class="page traveler-page" aria-labelledby="traveler-h">
+  <!-- Traveler Profile (Logan 2026-12-05): a handle, social links, confirmed travel, badges, friends and per-field privacy,
+       made by traveler.js. #traveler is your own; #traveler/@handle?card=... is a card someone shared. -->
+    <div class="wrap-wide"><div id="traveler-root"><h2 id="traveler-h">Traveler Profile</h2></div></div>
+  </section>
+
   <section id="rova" class="page hero" aria-labelledby="rova-h">
     <div class="wrap">
       <h2 id="rova-h" class="h1">Meet Rova.</h2>
@@ -275,6 +282,7 @@
         <details><summary>What is Traveler Ai?</summary><p>A trip planner, travel tracker and trip recorder in one, with Rova, an AI agent, to answer questions about your trips. It runs in your browser.</p></details>
         <details id="faq-log"><summary>Where is my log kept?</summary><p>In this browser's local storage, on this device. Traveler Ai has no account, no server database, no tracking cookies and no analytics. Clearing your browser data clears the log, so export a copy to keep it.</p><p>The Travel Map's globe asks OpenFreeMap for map pictures of the places on screen, as any web map does. Your journeys are drawn on top in this browser and are never sent. Offline, the drawn map is used instead. Map data &copy; OpenStreetMap contributors.</p><p>Signing in is optional. If you sign in, your email and a count of the pages and features you open (for example Travel Map, Share &amp; save, Scan) are kept by our account service so we can see how Traveler Ai is used. Your trips, places, journeys and pictures are never sent. Sign out at any time from Account.</p><p>More in <a href="#privacy">Privacy</a> and <a href="#cookies">Cookies</a>.</p></details>
         <details><summary>Can I move my log to another device?</summary><p>Yes. Export it as a JSON file and import it on the other device. Trip items also export as a CSV for a spreadsheet.</p></details>
+        <details><summary>What is a Traveler Profile?</summary><p>Your traveller page: a handle, a picture, a bio, your social links, and the travel you have done, worked out from your log (countries, cities, distance, trips and badges). You choose who sees each part: Public, Friends or Only me. Share your card as a link, and add friends from the links they send you. Distances show in miles unless you switch to km on your profile.</p></details>
         <details><summary>Does Rova book or pay for anything?</summary><p>No. Rova logs, sums up and reminds. It never books, pays, messages anyone or shares your data. You do the booking.</p></details>
         <details><summary>How are distances worked out?</summary><p>As a straight-line estimate between known cities, marked "est." Type your own distance for an exact figure.</p></details>
         <details><summary>Does it work offline, and on my phone?</summary><p>Yes. Open the site once and it keeps working with no connection. Use "Install app" (or your browser's Add to Home Screen) to keep it on your phone or desktop like an app.</p></details>
@@ -291,6 +299,7 @@
       <h2 id="privacy-h">Privacy</h2>
       <p class="legal-date">Last updated 4 December 2026. Draft for attorney review.</p>
       <p>Traveler Ai keeps your travel log (trips, journeys, places, costs, ratings, notes, reminders and profiles) in this browser's storage on your device. It is not sent to us or to anyone else. You can export it as a file, import it, or clear it at any time; clearing your browser's site data deletes it.</p>
+      <p>Your Traveler Profile (handle, bio, social links and privacy choices) is kept on this device too. When you share your card, the link itself carries only the parts you set to Public (or Public and Friends, for a friend card); we do not store it. Upcoming trips are kept to you unless you change that, and even then a card shows only the destination and month.</p>
       <p>Boarding pass and receipt scanning reads the picture in your browser. Nothing is uploaded, and the passenger name and booking code are not kept.</p>
       <p>One outside service is reached when the map loads, unless you choose "device only" on the cookie note: OpenFreeMap (the map tiles, from OpenStreetMap data). Like any web request, it receives your IP address and browser details, under its own privacy terms. It receives nothing from your travel log. The typefaces are served by this site.</p>
       <p>Rova, the assistant on the page, is automated and runs in your browser. There are no ads, no analytics and no selling or sharing of personal information.</p>
@@ -308,6 +317,8 @@
       <ul class="legal-list">
         <li><b>traveler-ai.v1</b>, and one per extra profile: your travel log.</li>
         <li><b>traveler-ai-profiles</b>: the list of travel profiles and which one is in use.</li>
+        <li><b>ta.traveler</b>: your Traveler Profile (handle, bio, social links, privacy choices, saved friends' cards and the trip invites you sent).</li>
+        <li><b>ta.units</b>: miles or kilometres for distances (miles unless you choose km).</li>
         <li><b>ta.maplook</b>: the map look you chose (Map, Light or Night).</li>
         <li><b>ta-consent</b>: your answer to the cookie note.</li>
         <li><b>traveler-ai.notified</b>: the day reminders were last shown, only if you turn on notifications.</li>
@@ -338,6 +349,7 @@
       <a href="#features">What it does</a>
       <a href="#map">Travel Map</a>
       <a href="#app">Open the app</a>
+      <a href="#traveler">Profile</a>
       <a href="#rova">Rova</a>
       <a href="#faq">FAQ</a>
     </nav>
@@ -383,6 +395,7 @@
 <script src="smartimport.js"></script>
 <script src="receipts.js"></script>
 <script src="rova-plus.js"></script>
+<script src="traveler.js"></script>
 <script src="pwa.js"></script>
 </body>
 </html>
