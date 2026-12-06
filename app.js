@@ -230,9 +230,9 @@
     var invites = (t.invites || []).map(function (i) { return Object.assign({}, i); });
     openDialog(isNew ? 'New trip' : 'Edit trip',
       field('name', 'Trip name', 'text', t.name, 'required maxlength="80" placeholder="e.g. Spring in Kyoto"') +
-      '<div class="field">Locations<div id="stops">' + (t.stops || []).map(stopRow).join('') + '</div>' +
-        '<button type="button" class="btn small ghost" id="add-stop">+ Location</button> <span class="hint" id="stop-count"></span></div>' +
+      '<div class="field" id="stops-field"' + ((t.stops || []).length ? '' : ' hidden') + '>Locations on the way<div id="stops">' + (t.stops || []).map(stopRow).join('') + '</div></div>' +
       field('destination', 'Final Destination', 'text', t.destination, 'list="cities" maxlength="80"') +
+      '<div class="loc-act"><span class="hint" id="stop-count"></span><button type="button" class="btn small ghost" id="add-stop">+ Location</button></div>' +   // Logan's green box
       '<div class="two">' + field('start', 'Starts', 'date', t.start) + field('end', 'Ends', 'date', t.end) + '</div>' +
       '<div class="field">Invite friends to the trip<div class="invite-add"><input id="invite-email" type="email" maxlength="120" placeholder="friend@example.com" aria-label="Friend\'s email">' +
         '<button type="button" class="btn small" id="invite-send">Invite</button></div><ul class="invites" id="invites">' + invites.map(inviteRow).join('') + '</ul>' +
@@ -244,7 +244,7 @@
         delete d.stop; d.stops = stops; d.invites = invites;
         if (isNew) { d.id = t.id; d.currency = t.currency; db.trips.push(d); openTrip = d.id; } else Object.assign(t, d); });
     var box = $('#stops'), count = $('#stop-count');
-    function recount() { var n = box.children.length + 1; $('#add-stop').disabled = n >= MAX_DEST; count.textContent = n > 1 ? n + ' of ' + MAX_DEST + ' destinations' : ''; }
+    function recount() { var n = box.children.length + 1; $('#stops-field').hidden = n < 2; $('#add-stop').disabled = n >= MAX_DEST; count.textContent = n > 1 ? n + ' of ' + MAX_DEST + ' destinations' : ''; }
     $('#add-stop').addEventListener('click', function () { if (box.children.length + 1 >= MAX_DEST) return; box.insertAdjacentHTML('beforeend', stopRow('')); recount(); box.lastChild.querySelector('input').focus(); });
     box.addEventListener('click', function (e) { var b = e.target.closest('[data-stop-del]'); if (b) { b.parentNode.remove(); recount(); } });
     recount();

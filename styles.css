@@ -549,7 +549,9 @@ html.ta-demo #map .tm-stage { margin: 0; }
 /* the trip form: stops on the way and invites (edit 28) */
 #dlg .stop-row, #dlg .invite-add { display: flex; gap: 8px; align-items: center; margin: 0 0 6px; }
 #dlg .stop-row input, #dlg .invite-add input { flex: 1; min-width: 0; }
-#dlg #add-stop { justify-self: start; }
+
 #dlg #add-stop:disabled { opacity: .45; cursor: default; }
 #dlg .invites { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; color: var(--fg); }
 #dlg .invites li { display: flex; gap: 8px; align-items: center; overflow-wrap: anywhere; }
+#dlg .loc-act { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin: -4px 0 6px; }
+#dlg #stops-field[hidden] { display: none; }
