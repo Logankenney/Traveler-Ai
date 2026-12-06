@@ -659,7 +659,7 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .wid-steps .wid-rova > button { background: transparent; box-shadow: none; padding: 0; min-height: 13rem; outline: none; }
 .wid-steps .wid-rova > button::before { content: none; }
 .wid-steps .wid-rova > button:hover, .wid-steps .wid-rova > button:focus-visible, .wid-steps .wid-rova > button.on { transform: none; box-shadow: none; outline: none; }
-.wid-rova canvas { position: absolute; left: 50%; bottom: -1.6rem; width: 340px; height: 400px; transform: translateX(-50%); pointer-events: none; transition: transform .3s cubic-bezier(.2, 1.4, .4, 1), filter .3s ease; }
+.wid-rova canvas { position: absolute; left: 50%; bottom: .4rem; width: 170px; height: 200px;          /* Logan 10:56Z: "WAY smaller", in line with the cards */ transform: translateX(-50%); pointer-events: none; transition: transform .3s cubic-bezier(.2, 1.4, .4, 1), filter .3s ease; }
 .wid-rova button:hover canvas, .wid-rova button:focus-visible canvas, .wid-rova button[aria-expanded="true"] canvas { transform: translateX(-50%) scale(1.06); filter: drop-shadow(0 10px 18px rgba(160, 50, 140, .25)); }
 .wid-rova button:focus-visible canvas { filter: drop-shadow(0 0 0 var(--accent)) drop-shadow(0 6px 14px rgba(160, 50, 140, .45)); }
 .rova-pop { position: absolute; right: 0; top: calc(100% + 14px); width: min(360px, 92vw); z-index: 30; background: #fff; border-radius: 22px; border: 1px solid var(--rule);
@@ -676,5 +676,5 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .rp-form { display: flex; gap: .4rem; padding: .6rem .7rem .7rem; border-top: 1px solid var(--rule); }
 .rp-form input { flex: 1; border: 1px solid var(--rule); border-radius: 999px; padding: .5rem .9rem; font: inherit; font-size: .92rem; }
 .rp-form button { width: 2.3rem; border: 0; border-radius: 50%; background: var(--accent); color: #fff; font-size: 1.05rem; cursor: pointer; }
-@media (max-width: 860px) { .wid-rova canvas { width: 230px; height: 270px; } .rova-pop { position: fixed; left: 4vw; right: 4vw; width: auto; top: auto; bottom: 12px; } }
+@media (max-width: 860px) { .wid-rova canvas { width: 140px; height: 165px; } .rova-pop { position: fixed; left: 4vw; right: 4vw; width: auto; top: auto; bottom: 12px; } }
 @media (prefers-reduced-motion: reduce) { .rova-pop, .rp-msg.typing i { animation: none; } }
