@@ -153,3 +153,17 @@ reset role; set role anon; select as_user('');
 select 'anon searches a name (expect dana, public card only)', handle, why, card ? 'hc' as sees_home from ta_search_travelers('rivers');
 select 'anon searches a friends-only home city (expect 0)', count(*) from ta_search_travelers('naples');
 select 'anon type-ahead (expect Dana Rivers)', term from ta_search_suggest('dana');
+-- Rova's trip tips: only the recommender (service role) writes; a traveller reads and marks their own; no deletes
+reset role;   -- the owner stands in for the service role here
+select ta_tip_put((select uid from ta_travel_profiles where local_id = 'me' and owner = 'aaaaaaaa-0000-0000-0000-000000000001'), 'How about a week-long train trip to Kyoto? I can help you plan it.', array['Kyoto'], 'wish', 'advanced-v1');
+select ta_tip_put((select uid from ta_travel_profiles where local_id = 'me' and owner = 'aaaaaaaa-0000-0000-0000-000000000001'), 'paid 4111 1111 1111 1111');   -- refused: a card number
+reset role;
+set role authenticated;
+select as_user('aaaaaaaa-0000-0000-0000-000000000001');
+select 'A tip (expect Kyoto)', tip, places from ta_my_tip('me');
+update ta_profile_tips set opened = now();                       -- allowed: marks only
+update ta_profile_tips set tip = 'changed';                      -- refused
+select ta_tip_put((select uid from ta_travel_profiles where local_id = 'me' and owner = 'aaaaaaaa-0000-0000-0000-000000000001'), 'x');   -- refused: service role only
+delete from ta_profile_tips;                                     -- refused
+select as_user('bbbbbbbb-0000-0000-0000-000000000002');
+select 'B sees A tips (expect 0)', count(*) from ta_profile_tips;
