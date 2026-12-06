@@ -27,6 +27,14 @@
       '<div class="ws-route"><svg viewBox="0 0 300 70" aria-hidden="true"><path class="ws-path" d="M20 50 C 90 0, 200 0, 280 40"/><circle class="ws-dot" r="7" cx="0" cy="0"/></svg><div class="ws-eta"><span>Kyoto</span><b>🚆 44 min</b><span>Nara</span></div></div>'],
     [2, 'Logged as you go: every place, every cost, every mile on your map.',
       '<ul class="ws-log"><li style="--i:0">🍜 Ramen, Gion <b>¥2,400</b></li><li style="--i:1">🚕 Taxi to the station <b>¥1,800</b></li><li style="--i:2">🎟 Tea ceremony <b>¥18,000</b></li></ul><div class="ws-stats"><span><b class="ws-count" data-to="412">0</b> mi</span><span><b class="ws-count" data-to="9">0</b> places</span><span><b class="ws-count" data-to="3">0</b> days</span></div>'],
+    // collaborative trip pictures in the trip file (Logan 2026-12-06 11:04Z: "add to the share animation portion to show
+    // "collaborative trip pictures" in a trip file"): everyone's photos land in one file for the trip, each marked by who took it
+    [2, 'Everyone’s photos land in one trip file. Ana, Sam and you, all in one place.',
+      '<div class="ws-file"><div class="ws-fhead"><span class="ws-ficon" aria-hidden="true">📁</span><b>Kyoto with Ana and Sam</b><span>Collaborative trip pictures</span></div><ul class="ws-pics">' +
+      [['⛩️', 'A', '#f6c9a8,#e07a5f'], ['🍵', 'S', '#cfe8c9,#6aa56b'], ['🦌', 'Y', '#f3e3b5,#c99a3b'], ['🎋', 'A', '#d4ecd0,#3f8f5a'],
+       ['🚣', 'S', '#cfe3f5,#4a86c5'], ['🏯', 'Y', '#f1d5e8,#a0328c'], ['🏮', 'A', '#f9d6b8,#d3542f'], ['🍜', 'S', '#f5e1c8,#b9783a']].map(function (p, i) {
+        return '<li style="--i:' + i + ';background:linear-gradient(135deg,' + p[2] + ')"><span aria-hidden="true">' + p[0] + '</span><i>' + p[1] + '</i></li>'; }).join('') +
+      '</ul><p class="ws-note">📷 <b class="ws-count" data-to="128">0</b> photos · 3 travellers</p></div>'],
     [2, 'Split evenly between the three of you. Here is who owes what.',
       '<ul class="ws-split"><li><span class="ws-av2">A</span>Ana pays you <b>¥7,400</b></li><li><span class="ws-av2">S</span>Sam pays you <b>¥7,400</b></li></ul><div class="ws-btns"><span class="on">Mark paid</span></div>']];
   // no Ask Rova scene: Rova's conversation shows only when you click her (Logan 2026-12-06 10:57Z: "do not automatically
