@@ -68,7 +68,8 @@
     dlg = el('dialog', { id: 'acct-dlg', class: 'acct-dlg', 'aria-labelledby': 'acct-h' }); document.body.appendChild(dlg);
     btn.addEventListener('click', open); return true;
   }
-  function paint() { var s = session(); if (!btn) return; btn.textContent = s ? 'Account' : 'Sign in'; btn.title = s ? 'Signed in as ' + s.email : 'Sign in to Traveler Ai'; }
+  function paint() { var s = session(); try { window.dispatchEvent(new CustomEvent('ta:account', { detail: { on: !!s } })); } catch (e) { /* old browser */ }
+    if (!btn) return; btn.textContent = s ? 'Account' : 'Sign in'; btn.title = s ? 'Signed in as ' + s.email : 'Sign in to Traveler Ai'; }
   function open() { var s = session(); if (s) signedIn(s); else signInForm(); if (!dlg.open) dlg.showModal(); }
   function clear() { while (dlg.firstChild) dlg.removeChild(dlg.firstChild); var x = el('button', { type: 'button', class: 'tm-x', 'aria-label': 'Close' }, '×'); x.onclick = function () { dlg.close(); }; dlg.appendChild(x); }
   function say(msg, bad) { var p = dlg.querySelector('.acct-msg'); if (p) { p.textContent = msg; p.classList.toggle('bad', !!bad); } }

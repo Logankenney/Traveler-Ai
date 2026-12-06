@@ -66,7 +66,7 @@
   // Activities by sub-category (TA-PAGE-09): how many, the spend (per currency) and the best-rated, for the year shown
   function subsBlock(x, esc) { if (!x.subs) return ''; var L = x.subs(), by = {};
     x.db.items.filter(function (i) { return inYear(i.date); }).forEach(function (i) { var sb = x.subOf(i, L); if (!sb) return; var g = by[sb.id] = by[sb.id] || { n: 0, m: {}, best: null };
-      g.n++; x.addTo(g.m, i.currency, x.num(i.cost)); if (+i.rating && (!g.best || +i.rating > +g.best.rating)) g.best = i; });
+      g.n++; x.addTo(g.m, i.currency, x.num(i.cost), i.date); if (+i.rating && (!g.best || +i.rating > +g.best.rating)) g.best = i; });
     var rows = L.filter(function (sb) { return by[sb.id]; }); if (!rows.length) return '';
     var top = rows.slice().sort(function (a, b) { return by[b.id].n - by[a.id].n; })[0];
     return '<h3>Activities by sub-category</h3><p class="small">Most logged: ' + esc(top.icon + ' ' + top.label) + '. Change the list from any trip log.</p><div class="facts">' + rows.map(function (sb) { var g = by[sb.id];

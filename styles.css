@@ -81,25 +81,35 @@ h3 { font-family: var(--display); font-weight: 600; font-variation-settings: "SO
 .actions .btn.primary { color: var(--accent); opacity: 1; font-weight: 800; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-/* What it does (How it works folded in, Logan 09:54Z): four numbered steps as tinted cards that pop in, one after another,
+/* What it does (How it works folded in, Logan 09:54Z): four steps (no numbers, 10:32Z) as tinted cards that pop in, one after another,
    and lift on hover; minimal words */
 .eyebrow-sm { font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin: 0 0 .75rem; }
 .wid .wrap-wide { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2.2rem; padding-top: 3.5rem; padding-bottom: 3rem; }
 .wid h2 { font: 600 clamp(2rem, 5vw, 3.4rem)/1.08 var(--display); margin: 0; letter-spacing: -.02em; }
 .wid h2 span { display: block; color: var(--accent); }
-.wid-steps { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; counter-reset: wid; }
-.wid-steps li { counter-increment: wid; }
-.wid-steps button { position: relative; display: flex; flex-direction: column; align-items: center; gap: .35rem; height: 100%; padding: 2.1rem 1rem 1.6rem;
+.wid-steps { list-style: none; margin: 0 auto; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 260px)); justify-content: center; gap: 18px; }   /* three cards, centred (11:17Z) */
+.wid-steps > li > button { position: relative; display: flex; flex-direction: column; align-items: center; gap: .35rem; height: 100%; padding: 2.1rem 1rem 1.6rem;
   width: 100%; border: 0; font: inherit; cursor: pointer; border-radius: 26px; background: var(--t); color: var(--fg); text-decoration: none; transition: transform .25s cubic-bezier(.2, 1.4, .4, 1), box-shadow .25s ease; }
-.wid-steps button::before { content: counter(wid, decimal-leading-zero); position: absolute; top: 14px; left: 18px; font: 800 .8rem var(--body); opacity: .45; }
-.wid-steps i { font-style: normal; font-size: 2.6rem; line-height: 1; display: grid; place-items: center; width: 4.6rem; height: 4.6rem; border-radius: 50%; background: rgba(255,255,255,.7); margin-bottom: .5rem; }
-.wid-steps b { font: 600 1.45rem var(--display); }
-.wid-steps span { color: var(--fg-2); font-size: .98rem; line-height: 1.35; }
-.wid-steps button:hover, .wid-steps button:focus-visible, .wid-steps button.on { transform: translateY(-6px) rotate(-1deg); box-shadow: 0 18px 34px -18px rgba(29,22,34,.45); }
-@media (max-width: 860px) { .wid-steps { grid-template-columns: repeat(2, 1fr); gap: 12px; } }
-@media (max-width: 420px) { .wid-steps button { padding: 1.9rem .6rem 1.2rem; } .wid-steps i { width: 3.8rem; height: 3.8rem; font-size: 2.1rem; } }
+.wid-steps > li > button > i { font-style: normal; font-size: 2.6rem; line-height: 1; display: grid; place-items: center; width: 4.6rem; height: 4.6rem; border-radius: 50%; background: rgba(255,255,255,.7); margin-bottom: .5rem; }
+.wid-steps .wid-logo { width: 3rem; height: 3rem; display: block; }   /* Share wears the Traveler Ai mark (Logan 10:40Z) */
+.wid-steps > li > button > b { font: 600 1.45rem var(--display); }
+.wid-steps > li > button > span { color: var(--fg-2); font-size: .98rem; line-height: 1.35; }
+.wid-steps > li > button:hover, .wid-steps > li > button:focus-visible, .wid-steps > li > button.on { transform: translateY(-6px) rotate(-1deg); box-shadow: 0 18px 34px -18px rgba(29,22,34,.45); }
+@media (max-width: 860px) { .wid-steps { grid-template-columns: repeat(3, 1fr); gap: 10px; } }
+@media (max-width: 520px) { .wid-steps { grid-template-columns: 1fr; max-width: 320px; } }
+@media (max-width: 420px) { .wid-steps > li > button { padding: 1.9rem .6rem 1.2rem; } .wid-steps > li > button > i { width: 3.8rem; height: 3.8rem; font-size: 2.1rem; } }
+/* Go: the plane takes off from the card's bottom left corner and lands in its circle, on arrival and each time Go plays (Logan 10:41Z) */
+.wid-fly { display: block; --fx: -110px; --fy: 130px; }
+.wid-steps > li > button > i:has(.wid-fly) { position: relative; z-index: 2; }          /* flies over the caption, not under it */
+@media (max-width: 860px) { .wid-fly { --fx: -72px; --fy: 118px; } }
 @media (prefers-reduced-motion: no-preference) {
   .wid.active .wid-steps li { animation: wid-pop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+  .wid.active .wid-fly { animation: wid-fly 1.3s cubic-bezier(.3, .7, .3, 1) .45s both; }
+  .wid.active .wid-steps > li > button.on .wid-fly { animation: wid-fly2 1.3s cubic-bezier(.3, .7, .3, 1) both; }
+  @keyframes wid-fly { 0% { transform: translate(var(--fx), var(--fy)) scale(.55); opacity: 0; } 12% { opacity: 1; }
+    70% { transform: translate(calc(var(--fx) * -.08), calc(var(--fy) * -.1)) scale(1.12); } 100% { transform: none; opacity: 1; } }
+  @keyframes wid-fly2 { 0% { transform: translate(var(--fx), var(--fy)) scale(.55); opacity: 0; } 12% { opacity: 1; }
+    70% { transform: translate(calc(var(--fx) * -.08), calc(var(--fy) * -.1)) scale(1.12); } 100% { transform: none; opacity: 1; } }
   .wid.active .wid-steps li:nth-child(2) { animation-delay: .08s; } .wid.active .wid-steps li:nth-child(3) { animation-delay: .16s; } .wid.active .wid-steps li:nth-child(4) { animation-delay: .24s; }
   @keyframes wid-pop { from { opacity: 0; transform: translateY(18px) scale(.86); } to { opacity: 1; transform: none; } }
 }
@@ -576,22 +586,20 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .jp-nav { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 8px 0 14px; }
 
 /* What it does, played (showcase.js, 10:01Z): Rova's card under the steps; each scene pops in, the lit step lifts */
-.wid-steps button.on { outline: 2px solid var(--accent); outline-offset: 3px; }
+.wid-steps > li > button.on { outline: 2px solid var(--accent); outline-offset: 3px; }
 .wid-stage { width: 100%; max-width: 640px; text-align: left; background: #fff; border-radius: 28px; padding: 18px 20px 14px; box-shadow: 0 24px 50px -30px rgba(29,22,34,.5); border: 1px solid var(--rule); }
 .ws-head { display: flex; align-items: center; gap: .5rem; font-size: .95rem; }
 .ws-av { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff; font-size: .9rem; }
 .ws-step { margin-left: auto; font-size: .75rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
 .ws-bubble { margin: .7rem 0 .9rem; padding: .75rem 1rem; background: var(--accent-soft); border-radius: 6px 20px 20px 20px; font-size: 1rem; line-height: 1.45; min-height: 3.2em; }
 .ws-screen { min-height: 150px; }
-.ws-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
-.ws-days li, .ws-log li { background: var(--bg); border-radius: 14px; padding: .5rem .7rem; font-size: .88rem; }
-.ws-days b { display: block; font-size: .72rem; color: var(--fg-2); }
-.ws-votes, .ws-log, .ws-split { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.ws-vote { display: grid; grid-template-columns: 9.5rem 1fr 2.4rem; align-items: center; gap: .6rem; font-size: .92rem; }
-.ws-vote i { height: 10px; border-radius: 99px; background: var(--bg-2); position: relative; overflow: hidden; }
-.ws-vote i::after { content: ""; position: absolute; inset: 0; width: var(--w); border-radius: inherit; background: var(--sky); }
-.ws-vote.in i::after { background: var(--accent); }
-.ws-vote b { font-size: .8rem; color: var(--fg-2); }
+.ws-trip { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ws-trip li { display: flex; flex-direction: column; padding: .4rem .75rem; border-radius: 14px; background: var(--bg); font-size: .86rem; line-height: 1.3; white-space: nowrap; overflow: hidden; }
+.ws-trip b { font-size: .68rem; color: var(--fg-2); }
+.ws-trip .ws-add { background: transparent; border: 2px dotted var(--accent); color: var(--fg); }
+.ws-trip .ws-add b { color: var(--accent); }
+.ws-log li { background: var(--bg); border-radius: 14px; padding: .5rem .7rem; font-size: .88rem; }
+.ws-log, .ws-split { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .ws-note { font-size: .85rem; color: var(--fg-2); margin-top: .7rem; }
 .ws-swap { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
 .ws-chip { padding: .45rem .9rem; border-radius: 999px; background: var(--bg); font-size: .9rem; }
@@ -605,25 +613,43 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .ws-log li { display: flex; justify-content: space-between; }
 .ws-stats { display: flex; gap: 1.4rem; margin-top: .8rem; font-size: .9rem; color: var(--fg-2); } .ws-stats b { font: 600 1.5rem var(--display); color: var(--fg); margin-right: .2rem; }
 .ws-split li { display: flex; align-items: center; gap: .6rem; background: var(--bg); border-radius: 14px; padding: .55rem .8rem; } .ws-split b { margin-left: auto; }
+/* the trip file: everyone's pictures in one place (11:04Z) */
+.ws-file { background: var(--bg); border-radius: 18px; padding: .7rem; }
+.ws-fhead { display: flex; align-items: baseline; gap: .45rem; flex-wrap: wrap; margin: 0 .2rem .6rem; } .ws-fhead span:last-child { margin-left: auto; font-size: .75rem; color: var(--accent); font-weight: 700; }
+.ws-ficon { font-size: 1.1rem; }
+.ws-pics { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.ws-pics li { position: relative; aspect-ratio: 16 / 10; border-radius: 12px; background: #e9e2d6 center / cover no-repeat; box-shadow: inset 0 -18px 24px -18px rgba(0, 0, 0, .35); }
+/* the trip file's pictures on the trip page (Example_Trip, 11:32Z) */
+.tb-pics { margin: 1.4rem 0; } .tb-pics h3 .meta { font-weight: 400; margin-left: .4rem; }
+.tb-pics > ul { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.tb-pics figure { position: relative; margin: 0; border-radius: 14px; overflow: hidden; background: #e9e2d6; box-shadow: 0 6px 16px -10px rgba(40, 20, 50, .45); transition: transform .25s cubic-bezier(.2, 1.4, .4, 1); }
+.tb-pics figure:hover { transform: translateY(-3px) rotate(-.6deg); }
+.tb-pics img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+.tb-pics figure > i { position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: var(--fg); font: 800 .7rem/22px system-ui, sans-serif; text-align: center; font-style: normal; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
+.tb-pics figcaption { padding: .45rem .6rem .55rem; display: grid; gap: .1rem; font-size: .85rem; } .tb-pics figcaption span { font-size: .75rem; color: var(--muted, #6b6472); }
+.tb-credits { margin-top: .6rem; font-size: .78rem; } .tb-credits ul { margin: .4rem 0 0; padding-left: 1.1rem; }
+.ws-pics i { position: absolute; right: 5px; bottom: 5px; width: 18px; height: 18px; border-radius: 50%; background: #fff; color: var(--fg); font: 800 .62rem/18px system-ui, sans-serif; text-align: center; font-style: normal; }
+.ws-file .ws-note { margin: .55rem .2rem 0; } .ws-cred { float: right; font-size: .68rem; opacity: .7; }
 .ws-av2 { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #e2eefa; font-size: .8rem; font-weight: 800; }
-.ws-ask { display: flex; justify-content: flex-end; } .ws-q { background: var(--fg); color: #fff; padding: .55rem .95rem; border-radius: 20px 20px 6px 20px; font-size: .95rem; }
 .ws-dots { display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
 .ws-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: var(--rule); cursor: pointer; transition: width .25s ease; }
 .ws-dots button.on { width: 22px; border-radius: 99px; background: var(--accent); }
 @media (prefers-reduced-motion: no-preference) {
   .wid-stage.play .ws-bubble { animation: wid-pop .45s cubic-bezier(.2, 1.4, .4, 1) both; }
   .wid-stage.play .ws-screen > * { animation: wid-pop .5s cubic-bezier(.2, 1.4, .4, 1) .15s both; }
-  .wid-stage.play .ws-days li, .wid-stage.play .ws-log li { animation: wid-pop .4s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: calc(.2s + var(--i) * .09s); }
-  .wid-stage.play .ws-vote i::after { animation: ws-grow 1s ease .35s both; }
+  .wid-stage.play .ws-pics li { animation: ws-drop .45s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: calc(.3s + var(--i) * .16s); }
+  @keyframes ws-drop { from { opacity: 0; transform: translateY(-14px) rotate(-6deg) scale(.7); } }
+  .wid-stage.play .ws-trip li, .wid-stage.play .ws-log li { animation: wid-pop .4s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: calc(.2s + var(--i) * .09s); }
+  .wid-stage.play .ws-trip .ws-add { animation: ws-slot .5s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: calc(1s + var(--i) * .12s); }
+  @keyframes ws-slot { from { opacity: 0; transform: scale(.6); max-width: 0; padding-left: 0; padding-right: 0; } 60% { max-width: 240px; } to { opacity: 1; transform: none; max-width: 240px; } }
   .wid-stage.play .ws-path { animation: ws-draw 1.6s ease .3s both; }
   .wid-stage.play .ws-dot { animation: ws-move 1.6s ease .3s both; }
   .wid-stage.play .ws-arrow { animation: ws-spin .8s ease .5s both; }
-  @keyframes ws-grow { from { width: 0; } }
   @keyframes ws-draw { from { stroke-dashoffset: 320; } }
   @keyframes ws-move { from { offset-distance: 0%; } to { offset-distance: 100%; } }
   @keyframes ws-spin { from { transform: rotate(-180deg); opacity: 0; } }
 }
-@media (max-width: 520px) { .wid-stage { padding: 14px 14px 10px; border-radius: 22px; } .ws-vote { grid-template-columns: 7.5rem 1fr 2.2rem; font-size: .85rem; } }
+@media (max-width: 520px) { .wid-stage { padding: 14px 14px 10px; border-radius: 22px; } }
 
 /* travelling together inside a trip (group.js): votes on each activity, the group's picks, the split */
 .gv { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: .35rem; }
@@ -633,8 +659,36 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .group .g-ppl { display: flex; flex-wrap: wrap; gap: 4px; } .g-who { padding: .15rem .6rem; border-radius: 999px; background: var(--bg-2); font-size: .82rem; } .g-who.me { background: var(--accent-soft); }
 .g-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; } @media (max-width: 720px) { .g-cols { grid-template-columns: 1fr; } }
 .g-cols h4 { margin: .2rem 0 .5rem; }
+.g-cols > :only-child { grid-column: 1 / -1; }          /* a trip on now or past: no votes, the split takes the row */
 .g-picks { margin: .6rem 0 0; padding-left: 1.2rem; } .g-picks li { margin: .2rem 0; }
 .g-bal, .g-pay { list-style: none; margin: 0 0 .6rem; padding: 0; display: grid; gap: 4px; }
 .g-bal li { display: grid; grid-template-columns: 1fr auto auto; gap: .6rem; align-items: baseline; }
 .g-bal .pos { color: var(--good); } .g-bal .neg { color: var(--warn); }
 .g-split fieldset { border: 1px solid var(--rule); border-radius: 12px; margin: 0 0 .6rem; padding: .5rem .8rem; }
+
+/* Ask Rova (showcase.js, 10:39Z): no card, Rova on the page, larger than its cell; a click opens the thread beside it */
+/* Rova, free: she walks in from the right edge and stays in the panel to the right of the walkthrough (Logan 11:17Z) */
+.wid-play { position: relative; width: 100%; display: flex; justify-content: center; }
+.wid-rova { position: absolute; right: 0; top: 50%; width: 220px; height: 250px; margin-top: -125px; z-index: 5; }
+.wid-rova > button { display: block; position: relative; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; outline: none; will-change: transform; }
+.wid-rova canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: transform .3s cubic-bezier(.2, 1.4, .4, 1), filter .3s ease; }
+.wid-rova button:hover canvas, .wid-rova button:focus-visible canvas, .wid-rova button[aria-expanded="true"] canvas { transform: scale(1.06); filter: drop-shadow(0 10px 18px rgba(160, 50, 140, .25)); }
+.wid-rova button:focus-visible canvas { filter: drop-shadow(0 0 0 var(--accent)) drop-shadow(0 6px 14px rgba(160, 50, 140, .45)); }
+@media (max-width: 1100px) { .wid-rova { position: fixed; top: auto; right: 10px; bottom: 10px; margin: 0; width: 120px; height: 136px; }   /* no room beside it: she floats at the corner */
+  body > .rova-pop { position: fixed; top: auto; left: auto; right: 12px; bottom: 156px; } }
+.rova-pop { position: absolute; right: 0; top: calc(100% + 14px); width: min(360px, 92vw); z-index: 30; background: #fff; border-radius: 22px; border: 1px solid var(--rule);
+  box-shadow: 0 30px 60px -28px rgba(29, 22, 34, .55); text-align: left; display: flex; flex-direction: column; max-height: 420px; animation: wid-pop .35s cubic-bezier(.2, 1.4, .4, 1) both; }
+.rp-head { display: flex; align-items: baseline; gap: .4rem; padding: .8rem 1rem .4rem; } .rp-head span { font-size: .75rem; color: var(--fg-2); }
+.rp-x { margin-left: auto; border: 0; background: none; font-size: 1.3rem; line-height: 1; cursor: pointer; color: var(--fg-2); }
+.rp-log { flex: 1; overflow-y: auto; padding: .2rem 1rem .6rem; display: flex; flex-direction: column; gap: .45rem; min-height: 90px; }
+.rp-msg { max-width: 86%; padding: .5rem .8rem; border-radius: 6px 18px 18px 18px; background: var(--accent-soft); font-size: .92rem; line-height: 1.4; white-space: pre-line; }
+.rp-msg.me { align-self: flex-end; background: var(--fg); color: #fff; border-radius: 18px 18px 6px 18px; }
+.rp-msg.typing { display: flex; gap: 4px; } .rp-msg.typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: rp-dot 1s ease-in-out infinite; }
+.rp-msg.typing i:nth-child(2) { animation-delay: .15s; } .rp-msg.typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes rp-dot { 50% { transform: translateY(-4px); opacity: .4; } }
+.rp-act { display: block; margin-top: .5rem; border: 0; border-radius: 999px; padding: .35rem .85rem; background: var(--accent); color: #fff; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.rp-form { display: flex; gap: .4rem; padding: .6rem .7rem .7rem; border-top: 1px solid var(--rule); }
+.rp-form input { flex: 1; border: 1px solid var(--rule); border-radius: 999px; padding: .5rem .9rem; font: inherit; font-size: .92rem; }
+.rp-form button { width: 2.3rem; border: 0; border-radius: 50%; background: var(--accent); color: #fff; font-size: 1.05rem; cursor: pointer; }
+@media (max-width: 860px) { body > .rova-pop { position: fixed; left: 4vw; right: 4vw; width: auto; top: auto; bottom: 12px; } }
+@media (prefers-reduced-motion: reduce) { .rova-pop, .rp-msg.typing i { animation: none; } }

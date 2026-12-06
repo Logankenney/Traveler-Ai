@@ -1,8 +1,11 @@
 // Traveler Ai: travelling together (Logan 2026-12-06 10:01Z, on What it does: "add a voting on feature for actities in each
 // plan" and "expenses splitting feature"). Inside an open trip:
-// - votes: each traveller votes yes, maybe or no on every activity, day trip, restaurant and the rest of the trip's
-//   activities, and the group's picks rise to the top. A vote is the traveller's own, kept on this device (ta.votes) and,
-//   when signed in, sent through TravelerAi.cloud.vote(); it is not part of the travel log.
+// - votes: on an upcoming trip only, and only on its places, activities, restaurants, food and drink, bars, day trips and
+//   hotels (VOTE_CATS), each traveller votes yes, maybe or no and the group's picks rise to the top. Nowhere else in the
+//   site or the app: not on a trip that is on now or past, not on journeys, costs or anything else (Logan 2026-12-06
+//   10:55Z: "the vote system should only be a function in the upcoming trips pages in relations to the places,
+//   activites, resturants, hotels etc. not in any other function of the site and program"). A vote is the traveller's
+//   own, kept on this device (ta.votes) and, when signed in, sent through TravelerAi.cloud.vote(); not in the travel log.
 // - split costs: every cost of the trip (its journeys and its log) has who paid (rec.paidBy) and who shares it
 //   (rec.split = [{ who, share }], share a weight, default 1; missing means everyone on the trip, evenly). Balances per
 //   currency, the fewest payments that settle them, and "Mark paid", which saves a settle record (db.settles).
@@ -13,6 +16,10 @@
   var TA = window.TravelerAi; if (!TA || !TA.ext) return;
   function X() { return TA.ext(); }
   var VKEY = 'ta.votes', VOTES = [[1, '👍', 'Yes'], [0, '🤔', 'Maybe'], [-1, '👎', 'No']];
+  var VOTE_CATS = ['landmark', 'activity', 'daytrip', 'restaurant', 'food', 'drink', 'bar', 'hotel'];
+  // votes live on upcoming trips only, on their places, activities, restaurants, hotels and the like
+  function votable(t) { var x = X(); return !!t && (x.tripStatus ? x.tripStatus(t) === 'upcoming' : true); }
+  function voteItems(t) { var x = X(); return votable(t) ? x.db.items.filter(function (i) { return i.tripId === t.id && VOTE_CATS.indexOf(i.category) >= 0; }) : []; }
 
   function meId() { return TA.profiles ? TA.profiles.active() : 'me'; }
   function meName() { var p = TA.profiles ? TA.profiles.current() : null; return p && p.name && p.name !== 'My travels' ? p.name : 'You'; }
@@ -26,7 +33,9 @@
   function vAll() { try { return JSON.parse(localStorage.getItem(VKEY)) || {}; } catch (e) { return {}; } }
   function vSave(v) { try { localStorage.setItem(VKEY, JSON.stringify(v)); } catch (e) { /* private mode: the vote shows until reload */ } }
   function votesOf(tripId, itemId) { var v = vAll(); return ((v[tripId] || {})[itemId]) || {}; }
-  function vote(tripId, itemId, who, val) { var v = vAll(); v[tripId] = v[tripId] || {}; var m = v[tripId][itemId] = v[tripId][itemId] || {};
+  function vote(tripId, itemId, who, val) { var x = X(), t = x.db.trips.filter(function (q) { return q.id === tripId; })[0];
+    if (!voteItems(t).some(function (i) { return i.id === itemId; })) return false;   // not an upcoming trip's place: no vote
+    var v = vAll(); v[tripId] = v[tripId] || {}; var m = v[tripId][itemId] = v[tripId][itemId] || {};
     if (m[who] === val) delete m[who]; else m[who] = val; vSave(v);
     // only your own vote goes to your account, and only when signed in; a friend's vote on this device stays here
     var C = TA.cloud; if (who === meId() && C && C.vote && TA.signedIn && TA.signedIn()) {
@@ -39,27 +48,31 @@
   function payer(r) { return r.paidBy || r.by || meId(); }
   function shares(t, r) { var s = Array.isArray(r.split) && r.split.length ? r.split : travellers(t).map(function (p) { return { who: p.who, share: 1 }; });
     return s.filter(function (q) { return q && q.who && +q.share > 0; }); }
+  // rounded to the currency's own smallest unit: no cents in yen (Example_Trip stress test, 12-06)
+  function dp(cur) { try { return new Intl.NumberFormat('en', { style: 'currency', currency: cur }).resolvedOptions().maximumFractionDigits; } catch (e) { return 2; } }
+  function rnd(v, cur) { var f = Math.pow(10, dp(cur)); return Math.round(v * f) / f; }
   function balances(t) { var x = X(), m = {};   // { currency: { who: { paid, share } } }
     function at(cur, who) { cur = (cur || t.currency || 'USD').toUpperCase(); m[cur] = m[cur] || {}; return m[cur][who] = m[cur][who] || { paid: 0, share: 0 }; }
     costed(t).forEach(function (r) { var c = x.num(r.cost), s = shares(t, r), w = s.reduce(function (a, q) { return a + +q.share; }, 0) || 1;
       at(r.currency, payer(r)).paid += c; s.forEach(function (q) { at(r.currency, q.who).share += c * q.share / w; }); });
     (x.db.settles || []).filter(function (s) { return s.tripId === t.id; }).forEach(function (s) { var a = x.num(s.amount); at(s.currency, s.from).paid += a; at(s.currency, s.to).paid -= a; });
     var out = []; Object.keys(m).forEach(function (cur) { Object.keys(m[cur]).forEach(function (who) { var b = m[cur][who];
-      out.push({ who: who, currency: cur, paid: b.paid, share: b.share, net: Math.round((b.paid - b.share) * 100) / 100 }); }); });
+      out.push({ who: who, currency: cur, paid: b.paid, share: b.share, net: rnd(b.paid - b.share, cur) }); }); });
     return out; }
   function settle(list) { var by = {}, out = [];   // the fewest payments: the biggest debtor pays the biggest creditor, again and again
     list.forEach(function (b) { (by[b.currency] = by[b.currency] || []).push({ who: b.who, net: b.net }); });
     Object.keys(by).forEach(function (cur) { var d = by[cur].filter(function (b) { return b.net < -0.005; }).sort(function (a, b) { return a.net - b.net; }),
       c = by[cur].filter(function (b) { return b.net > 0.005; }).sort(function (a, b) { return b.net - a.net; });
-      while (d.length && c.length) { var amt = Math.min(-d[0].net, c[0].net); amt = Math.round(amt * 100) / 100;
+      while (d.length && c.length) { var amt = Math.min(-d[0].net, c[0].net); amt = rnd(amt, cur);
         out.push({ from: d[0].who, to: c[0].who, amount: amt, currency: cur }); d[0].net += amt; c[0].net -= amt;
         if (d[0].net > -0.005) d.shift(); if (c[0].net < 0.005) c.shift(); } });
     return out; }
 
   // ---- inside an open trip ----------------------------------------------------------------------------------------
   function draw(t, det) { var x = X(), e = x.esc, ppl = travellers(t), v = voter[t.id] && ppl.some(function (p) { return p.who === voter[t.id]; }) ? voter[t.id] : meId();
-    // votes on each activity row
-    x.db.items.filter(function (i) { return i.tripId === t.id && x.SUB_CATS.indexOf(i.category) >= 0; }).forEach(function (i) {
+    // votes on each place, activity, restaurant and hotel row, on an upcoming trip only
+    var vis = voteItems(t), up = votable(t);
+    vis.forEach(function (i) {
       var b = det.querySelector('[data-edit-item="' + i.id.replace(/["\\]/g, '') + '"]'), row = b && b.closest('.row'); if (!row) return;
       var m = votesOf(t.id, i.id), n = tally(m), box = document.createElement('div'); box.className = 'gv'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Vote on ' + i.name);
       box.innerHTML = VOTES.map(function (q) { var k = q[0] > 0 ? 'up' : q[0] < 0 ? 'down' : 'maybe';
@@ -67,15 +80,15 @@
         (n.score >= 2 ? '<span class="pill gv-in">Group pick</span>' : '');
       row.querySelector('div').appendChild(box); });
     // the group panel: who is voting, the picks, and the split
-    var acts = x.db.items.filter(function (i) { return i.tripId === t.id && x.SUB_CATS.indexOf(i.category) >= 0; })
+    var acts = vis
       .map(function (i) { return { i: i, n: tally(votesOf(t.id, i.id)) }; }).filter(function (o) { return o.n.up + o.n.maybe + o.n.down; })
       .sort(function (a, b) { return b.n.score - a.n.score; }).slice(0, 3);
     var bal = balances(t), pay = settle(bal), money = function (a, c) { return x.money(a, c); }, sec = document.createElement('div');
     sec.className = 'sub group'; sec.id = 'trip-group';
     sec.innerHTML = '<div class="detail-head"><h3>Together</h3><span class="g-ppl">' + ppl.map(function (p) { return '<span class="g-who' + (p.me ? ' me' : '') + '">' + e(p.name) + '</span>'; }).join('') + '</span></div>' +
-      '<div class="g-cols"><div><h4>Votes</h4><label class="inline">Voting as <select id="g-voter">' + ppl.map(function (p) { return '<option value="' + e(p.who) + '"' + (p.who === v ? ' selected' : '') + '>' + e(p.name) + '</option>'; }).join('') + '</select></label>' +
+      '<div class="g-cols">' + (up ? '<div><h4>Votes</h4><label class="inline">Voting as <select id="g-voter">' + ppl.map(function (p) { return '<option value="' + e(p.who) + '"' + (p.who === v ? ' selected' : '') + '>' + e(p.name) + '</option>'; }).join('') + '</select></label>' +
       (acts.length ? '<ol class="g-picks">' + acts.map(function (o) { return '<li><b>' + e(o.i.name) + '</b> <span class="meta">👍 ' + o.n.up + ' · 🤔 ' + o.n.maybe + ' · 👎 ' + o.n.down + '</span></li>'; }).join('') + '</ol>'
-        : '<p class="small">Vote 👍 🤔 👎 on each activity in the trip log. The group’s picks show here.</p>') + '</div>' +
+        : '<p class="small">Vote 👍 🤔 👎 on each place, activity, restaurant and hotel. The group’s picks show here.</p>') + '</div>' : '') +
       '<div><h4>Split costs</h4>' + (bal.length ? '<ul class="g-bal">' + bal.filter(function (b) { return Math.abs(b.net) >= 0.01 || b.paid; }).map(function (b) {
           return '<li><span>' + e(nameOf(t, b.who)) + '</span><span class="meta">paid ' + e(money(b.paid, b.currency)) + '</span><b class="' + (b.net >= 0 ? 'pos' : 'neg') + '">' + (b.net >= 0 ? '+' : '−') + e(money(Math.abs(b.net), b.currency)) + '</b></li>'; }).join('') + '</ul>' +
         (pay.length ? '<ul class="g-pay">' + pay.map(function (p, k) { return '<li>' + e(nameOf(t, p.from)) + (p.from === meId() ? ' pay ' : ' pays ') + e(p.to === meId() ? 'you' : nameOf(t, p.to)) + ' <b>' + e(money(p.amount, p.currency)) + '</b> <button type="button" class="btn small ghost" data-g-settle="' + k + '">Mark paid</button></li>'; }).join('') + '</ul>'
@@ -90,14 +103,14 @@
       var s = ev.target.closest('[data-g-settle]'); if (s) { var p = cur.pay[+s.getAttribute('data-g-settle')]; if (!p) return;
         x.db.settles = x.db.settles || []; x.db.settles.push({ id: x.uid(), tripId: t.id, from: p.from, to: p.to, amount: p.amount, currency: p.currency, date: x.today() }); x.save(); x.render(); return; }
       if (ev.target.closest('#g-edit-split')) splitDialog(t); });
-    det.addEventListener('change', function (ev) { if (ev.target.id === 'g-voter') { voter[cur.t.id] = ev.target.value; X().render(); } }); }
+    det.addEventListener('change', function (ev) { if (ev.target.id === 'g-voter' && votable(cur.t)) { voter[cur.t.id] = ev.target.value; X().render(); } }); }
   var cur = { t: null, pay: [] };
 
   // who paid and who shares, cost by cost
   function splitDialog(t) { var x = X(), e = x.esc, ppl = travellers(t), recs = costed(t);
     x.openDialog('Who paid, who shares',
       '<p class="small">Each cost is shared evenly by the ticked travellers.</p><div class="g-split">' + recs.map(function (r, k) { var s = shares(t, r).map(function (q) { return q.who; });
-        return '<fieldset><legend>' + e(r.name || ((r.from || '') + ' → ' + (r.to || ''))) + ' <span class="meta">' + e(x.money(x.num(r.cost), r.currency)) + '</span></legend>' +
+        return '<fieldset><legend>' + e(r.name || ((r.from || '') + ' → ' + (r.to || ''))) + ' <span class="meta">' + e(x.money(x.num(r.cost), r.currency, r.date || r.depart || true)) + '</span></legend>' +
           '<label class="inline">Paid by <select name="paid-' + k + '">' + ppl.map(function (p) { return '<option value="' + e(p.who) + '"' + (p.who === payer(r) ? ' selected' : '') + '>' + e(p.name) + '</option>'; }).join('') + '</select></label> ' +
           ppl.map(function (p) { return '<label class="inline"><input type="checkbox" name="sh-' + k + '-' + e(p.who) + '"' + (s.indexOf(p.who) >= 0 ? ' checked' : '') + '> ' + e(p.name) + '</label>'; }).join(' ') + '</fieldset>'; }).join('') + '</div>',
       function () { var f = document.getElementById('dlg-body'); recs.forEach(function (r, k) { var sel = f.querySelector('[name="paid-' + k + '"]'); if (sel) r.paidBy = sel.value;
@@ -105,5 +118,5 @@
         r.split = on.length === ppl.length ? [] : on.map(function (p) { return { who: p.who, share: 1 }; }); if (!r.split.length) delete r.split; }); }); }
 
   TA.tripHooks.push(draw);
-  TA.group = { travellers: travellers, balances: balances, settle: settle, tally: tally };
+  TA.group = { votable: votable, VOTE_CATS: VOTE_CATS, vote: vote,  travellers: travellers, balances: balances, settle: settle, tally: tally };
 })();

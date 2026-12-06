@@ -96,7 +96,7 @@
     x.openDialog('Add from ' + source, '<p class="hint">' + esc(intro) + ' Untick anything that is wrong; you can edit each one after.</p><div class="table-wrap"><table><thead><tr><th></th><th>What</th><th>Details</th><th>When</th><th>Upcoming or past</th></tr></thead><tbody>' +
       rows.map(function (r, i) { var m = r.kind === 'leg' ? x.modeOf(r.mode) : x.catOf(r.kind);
         return '<tr><td><input type="checkbox" name="keep' + i + '" value="1" checked aria-label="Add this"></td><td>' + m.icon + ' ' + esc(r.kind === 'leg' ? m.label : m.one) + '</td><td>' +
-          esc(r.kind === 'leg' ? r.from + ' → ' + r.to + (r.ref ? ' · ' + r.ref : '') : r.name + (r.place ? ' · ' + r.place : '')) + (r.cost ? ' · ' + esc(x.money(x.num(r.cost), r.currency || 'USD')) : '') + '</td><td>' +
+          esc(r.kind === 'leg' ? r.from + ' → ' + r.to + (r.ref ? ' · ' + r.ref : '') : r.name + (r.place ? ' · ' + r.place : '')) + (r.cost ? ' · ' + esc(x.money(x.num(r.cost), r.currency || 'USD', r.date || r.depart || true)) : '') + '</td><td>' +
           esc(x.fmtDate(r.depart || r.date) + (r.departTime ? ' ' + r.departTime : '') + (r.endDate ? ' to ' + x.fmtDate(r.endDate) : '')) + '</td><td>' + phaseTag(x, r.depart || r.date) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
       '<div class="two">' + x.field('trip', 'Put them in', 'select', tripOpts) + x.field('tripName', 'New trip name', 'text', dest ? 'Trip to ' + dest : 'Imported trip', 'maxlength="80"') + '</div>',
       function (f) { var keep = rows.filter(function (r, i) { var el = document.querySelector('#dlg-body [name="keep' + i + '"]'); return el && el.checked; }); if (!keep.length) return 'Tick at least one row.';
