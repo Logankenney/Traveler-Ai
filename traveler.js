@@ -196,8 +196,7 @@
   // friends, find new friends, receive recommendations for new friends")
   function tabsHtml(t) { var inc = t.friends.filter(function (f) { return f.status === 'incoming'; }).length;
     return '<nav class="tp-tabs" aria-label="Traveler Profile">' + [['profile', '#traveler', 'Profile'], ['friends', '#traveler/friends', 'Friends'], ['settings', '#traveler/settings', 'Settings']].map(function (x) {
-      return '<a href="' + x[1] + '"' + (tab === x[0] ? ' aria-current="page"' : '') + '>' + x[2] + (x[0] === 'friends' && inc ? ' <span class="tp-dot">' + inc + '</span>' : '') + '</a>'; }).join('') +
-      '<button type="button" class="btn small tp-plan" data-tp="plan"><span aria-hidden="true">✈</span> Plan a Trip</button></nav>'; }
+      return '<a href="' + x[1] + '"' + (tab === x[0] ? ' aria-current="page"' : '') + '>' + x[2] + (x[0] === 'friends' && inc ? ' <span class="tp-dot">' + inc + '</span>' : '') + '</a>'; }).join('') + '</nav>'; }
   function privacyHtml(t) {
     return '<h3 class="tp-sec">Privacy</h3><p class="small">Choose who sees each part. Your handle is always public. A field set to Only me never leaves this device.</p><div class="tp-privacy">' +
       FIELDS.map(function (f) { var v = t.vis[f[0]]; return '<label class="tp-pv"><span>' + esc(f[1]) + (f[0] === 'upcoming' && v === 'public' ? ' <span class="pill new" title="Anyone with your card link sees where you are going and when">Careful</span>' : '') + '</span><select data-tp="vis" data-f="' + f[0] + '">' +
@@ -326,7 +325,6 @@
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('[data-tp]'); if (!b) return; var t = me(), a = b.dataset.tp;
     if (a === 'edit') editDialog();
-    else if (a === 'plan') { location.hash = '#app'; if (TA.tab) TA.tab('tab-trips'); }   // Plan a Trip (Logan 03:05Z): to the trips in the app
     else if (a === 'passport') { if (TA.passport) TA.passport.open(); }
     else if (a === 'units') setUnits(b.dataset.u);
     else if (a === 'request') { var rh = b.dataset.h; b.disabled = true; cloud.request(rh).then(function (st) { addFriend((found || []).concat((sugg || []).map(function (g) { return g.c; })).filter(function (c) { return c.h === rh; })[0] || { v: 1, h: rh }, st === 'accepted' ? 'friends' : 'requested'); syncFriends(); }, function (e) { b.disabled = false; alertNote(e.message); }); }
