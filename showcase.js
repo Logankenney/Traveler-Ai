@@ -70,10 +70,16 @@
   var btn = document.querySelector('[data-rova-ask]'), cv = document.getElementById('rova-card');
   if (!btn || !cv || !window.MeeRova) return;
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, r = Math.min(2, window.devicePixelRatio || 1);
-  var W = cv.width, H = cv.height; cv.width = W * r; cv.height = H * r; var ctx = cv.getContext('2d');
+  // the canvas is the whole card cell (Logan 11:11Z: "make Rova fit centered vertically and horizontally and fill the box"):
+  // its pixels follow the cell's size, so Rova is drawn sharp and centred whatever the screen
+  var W = cv.width, H = cv.height, ctx = cv.getContext('2d');
+  function size() { var w = Math.round(cv.clientWidth) || W, h = Math.round(cv.clientHeight) || H; if (w === W && h === H && cv.width === w * r) return; W = w; H = h; cv.width = W * r; cv.height = H * r; }
+  size(); if (window.ResizeObserver) new ResizeObserver(function () { size(); if (still) frame(performance.now()); }).observe(cv); else window.addEventListener('resize', size);
   var MOVES = ['wave', 'compass', 'ticket', 'log', 'thumb'], act = null, t0 = performance.now(), pop = null;
+  // she walks in from the right edge of the screen each time What it does opens, then stays (Logan 11:17Z)
+  var page = document.getElementById('features'), dock = btn.parentNode, wasOn = false, walk0 = null, WALK = 2600;
   function orbit(t, front) {                                         // the dotted orbit and its plane, half behind Rova, half in front
-    var cx = W / 2, cy = H * .4, rx = W * .44, ry = H * .08, a = t * 1.3, tilt = -.18, i, s;   // inside the square, even on both sides
+    var k = Math.min(W, H) * .9 / 224, cx = W / 2, cy = H / 2 - 50 * k, rx = Math.min(W * .45, 150 * k), ry = 22 * k, a = t * 1.3, tilt = -.14, i, s;   // round her head, inside the box
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(tilt); ctx.strokeStyle = 'rgba(160, 50, 140, .45)'; ctx.lineWidth = 2; ctx.setLineDash([2, 7]); ctx.lineCap = 'round';
     ctx.beginPath(); for (i = 0; i <= 48; i++) { s = (front ? 0 : Math.PI) + Math.PI * i / 48; ctx[i ? 'lineTo' : 'moveTo'](rx * Math.cos(s), ry * Math.sin(s)); } ctx.stroke();
     var px = rx * Math.cos(a), py = ry * Math.sin(a);
@@ -84,10 +90,16 @@
     ctx.restore(); }
   function frame(now) {
     var t = still ? 3.2 : (now - t0) / 1000, pose = act && now < act.until ? act.pose : pop ? 'point' : MOVES[Math.floor(t / 2.6) % MOVES.length];
-    ctx.setTransform(r, 0, 0, r, 0, 0); ctx.clearRect(0, 0, W, H); orbit(t, false);
-    // Rova in every pose fills x -122..102, y -216..8 at scale 1 (measured 12-06): a 224 square, set at 76% of the canvas, centred
-    var k = W * .76 / 224; ctx.save(); ctx.translate(W / 2 + 10 * k, H / 2 + 104 * k); ctx.scale(k, k); try { window.MeeRova.draw(ctx, t, 1, { right: pose, bubble: false }); } catch (e) { /* never stops the page */ } ctx.restore();
-    orbit(t, true); if (!still) requestAnimationFrame(frame); }
+    var on = !page || page.classList.contains('active'); if (on && !wasOn && !still) walk0 = now; wasOn = on;
+    var p = walk0 == null ? 1 : Math.min(1, (now - walk0) / WALK), walking = p < 1, step = walking ? Math.abs(Math.sin(t * 9)) * (1 - p * p) : 0;
+    btn.style.transform = walking ? 'translateX(' + Math.round((1 - (1 - Math.pow(1 - p, 2))) * (window.innerWidth - dock.getBoundingClientRect().left + 30)) + 'px)' : '';
+    if (walking) pose = p > .8 ? 'wave' : 'down';
+    ctx.setTransform(r, 0, 0, r, 0, 0); ctx.clearRect(0, 0, W, H); if (!walking) orbit(t, false);
+    // Rova in every pose fills x -122..102, y -216..8 at scale 1 (measured 12-06): a 224 square, set at 90% of the box, centred,
+    // with a step bob while she walks
+    var k = Math.min(W, H) * .9 / 224; ctx.save(); ctx.translate(W / 2 + 10 * k, H / 2 + 104 * k - step * 7 * k); ctx.rotate(walking ? Math.sin(t * 9) * .05 : 0); ctx.scale(k, k);
+    try { window.MeeRova.draw(ctx, t, 1, { right: pose, bubble: false }); } catch (e) { /* never stops the page */ } ctx.restore();
+    if (!walking) orbit(t, true); if (!still) requestAnimationFrame(frame); }
   requestAnimationFrame(frame); if (still) btn.addEventListener('click', function () { setTimeout(function () { frame(performance.now()); }, 0); });
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -98,7 +110,7 @@
     pop = document.createElement('div'); pop.className = 'rova-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Ask Rova');
     pop.innerHTML = '<div class="rp-head"><b>Rova</b><span>AI agent</span><button type="button" class="rp-x" aria-label="Close">×</button></div>' +
       '<div class="rp-log" aria-live="polite"></div><form class="rp-form"><input aria-label="Ask Rova" placeholder="Ask Rova about your trips" autocomplete="off" maxlength="300"><button type="submit" aria-label="Send">↑</button></form>';
-    var narrow = window.matchMedia && window.matchMedia('(max-width: 860px)').matches;   // a phone: a sheet at the foot of the screen
+    var narrow = window.matchMedia && window.matchMedia('(max-width: 1100px)').matches;   // she floats at the corner: the window sits by her, on the page itself
     (narrow ? document.body : btn.parentNode).appendChild(pop); btn.setAttribute('aria-expanded', 'true');
     line('rova', 'Hi, I’m Rova. Ask me anything about your trips.');
     pop.querySelector('.rp-x').addEventListener('click', close);
