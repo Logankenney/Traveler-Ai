@@ -103,3 +103,10 @@
 #dlg .stop-row.dragging { opacity: .5; }
 #dlg .stop-row .stop-mv { padding-left: 8px; padding-right: 8px; }
 #dlg .stop-row:first-child .stop-mv[data-stop-mv="-1"], #dlg .stop-row:last-child .stop-mv[data-stop-mv="1"] { visibility: hidden; }
+
+/* the Export dialog: one row per format */
+#dlg .export-opts { display: grid; gap: 8px; }
+#dlg .export-opt { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border: 1px solid var(--line, #e3dde6); border-radius: 12px; background: var(--card, #fff); color: var(--fg); font: inherit; cursor: pointer; }
+#dlg .export-opt:hover, #dlg .export-opt:focus-visible { border-color: var(--accent, #a0308f); }
+#dlg .export-opt span { font-size: 14px; color: var(--muted, #6b6470); }
+#dlg .export-opt.done b::after { content: '  ✓ saved'; font-weight: 400; color: var(--accent, #a0308f); }

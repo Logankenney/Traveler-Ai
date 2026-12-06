@@ -120,5 +120,5 @@
   var ics = document.getElementById('import-ics');
   if (ics) ics.addEventListener('change', function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader();
     r.onload = function () { e.target.value = ''; var rows = readIcs(r.result); preview(rows, f.name, 'Found ' + rows.length + ' event' + (rows.length === 1 ? '' : 's') + ' Traveler Ai can use in ' + f.name + '.'); }; r.readAsText(f); });
-  TA.smart = { readBooking: readBooking, readIcs: readIcs, dates: dates, time: time, money: money, bookingRef: bookingRef };
+  TA.smart = { readBooking: readBooking, readIcs: readIcs, preview: preview, dates: dates, time: time, money: money, bookingRef: bookingRef };
 })();

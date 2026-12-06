@@ -838,6 +838,17 @@
     db.items.forEach(function (i) { var t = find('trips', i.tripId) || {}; rows.push([t.name, catOf(i.category).one, (subOf(i) || { label: '' }).label, i.name, i.place, i.date, i.endDate, i.cost, i.currency, i.rating, i.notes]); });
     db.legs.forEach(function (l) { var t = find('trips', l.tripId) || {}; rows.push([t.name, 'Journey: ' + modeOf(l.mode).label, '', l.from + ' to ' + l.to, l.carrier, l.depart, l.arrive, l.cost, l.currency, '', l.notes]); });
     download('traveler-ai-items-' + today() + '.csv', rows.map(function (r) { return r.map(q).join(','); }).join('\r\n'), 'text/csv'); });
+  // one Export link (Logan 2026-12-06 03:41Z "single option export, pop up with the export options"): a dialog with each format
+  $('#export-open').addEventListener('click', function () { var TA = window.TravelerAi, hasIcs = !!(TA.ics && TA.plan && TA.plan.tripEvents);
+    var opt = function (k, title, what) { return '<button type="button" class="export-opt" data-export="' + k + '"><b>' + title + '</b><span>' + what + '</span></button>'; };
+    openDialog('Export', '<div class="export-opts">' + opt('json', 'Everything (JSON)', 'Your whole log: a backup, or to move it to another device with Import (JSON).') +
+      opt('csv', 'Trip items (CSV)', 'Every journey, stay, meal, activity and cost, for a spreadsheet.') +
+      (hasIcs ? opt('ics', 'All trips to a calendar (.ics)', 'Every journey, stay and plan with check-in alarms, for Google, Apple or Outlook calendar.') : '') + '</div>', function () { return null; });
+    $('#dlg-ok').textContent = 'Done'; });
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-export]'); if (!b) return; var k = b.dataset.export, TA = window.TravelerAi;
+    if (k === 'json' || k === 'csv') $('#export-' + k).click();
+    else if (k === 'ics') { var ev = []; db.trips.forEach(function (t) { ev = ev.concat(TA.plan.tripEvents(t)); }); if (TA.docs) ev = ev.concat(TA.docs.events(null)); download('traveler-ai-trips-' + today() + '.ics', TA.ics(ev.filter(function (x) { return x.date; }), 'Traveler Ai trips'), 'text/calendar'); }
+    b.classList.add('done'); });
   $('#scan-pass').addEventListener('change', function (e) { var fs = Array.prototype.slice.call(e.target.files || []); e.target.value = ''; scanDialog(fs); });
   document.addEventListener('paste', function (e) {           // paste a screenshot on the Travel Map page
     if (location.hash !== '#map' || dlg.open) return; var items = (e.clipboardData && e.clipboardData.files) || [];

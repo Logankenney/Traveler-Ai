@@ -313,7 +313,7 @@
       subs: (x.subs ? x.subs() : []).map(function (sb) { var st = [].concat.apply([], out.map(function (d) { return d.steps; })).filter(function (q) { return q.sub === sb.id; }), m = {};
         st.forEach(function (q) { if (q.cost) x.addTo(m, q.cost.currency, q.cost.amount); }); return { id: sb.id, label: sb.label, icon: sb.icon, steps: st.length, spend: m }; }).filter(function (sb) { return sb.steps; }) }; }
 
-  TA.plan = { breakdown: breakdown, setting: setting, homeGuess: homeGuess, homeCur: homeCur, homeCity: homeCity, homeCountry: homeCountry, rate: rate, inCur: inCur, check: check, budget: budget, days: days, evText: evText,
+  TA.plan = { breakdown: breakdown, tripEvents: tripEvents, setting: setting, homeGuess: homeGuess, homeCur: homeCur, homeCity: homeCity, homeCountry: homeCountry, rate: rate, inCur: inCur, check: check, budget: budget, days: days, evText: evText,
     span: span, countriesOf: countriesOf, international: international, packFor: packFor, checksOf: checksOf, jetlag: jetlag, legsOf: legsOf, itemsOf: itemsOf, canon: canon, balances: balances, addDays: addDays,
     current: function () { return sel; },
     show: function (tripId, sec) { if (tripId) sel = tripId; if (sec) section = sec; TA.tab('tab-plan'); render(); } };
