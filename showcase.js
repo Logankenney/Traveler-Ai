@@ -75,7 +75,8 @@
   var W = cv.width, H = cv.height, ctx = cv.getContext('2d');
   function size() { var w = Math.round(cv.clientWidth) || W, h = Math.round(cv.clientHeight) || H; if (w === W && h === H && cv.width === w * r) return; W = w; H = h; cv.width = W * r; cv.height = H * r; }
   size(); if (window.ResizeObserver) new ResizeObserver(function () { size(); if (still) frame(performance.now()); }).observe(cv); else window.addEventListener('resize', size);
-  var MOVES = ['wave', 'compass', 'ticket', 'log', 'thumb'], act = null, t0 = performance.now(), pop = null;
+  var MOVES = ['wave', 'camera', 'laptop', 'map', 'compass', 'suitcase', 'ticket', 'stamp', 'log', 'thumb'],   // 11:23Z: camera, bookings, map, case, stamp
+      act = null, t0 = performance.now(), pop = null;
   // she walks in from the right edge of the screen each time What it does opens, then stays (Logan 11:17Z)
   var page = document.getElementById('features'), dock = btn.parentNode, wasOn = false, walk0 = null, WALK = 2600;
   function orbit(t, front) {                                         // the dotted orbit and its plane, half behind Rova, half in front
