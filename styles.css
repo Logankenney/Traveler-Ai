@@ -88,14 +88,14 @@ h3 { font-family: var(--display); font-weight: 600; font-variation-settings: "SO
 .wid h2 { font: 600 clamp(2rem, 5vw, 3.4rem)/1.08 var(--display); margin: 0; letter-spacing: -.02em; }
 .wid h2 span { display: block; color: var(--accent); }
 .wid-steps { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
-.wid-steps button { position: relative; display: flex; flex-direction: column; align-items: center; gap: .35rem; height: 100%; padding: 2.1rem 1rem 1.6rem;
+.wid-steps > li > button { position: relative; display: flex; flex-direction: column; align-items: center; gap: .35rem; height: 100%; padding: 2.1rem 1rem 1.6rem;
   width: 100%; border: 0; font: inherit; cursor: pointer; border-radius: 26px; background: var(--t); color: var(--fg); text-decoration: none; transition: transform .25s cubic-bezier(.2, 1.4, .4, 1), box-shadow .25s ease; }
-.wid-steps i { font-style: normal; font-size: 2.6rem; line-height: 1; display: grid; place-items: center; width: 4.6rem; height: 4.6rem; border-radius: 50%; background: rgba(255,255,255,.7); margin-bottom: .5rem; }
-.wid-steps b { font: 600 1.45rem var(--display); }
-.wid-steps span { color: var(--fg-2); font-size: .98rem; line-height: 1.35; }
-.wid-steps button:hover, .wid-steps button:focus-visible, .wid-steps button.on { transform: translateY(-6px) rotate(-1deg); box-shadow: 0 18px 34px -18px rgba(29,22,34,.45); }
+.wid-steps > li > button > i { font-style: normal; font-size: 2.6rem; line-height: 1; display: grid; place-items: center; width: 4.6rem; height: 4.6rem; border-radius: 50%; background: rgba(255,255,255,.7); margin-bottom: .5rem; }
+.wid-steps > li > button > b { font: 600 1.45rem var(--display); }
+.wid-steps > li > button > span { color: var(--fg-2); font-size: .98rem; line-height: 1.35; }
+.wid-steps > li > button:hover, .wid-steps > li > button:focus-visible, .wid-steps > li > button.on { transform: translateY(-6px) rotate(-1deg); box-shadow: 0 18px 34px -18px rgba(29,22,34,.45); }
 @media (max-width: 860px) { .wid-steps { grid-template-columns: repeat(2, 1fr); gap: 12px; } }
-@media (max-width: 420px) { .wid-steps button { padding: 1.9rem .6rem 1.2rem; } .wid-steps i { width: 3.8rem; height: 3.8rem; font-size: 2.1rem; } }
+@media (max-width: 420px) { .wid-steps > li > button { padding: 1.9rem .6rem 1.2rem; } .wid-steps > li > button > i { width: 3.8rem; height: 3.8rem; font-size: 2.1rem; } }
 @media (prefers-reduced-motion: no-preference) {
   .wid.active .wid-steps li { animation: wid-pop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
   .wid.active .wid-steps li:nth-child(2) { animation-delay: .08s; } .wid.active .wid-steps li:nth-child(3) { animation-delay: .16s; } .wid.active .wid-steps li:nth-child(4) { animation-delay: .24s; }
@@ -574,7 +574,7 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .jp-nav { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 8px 0 14px; }
 
 /* What it does, played (showcase.js, 10:01Z): Rova's card under the steps; each scene pops in, the lit step lifts */
-.wid-steps button.on { outline: 2px solid var(--accent); outline-offset: 3px; }
+.wid-steps > li > button.on { outline: 2px solid var(--accent); outline-offset: 3px; }
 .wid-stage { width: 100%; max-width: 640px; text-align: left; background: #fff; border-radius: 28px; padding: 18px 20px 14px; box-shadow: 0 24px 50px -30px rgba(29,22,34,.5); border: 1px solid var(--rule); }
 .ws-head { display: flex; align-items: center; gap: .5rem; font-size: .95rem; }
 .ws-av { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff; font-size: .9rem; }
@@ -641,3 +641,28 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .g-bal li { display: grid; grid-template-columns: 1fr auto auto; gap: .6rem; align-items: baseline; }
 .g-bal .pos { color: var(--good); } .g-bal .neg { color: var(--warn); }
 .g-split fieldset { border: 1px solid var(--rule); border-radius: 12px; margin: 0 0 .6rem; padding: .5rem .8rem; }
+
+/* Ask Rova (showcase.js, 10:39Z): no card, Rova on the page, larger than its cell; a click opens the thread beside it */
+.wid-steps .wid-rova { position: relative; z-index: 2; }
+.wid-steps .wid-rova > button { background: transparent; box-shadow: none; padding: 0; min-height: 13rem; outline: none; }
+.wid-steps .wid-rova > button::before { content: none; }
+.wid-steps .wid-rova > button:hover, .wid-steps .wid-rova > button:focus-visible, .wid-steps .wid-rova > button.on { transform: none; box-shadow: none; outline: none; }
+.wid-rova canvas { position: absolute; left: 50%; bottom: -1.6rem; width: 340px; height: 400px; transform: translateX(-50%); pointer-events: none; transition: transform .3s cubic-bezier(.2, 1.4, .4, 1), filter .3s ease; }
+.wid-rova button:hover canvas, .wid-rova button:focus-visible canvas, .wid-rova button[aria-expanded="true"] canvas { transform: translateX(-50%) scale(1.06); filter: drop-shadow(0 10px 18px rgba(160, 50, 140, .25)); }
+.wid-rova button:focus-visible canvas { filter: drop-shadow(0 0 0 var(--accent)) drop-shadow(0 6px 14px rgba(160, 50, 140, .45)); }
+.rova-pop { position: absolute; right: 0; top: calc(100% + 14px); width: min(360px, 92vw); z-index: 30; background: #fff; border-radius: 22px; border: 1px solid var(--rule);
+  box-shadow: 0 30px 60px -28px rgba(29, 22, 34, .55); text-align: left; display: flex; flex-direction: column; max-height: 420px; animation: wid-pop .35s cubic-bezier(.2, 1.4, .4, 1) both; }
+.rp-head { display: flex; align-items: baseline; gap: .4rem; padding: .8rem 1rem .4rem; } .rp-head span { font-size: .75rem; color: var(--fg-2); }
+.rp-x { margin-left: auto; border: 0; background: none; font-size: 1.3rem; line-height: 1; cursor: pointer; color: var(--fg-2); }
+.rp-log { flex: 1; overflow-y: auto; padding: .2rem 1rem .6rem; display: flex; flex-direction: column; gap: .45rem; min-height: 90px; }
+.rp-msg { max-width: 86%; padding: .5rem .8rem; border-radius: 6px 18px 18px 18px; background: var(--accent-soft); font-size: .92rem; line-height: 1.4; white-space: pre-line; }
+.rp-msg.me { align-self: flex-end; background: var(--fg); color: #fff; border-radius: 18px 18px 6px 18px; }
+.rp-msg.typing { display: flex; gap: 4px; } .rp-msg.typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: rp-dot 1s ease-in-out infinite; }
+.rp-msg.typing i:nth-child(2) { animation-delay: .15s; } .rp-msg.typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes rp-dot { 50% { transform: translateY(-4px); opacity: .4; } }
+.rp-act { display: block; margin-top: .5rem; border: 0; border-radius: 999px; padding: .35rem .85rem; background: var(--accent); color: #fff; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.rp-form { display: flex; gap: .4rem; padding: .6rem .7rem .7rem; border-top: 1px solid var(--rule); }
+.rp-form input { flex: 1; border: 1px solid var(--rule); border-radius: 999px; padding: .5rem .9rem; font: inherit; font-size: .92rem; }
+.rp-form button { width: 2.3rem; border: 0; border-radius: 50%; background: var(--accent); color: #fff; font-size: 1.05rem; cursor: pointer; }
+@media (max-width: 860px) { .wid-rova canvas { width: 230px; height: 270px; } .rova-pop { position: fixed; left: 4vw; right: 4vw; width: auto; top: auto; bottom: 12px; } }
+@media (prefers-reduced-motion: reduce) { .rova-pop, .rp-msg.typing i { animation: none; } }

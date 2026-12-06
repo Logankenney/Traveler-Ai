@@ -108,7 +108,7 @@
     ext: function () { return { db: db, save: save, render: render, uid: uid, esc: esc, today: today, fmtDate: fmtDate, daysBetween: daysBetween,
       num: num, money: money, moneyList: moneyList, addTo: addTo, km: km, dist: dist, unit: unit, inUnit: inUnit, fromUnit: fromUnit, unitWord: unitWord, tripRoute: tripRoute, tripStatus: tripStatus, legWhen: legWhen, tripCosts: tripCosts, totals: totals,
       MODES: MODES, CATS: CATS, modeOf: modeOf, catOf: catOf, place: place, estimate: estimate, haversine: haversine, STATUS: STATUS, isNew: isNew, newTag: newTag,
-      openDialog: openDialog, field: field, opts: opts, phase: phase, subs: subs, subOf: subOf, SUB_CATS: SUB_CATS, subsDialog: subsDialog, formData: formData, download: download, say: say, openTripId: function () { return openTrip; },
+      openDialog: openDialog, field: field, opts: opts, phase: phase, subs: subs, subOf: subOf, SUB_CATS: SUB_CATS, subsDialog: subsDialog, formData: formData, download: download, say: say, answer: function (q) { return answer(String(q || '').slice(0, 300)); }, openTripId: function () { return openTrip; },
       editLeg: function (id) { var l = find('legs', id); if (l) legDialog(l, null); },
       openTrip: function (id) { openTrip = id; catFilter = 'all'; var b = document.getElementById('tab-trips'); if (b) selectTab(b); renderTrips(); } }; } };
   // New (Logan 11:52Z: "add a "New" tag too"): a journey, trip or item added in the last 7 days, by its credit stamp
@@ -552,8 +552,9 @@
 
   function totals() { var t = { modes: {}, places: {}, spend: {}, cats: {}, subs: {} }, L = subs();
     MODES.forEach(function (m) { t.modes[m.id] = { past: 0, future: 0, kmPast: 0, kmFuture: 0 }; });
-    db.legs.forEach(function (l) { var s = t.modes[l.mode] || (t.modes[l.mode] = { past: 0, future: 0, kmPast: 0, kmFuture: 0 }), w = legWhen(l);
-      if (w === 'past') { s.past++; s.kmPast += num(l.distanceKm); [l.from, l.to].forEach(function (p) { if (p) t.places[p.trim()] = 1; }); } else { s.future++; s.kmFuture += num(l.distanceKm); }
+    db.legs.forEach(function (l) { var s = t.modes[l.mode] || (t.modes[l.mode] = { past: 0, future: 0, kmPast: 0, kmFuture: 0 }), w = legWhen(l),
+        k = num(l.distanceKm) || (l.from !== l.to && estimate(l.from, l.to)) || 0;   // untyped: the straight-line estimate, as the map does (Example_Trip, 12-06)
+      if (w === 'past') { s.past++; s.kmPast += k; [l.from, l.to].forEach(function (p) { if (p) t.places[p.trim()] = 1; }); } else { s.future++; s.kmFuture += k; }
       addTo(t.spend, l.currency, num(l.cost)); t.cats.transport = t.cats.transport || {}; addTo(t.cats.transport, l.currency, num(l.cost)); });
     db.items.forEach(function (i) { addSub(t.subs, i, L); addTo(t.spend, i.currency, num(i.cost)); t.cats[i.category] = t.cats[i.category] || {}; addTo(t.cats[i.category], i.currency, num(i.cost)); });
     return t; }

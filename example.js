@@ -70,6 +70,6 @@
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('[data-example]'); if (!a) return;
     var made = load(); if (location.hash !== '#map') location.hash = '#map';
-    setTimeout(function () { if (TA.showMap) TA.showMap(ID); if (made && TA.ext().say) TA.ext().say(NAME + ' is in your log: a week in Kyoto with Ana and Sam.'); }, 60);
+    setTimeout(function () { if (TA.showMap) TA.showMap(ID); if (made && TA.ext().say) TA.ext().say('rova', NAME + ' is in your log: a week in Kyoto with Ana and Sam.'); }, 60);
   });
 })();

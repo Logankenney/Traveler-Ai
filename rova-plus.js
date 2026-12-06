@@ -10,7 +10,8 @@
   function nextTrip() { var x = X(); return x.db.trips.filter(function (t) { return x.tripStatus(t) !== 'past'; }).sort(function (a, b) { return (a.start || '9').localeCompare(b.start || '9'); })[0]; }
   function namedTrip(s) { var x = X(); return x.db.trips.filter(function (t) { return t.name && s.indexOf(t.name.toLowerCase()) >= 0; })[0] ||
     x.db.trips.filter(function (t) { return t.destination && s.indexOf(t.destination.toLowerCase()) >= 0; })[0]; }
-  function tripFor(s) { return namedTrip(s) || nextTrip(); }
+  function lastTrip() { var x = X(); return x.db.trips.slice().sort(function (a, b) { return (b.start || '').localeCompare(a.start || ''); })[0]; }
+  function tripFor(s) { return namedTrip(s) || nextTrip() || lastTrip(); }   // no trip ahead: the latest one (12-06)
   function countryIn(s) { var hit = null; Object.keys(PL.CITY).forEach(function (c) { if (!hit && s.indexOf(c.toLowerCase()) >= 0) hit = PL.of(c); });
     if (!hit) Object.keys(PL.COUNTRY).forEach(function (k) { if (!hit && s.indexOf(PL.COUNTRY[k][0].toLowerCase()) >= 0) { var city = Object.keys(PL.CITY).filter(function (c) { return PL.CITY[c][0] === k; })[0]; hit = city ? PL.of(city) : null; } });
     return hit; }
@@ -27,7 +28,12 @@
     if (/budget|left to spend|over budget|afford/.test(s) && P) { var t = tripFor(s); if (!t) return ['There is no trip to check a budget for.', 'compass']; var b = P.budget(t);
       if (!b) return [t.name + ' has no budget yet. Set one in Plan, Budget, and I will keep track of it.', 'point'];
       var left = b.amount - b.spent; return [t.name + ': ' + x.money(b.spent, b.cur) + ' of ' + x.money(b.amount, b.cur) + ' used, ' + (left >= 0 ? x.money(left, b.cur) + ' left.' : x.money(-left, b.cur) + ' over.') + (b.missing.length ? ' Spend in ' + b.missing.join(', ') + ' is not counted (no rate set).' : ''), left >= 0 ? 'thumb' : 'point']; }
-    if (/owe|settle|split|square up|pay back/.test(s) && P) { var t2 = tripFor(s); if (!t2) return ['No trip to split.', 'compass']; var bal = P.balances(t2);
+    if (/owe|settle|split|square up|pay back/.test(s) && (P || TA.group)) { var t2 = tripFor(s); if (!t2) return ['No trip to split.', 'compass'];
+      if (TA.group) { var G = TA.group, me = (G.travellers(t2)[0] || {}).who, nm = function (w) { return w === me ? 'you' : G.travellers(t2).filter(function (q) { return q.who === w; }).map(function (q) { return q.name; })[0] || w; };
+        var pay = G.settle(G.balances(t2));                              // the Together panel's own sums: who paid, who shares, paid back
+        if (!pay.length) return ['Everyone on ' + t2.name + ' is square.', 'thumb'];
+        return [t2.name + ':\n' + pay.map(function (p) { var f = nm(p.from); return (f === 'you' ? 'You pay ' : f + ' pays ') + nm(p.to) + ' ' + x.money(p.amount, p.currency); }).join('\n'), 'ticket']; }
+      var bal = P.balances(t2);
       if (!bal) return ['Add the names of who is on ' + t2.name + ' in Plan, Split costs, and I will work out who owes whom.', 'point']; var lines = [];
       Object.keys(bal).forEach(function (cur) { bal[cur].forEach(function (m) { lines.push(m[0] + ' pays ' + m[1] + ' ' + x.money(m[2], cur)); }); });
       return [lines.length ? 'To settle ' + t2.name + ':\n' + lines.join('\n') + '\nI never send money: settle up your own way.' : 'Everyone on ' + t2.name + ' is square.', 'log']; }
