@@ -12,8 +12,13 @@
   function bar(label, n, of, cls) { return '<li class="ws-vote ' + (cls || '') + '"><span>' + label + '</span><i style="--w:' + Math.round(100 * n / of) + '%"></i><b>' + n + '/' + of + '</b></li>'; }
   // [card, Rova's words, what the screen shows]
   var S = [
-    [0, 'Kyoto with Ana and Sam, April 2 to 9? Here is a plan for all seven days.',
-      '<ol class="ws-days">' + ['⛩️ Fushimi Inari', '🍵 Tea ceremony', '🦌 Nara', '🎋 Arashiyama', '🍜 Nishiki', '🏯 Nijo', '🚄 Home'].map(function (d, i) { return '<li style="--i:' + i + '"><b>Day ' + (i + 1) + '</b>' + d + '</li>'; }).join('') + '</ol>'],
+    // the trip as planned, in order; Rova's adds pop in between, dotted (Logan 10:34Z: "show rova adds as dotted outlines
+    // interjected into the plan to enhance the travel experience")
+    [0, 'Your Kyoto week with Ana and Sam, day by day. I added a few things along the way, dotted.',
+      '<ol class="ws-trip">' + [['1', '⛩️ Fushimi Inari'], ['', '🌅 Go at 7, before the crowds'], ['2', '🍵 Tea ceremony'], ['', '🍡 Dango stall on the walk'],
+        ['3', '🦌 Nara'], ['', '🎫 A rail day pass covers it'], ['4', '🎋 Arashiyama'], ['', '🚣 River boat back'], ['5', '🍜 Nishiki'], ['6', '🏯 Nijo'],
+        ['', '🏮 Gion at dusk'], ['7', '🚄 Home']].map(function (d, i) { return d[0] ? '<li style="--i:' + i + '"><b>Day ' + d[0] + '</b>' + d[1] + '</li>'
+          : '<li class="ws-add" style="--i:' + i + '"><b>✦ Rova</b>' + d[1] + '</li>'; }).join('') + '</ol>'],   // holds 7s (run)
     [0, 'Everyone votes on the activities. The group’s picks go in first.',
       '<ul class="ws-votes">' + bar('🍵 Tea ceremony', 3, 3, 'in') + bar('🦌 Nara day trip', 2, 3, 'in') + bar('🤼 Sumo night', 1, 3) + '</ul><p class="ws-note">👍 Ana · 👍 Sam · 🤔 You</p>'],
     [0, 'Rain on Thursday. Swap Arashiyama for Nishiki Market and keep the bamboo grove for Friday?',
@@ -38,8 +43,9 @@
     scr.querySelectorAll('.ws-count').forEach(function (n) { var to = +n.getAttribute('data-to'), t0 = null;
       if (still) { n.textContent = to; return; }
       (function step(ts) { t0 = t0 || ts; var k = Math.min(1, (ts - t0) / 900); n.textContent = Math.round(to * k); if (k < 1) requestAnimationFrame(step); })(performance.now()); }); }
-  function next() { if (!paused && document.getElementById('features').classList.contains('active')) show(at + 1); }
-  function run() { clearInterval(timer); if (!still) timer = setInterval(next, 4200); }
+  // each scene holds 4.2s; the plan holds longer so Rova's adds land and can be read
+  function run() { clearTimeout(timer); if (still) return;
+    timer = setTimeout(function () { if (!paused && document.getElementById('features').classList.contains('active')) show(at + 1); run(); }, at === 0 ? 7000 : 4200); }
   cards.forEach(function (c) { c.addEventListener('click', function () { var k = +c.getAttribute('data-scene'); show(S.findIndex(function (s) { return s[0] === k; })); run(); }); });
   stage.addEventListener('click', function (e) { var d = e.target.closest('[data-ws]'); if (d) { show(+d.getAttribute('data-ws')); run(); } });
   [stage].concat(cards).forEach(function (el) { el.addEventListener('mouseenter', function () { paused = true; }); el.addEventListener('mouseleave', function () { paused = false; }); });
