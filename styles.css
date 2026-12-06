@@ -555,3 +555,4 @@ html.ta-demo #map .tm-stage { margin: 0; }
 #dlg .invites li { display: flex; gap: 8px; align-items: center; overflow-wrap: anywhere; }
 #dlg .loc-act { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin: -4px 0 6px; }
 #dlg #stops-field[hidden] { display: none; }
+#dlg .pill.cancel { background: #fbe9df; color: var(--warn); }

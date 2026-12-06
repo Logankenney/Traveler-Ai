@@ -162,4 +162,9 @@
   paint(); fromLink();
   if (session()) { checkAdmin(); log('visit'); }
   TA._account = function () { return { on: true, signedIn: !!session(), admin: admin, queued: queue.length }; };
+  // Trip invites sent by Traveler Ai (Logan 2026-12-06 02:06Z): the trip form hands over the friend's address and the
+  // trip's name, route and dates; the trip-invite function checks the token and the daily limit and sends the email.
+  TA.sendInvite = function (o) { return fresh().then(function (s) { if (!s) throw new Error('Sign in to send invites.');
+    return call('/functions/v1/trip-invite', { method: 'POST', body: o }, s.access_token); }); };
+  TA.signedIn = function () { return !!session(); };
 })();

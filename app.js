@@ -222,13 +222,32 @@
   function homeCity() { var p = prof.profiles.filter(function (q) { return q.id === prof.active; })[0]; return (p && p.homeCity) || ''; }
   function stopRow(v) { return '<div class="stop-row"><input name="stop" type="text" list="cities" maxlength="80" aria-label="Location" placeholder="A city on the way" value="' + esc(v) + '">' +
     '<button type="button" class="btn small ghost" data-stop-del aria-label="Remove this location">×</button></div>'; }
-  function inviteRow(i) { return '<li data-email="' + esc(i.email) + '"><span>' + esc(i.email) + '</span> <span class="pill ' + (i.status === 'joined' ? 'past' : 'upcoming') + '">' + (i.status === 'joined' ? 'Joined' : 'Invited') + '</span>' +
-    ' <button type="button" class="link" data-invite-del>Remove</button></li>'; }
-  function inviteMail(t, email, link) {
-    var when = t.start ? fmtDate(t.start) + (t.end ? ' to ' + fmtDate(t.end) : '') : 'dates to be set', route = tripRoute(t);
-    var body = 'Hi,\n\nI am planning "' + (t.name || 'a trip') + '"' + (route.length ? ' to ' + route.join(', ') : '') + ' (' + when + ') and would love you to come.\n\n' +
-      'I keep the plan in Traveler Ai: ' + location.origin + location.pathname.replace(/[^/]*$/, '') + (link ? '\nAdd me as a friend there: ' + link : '') + '\n\nSee you there!';
-    return 'mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent('Join my trip: ' + (t.name || 'Traveler Ai')) + '&body=' + encodeURIComponent(body); }
+  // Invites are sent by Traveler Ai (Logan 2026-12-06 02:06Z: "this invite will be sent by Traveler Ai"): account.js hands
+  // them to the trip-invite function, which emails the friend. Until sign-in is on, or while signed out, an invite waits
+  // on the trip and goes out by itself once the traveller is signed in.
+  var INV = { waiting: ['Waiting to send', 'upcoming'], sending: ['Sending', 'upcoming'], sent: ['Sent', 'current'], failed: ['Not sent', 'cancel'], joined: ['Joined', 'past'] };
+  function inviteRow(i) { var st = INV[i.status] || INV.waiting;
+    return '<li data-email="' + esc(i.email) + '"><span>' + esc(i.email) + '</span> <span class="pill ' + st[1] + '"' + (i.error ? ' title="' + esc(i.error) + '"' : '') + '>' + st[0] + '</span>' +
+      ' <button type="button" class="link" data-invite-del>Remove</button></li>'; }
+  function profileName() {                                   // the Traveler Profile's name or handle, else the travel profile's own name
+    var TV = window.TravelerAi.traveler, me = null; try { me = TV && TV.me ? TV.me() : null; } catch (e) { me = null; }
+    if (me && (me.name || me.handle)) return String(me.name || '@' + me.handle).slice(0, 40);
+    var p = prof.profiles.filter(function (q) { return q.id === prof.active; })[0]; return p && p.name && p.name !== 'My travels' ? p.name : ''; }
+  function sendInvite(t, inv, done) {
+    var TA = window.TravelerAi;
+    if (!TA.sendInvite || !(TA.signedIn && TA.signedIn())) { inv.status = 'waiting'; if (done) done(); return; }
+    inv.status = 'sending'; delete inv.error; if (done) done();
+    TA.sendInvite({ email: inv.email, trip: t.name || '', route: tripRoute(t), starts: t.start || '', ends: t.end || '', from: profileName() })
+      .then(function (r) { inv.status = 'sent'; inv.sent = today(); if (r && r.id) inv.inviteId = String(r.id); },
+            function (e) { var m = String((e && e.message) || e); inv.status = /sign in/i.test(m) ? 'waiting' : 'failed'; inv.error = m.slice(0, 120); })
+      .then(function () { if (done) done(); }); }
+  var sendingWaiting = false;
+  function sendWaiting() {                                     // after sign-in, or on any later visit: what waited goes out
+    var TA = window.TravelerAi; if (sendingWaiting || DEMO || !TA.sendInvite || !(TA.signedIn && TA.signedIn())) return;
+    var todo = []; db.trips.forEach(function (t) { (t.invites || []).forEach(function (i) { if (i.status === 'waiting' || i.status === 'sending') todo.push([t, i]); }); });
+    if (!todo.length) return; sendingWaiting = true;
+    (function next() { var o = todo.shift(); if (!o) { sendingWaiting = false; save(); return; } sendInvite(o[0], o[1], function () { if (o[1].status !== 'sending') next(); }); })(); }
+
   function tripDialog(t) { var isNew = !t; t = t || { id: uid(), name: '', origin: homeCity(), destination: '', stops: [], start: '', end: '', currency: locale.currency(), invites: [], notes: '' };
     var invites = (t.invites || []).map(function (i) { return Object.assign({}, i); });
     openDialog(isNew ? 'New trip' : 'Edit trip',
@@ -240,7 +259,7 @@
       '<div class="two">' + field('start', 'Starts', 'date', t.start) + field('end', 'Ends', 'date', t.end) + '</div>' +
       '<div class="field">Invite friends to the trip<div class="invite-add"><input id="invite-email" type="email" maxlength="120" placeholder="friend@example.com" aria-label="Friend\'s email">' +
         '<button type="button" class="btn small" id="invite-send">Invite</button></div><ul class="invites" id="invites">' + invites.map(inviteRow).join('') + '</ul>' +
-        '<span class="hint">Opens an email to them from your own mail app. Nothing is sent by Traveler Ai.</span></div>' +
+        '<span class="hint">Traveler Ai emails them the invite from your account, once you are signed in. Up to 20 a day.</span></div>' +
       field('notes', 'Notes', 'textarea', t.notes),
       function (d) { if (!d.name) return 'Give the trip a name.'; if (d.start && d.end && d.end < d.start) return 'The trip ends before it starts.';
         var stops = Array.prototype.map.call($('#dlg-body').querySelectorAll('input[name="stop"]'), function (el) { return el.value.trim().slice(0, 80); }).filter(Boolean);
@@ -256,14 +275,16 @@
       if (!EMAIL.test(email)) { $('#dlg-err').textContent = 'That email address does not look right.'; inp.focus(); return; }
       if (invites.length >= MAX_INVITES) { $('#dlg-err').textContent = 'A trip can have up to ' + MAX_INVITES + ' invites.'; return; }
       $('#dlg-err').textContent = '';
-      if (!invites.some(function (i) { return i.email === email; })) { invites.push({ email: email, status: 'invited', invited: today(), profile: '' }); $('#invites').insertAdjacentHTML('beforeend', inviteRow(invites[invites.length - 1])); }
+      if (!invites.some(function (i) { return i.email === email; })) { invites.push({ email: email, status: 'waiting', invited: today(), profile: '' }); $('#invites').insertAdjacentHTML('beforeend', inviteRow(invites[invites.length - 1])); }
       var draft = { name: $('#dlg-body [name="name"]').value.trim(), origin: $('#dlg-body [name="origin"]').value.trim(), destination: $('#dlg-body [name="destination"]').value.trim(), start: $('#dlg-body [name="start"]').value, end: $('#dlg-body [name="end"]').value,
         stops: Array.prototype.map.call(box.querySelectorAll('input'), function (el) { return el.value.trim(); }).filter(Boolean) };
       var TV = window.TravelerAi.traveler, sent = null;                 // Traveler Profiles (traveler.js): an accepted invite becomes a friend
       if (TV && TV.invite) { try { sent = TV.invite(t.id, email); } catch (e) { /* profiles are an add-on */ } }
       var inv = invites.filter(function (i) { return i.email === email; })[0]; if (sent && sent.id && inv) inv.profileInvite = String(sent.id);
-      var link = sent && typeof sent.link === 'string' ? (sent.link.charAt(0) === '#' ? location.origin + location.pathname + sent.link : /^https:\/\//.test(sent.link) ? sent.link : '') : '';
-      inp.value = ''; window.location.href = inviteMail(draft, email, link); }
+      inp.value = '';
+      sendInvite(draft, inv, function () { var li = $('#invites') && $('#invites').querySelector('li[data-email="' + email.replace(/["\\]/g, '') + '"]');
+        if (li) li.outerHTML = inviteRow(inv);
+        if (db.trips.some(function (x) { return x.id === t.id && x.invites && x.invites.indexOf(inv) >= 0; })) save(); }); }
     $('#invite-send').addEventListener('click', addInvite);
     $('#invite-email').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addInvite(); } });
     $('#invites').addEventListener('click', function (e) { var b = e.target.closest('[data-invite-del]'); if (!b) return; var li = b.closest('li'), em = li.getAttribute('data-email');
@@ -359,7 +380,7 @@
 
   // ---- views ------------------------------------------------------------------------------------------------------
   var openTrip = null, catFilter = 'all';
-  function render() { renderTrips(); renderLegs(); renderStats(); if (window.TravelerAi.onRender) window.TravelerAi.onRender();
+  function render() { renderTrips(); renderLegs(); renderStats(); setTimeout(sendWaiting, 0); if (window.TravelerAi.onRender) window.TravelerAi.onRender();
     window.TravelerAi.hooks.forEach(function (f) { try { f(); } catch (e) { /* an add-on fault never stops the app */ } }); }
 
   function renderTrips() {
