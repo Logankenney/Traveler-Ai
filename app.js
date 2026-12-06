@@ -213,7 +213,7 @@
     if (trip) return ks.length === 1 && ks[0] === to ? own : own + ' (' + (wait.length ? (map._usd ? usd + ' + ' : '') + to + ' pending' : usd) + ')';
     return wait.length ? (map._usd ? usd + ' + ' : '') + wait.map(function (k) { return money(map._wait[k], k); }).join(' + ') + ' (' + to + ' pending)' : usd; }
   function tripCosts(tid) { var by = {}, all = {}, sb = {}, L = subs();
-    db.items.filter(function (i) { return i.tripId === tid; }).forEach(function (i) { addSub(sb, i, L); by[i.category] = by[i.category] || {}; addTo(by[i.category], i.currency, num(i.cost), i.date); addTo(all, i.currency, num(i.cost), i.date); });
+    db.items.filter(function (i) { return i.tripId === tid && i.plan !== 'idea' && !i.archived; }).forEach(function (i) { addSub(sb, i, L); by[i.category] = by[i.category] || {}; addTo(by[i.category], i.currency, num(i.cost), i.date); addTo(all, i.currency, num(i.cost), i.date); });
     db.legs.filter(function (l) { return l.tripId === tid; }).forEach(function (l) { by.transport = by.transport || {}; addTo(by.transport, l.currency, num(l.cost), l.depart); addTo(all, l.currency, num(l.cost), l.depart); });
     return { by: by, all: all, subs: sb }; }
 
@@ -423,7 +423,7 @@
       .sort(function (a, b) { var s = order[tripStatus(a)] - order[tripStatus(b)]; if (s) return s; return tripStatus(a) === 'past' ? (b.start || '').localeCompare(a.start || '') : (a.start || '').localeCompare(b.start || ''); });
     if (!ts.length) { list.innerHTML = '<div class="empty">' + (db.trips.length ? 'No trips in this view.' : 'No trips yet. Make your first one, or load the sample trip to look around.') + '</div>'; return; }
     list.innerHTML = ts.map(function (t) { var st = tripStatus(t), c = tripCosts(t.id);
-      var n = db.items.filter(function (i) { return i.tripId === t.id; }).length, nl = db.legs.filter(function (l) { return l.tripId === t.id; }).length;
+      var n = db.items.filter(function (i) { return i.tripId === t.id && i.plan !== 'idea' && !i.archived; }).length, nl = db.legs.filter(function (l) { return l.tripId === t.id; }).length;
       var when = t.start ? fmtDate(t.start) + (t.end ? ' to ' + fmtDate(t.end) : '') : 'dates not set';
       if (st === 'upcoming' && t.start) when += ' · in ' + daysBetween(today(), t.start) + ' days';
       return '<div class="row"><span class="ico" aria-hidden="true">🧳</span><button class="open" data-open="' + esc(t.id) + '"><span class="title">' + esc(t.name) + '</span><span class="pill ' + st + '">' + STATUS[st] + '</span>' + newTag(t) + '<br>' +
@@ -434,7 +434,8 @@
   function renderTripDetail(t) {
     var det = $('#trip-detail'), st = tripStatus(t), c = tripCosts(t.id);
     var legs = db.legs.filter(function (l) { return l.tripId === t.id; }).sort(function (a, b) { return (a.depart + a.departTime).localeCompare(b.depart + b.departTime); });
-    var items = db.items.filter(function (i) { return i.tripId === t.id && (catFilter === 'all' || i.category === catFilter); }).sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); });
+    // ideas and set-aside spots live in Plan the days (spots.js), not in the trip's log
+    var items = db.items.filter(function (i) { return i.tripId === t.id && i.plan !== 'idea' && !i.archived && (catFilter === 'all' || i.category === catFilter); }).sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); });
     var html = '<button class="link" id="back">← All trips</button>' +
       '<div class="detail-head"><div><h3>' + esc(t.name) + ' <span class="pill ' + st + '">' + STATUS[st] + '</span></h3><div class="meta">' + esc(tripRoute(t).join(' → ')) +
       (t.start ? ' · ' + esc(fmtDate(t.start)) : '') + (t.end ? ' to ' + esc(fmtDate(t.end)) : '') + '</div>' + (t.notes ? '<p class="small">' + esc(t.notes) + '</p>' : '') + '</div>' +

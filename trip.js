@@ -30,7 +30,7 @@
         place: l.to, to: l.to, carrier: l.carrier || '', number: l.ref || '', km: Math.round(k), ref: { list: 'legs', id: l.id },
         cost: x.num(l.cost) ? { amount: x.num(l.cost), currency: l.currency || t.currency } : null }); });
     var SL = x.subs ? x.subs() : null;
-    db.items.filter(function (i) { return i.tripId === id; }).forEach(function (i) { var kind = KIND[i.category] || 'expense', sb = x.subOf ? x.subOf(i, SL) : null;
+    db.items.filter(function (i) { return i.tripId === id && i.plan !== 'idea' && !i.archived; }).forEach(function (i) { var kind = KIND[i.category] || 'expense', sb = x.subOf ? x.subOf(i, SL) : null;
       var nights = kind === 'stay' && i.date && i.endDate ? Math.max(0, x.daysBetween(i.date, i.endDate)) : 0;
       steps.push({ id: 'items:' + i.id, kind: kind, category: i.category, date: i.date || '', time: i.time || '', title: i.name, place: i.place || '',
         until: i.endDate || '', nights: nights, rating: +i.rating || 0, notes: i.notes || '',
@@ -121,7 +121,7 @@
       '<p class="small">' + e([x.tripRoute(t).join(' → '), t.start ? x.fmtDate(t.start) + (t.end ? ' to ' + x.fmtDate(t.end) : '') : 'dates not set'].filter(Boolean).join(' · ')) +
       (st === 'upcoming' && t.start ? ' · in ' + x.daysBetween(x.today(), t.start) + ' days' : '') + '</p></div>' +
       '<div class="tb-acts"><button class="btn small" id="tb-card">Share card</button><button class="btn small ghost" id="tb-caption">Copy caption</button>' +
-      '<button class="btn small ghost" id="tb-text">Copy itinerary</button><button class="btn small ghost" id="tb-map">Play on map</button><button class="btn small ghost" id="tb-edit">Edit trip</button></div></div>' +
+      '<button class="btn small ghost" id="tb-text">Copy itinerary</button><button class="btn small ghost" id="tb-map">Play on map</button><a class="btn small ghost" href="#plan/' + encodeURIComponent(t.id) + '">Plan the days</a><button class="btn small ghost" id="tb-edit">Edit trip</button></div></div>' +
       '<p class="small tb-note" id="tb-note" role="status"></p>' +
       '<div class="map-stats tb-stats">' + tile(m.days, m.days === 1 ? 'day' : 'days', m.nights ? m.nights + (m.nights === 1 ? ' night' : ' nights') + ' booked' : (m.free ? m.free + ' free' : '')) +
         tile(m.places, m.places === 1 ? 'place' : 'places', m.placeNames.slice(0, 3).join(', ')) +

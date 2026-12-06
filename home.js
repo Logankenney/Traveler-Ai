@@ -18,6 +18,7 @@
     if (id === 'how' || id === 'home' || /^features\/\d$/.test(id)) id = 'features';   // How it works is folded in (09:54Z); #features/<n> opens scene n (showcase.js)
     if (id === 'app/trips') { id = 'app'; if (window.TravelerAi && window.TravelerAi.tab) window.TravelerAi.tab('tab-trips'); }   // Plan a Trip in the header (Logan 03:07Z): the app, on its trips
     if (/^trip\//.test(id)) id = 'trip';                               // #trip/<id>: a trip's breakdown page (trip.js)
+    if (/^plan\//.test(id)) id = 'plan-days';                               // #plan/<id>: plan the days of a trip (spots.js)
     if (/^journey\//.test(id)) id = 'journey';                         // #journey/<id>: a journey's page (journey.js)
     else if (/^traveler\//.test(id)) id = 'traveler';                 // #traveler/@handle: a traveller's card (traveler.js)
     var el = document.getElementById(id);
