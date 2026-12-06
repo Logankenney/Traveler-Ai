@@ -215,8 +215,7 @@
     var h = head + (t.handle ? '' : '<div class="tp-start"><p><b>Choose a handle to start.</b> It is how friends find you, and it is the only part of your profile that is always public.</p><button type="button" class="btn" data-tp="edit">Set up my profile</button></div>') +
       '<div class="tp-card">' + cardHtml(mineCard, true) + '</div>' +
       (next.length ? '<p class="small tp-next">Next badges: ' + next.map(function (b) { return b[1] + ' ' + esc(b[2]) + ' (' + esc(b[3]) + ')'; }).join(' · ') + '</p>' : '') +
-      '<div class="acts tp-acts"><button type="button" class="btn small" data-tp="edit">Edit profile</button><button type="button" class="btn small ghost" data-tp="share" data-level="public"' + (t.handle ? '' : ' disabled') + '>Share public card</button>' +
-      '<button type="button" class="btn small ghost" data-tp="share" data-level="friends"' + (t.handle ? '' : ' disabled') + '>Share friend card</button></div>';
+      '<div class="acts tp-acts"><button type="button" class="btn small" data-tp="edit">Edit profile</button></div>';
     // friends
     var fr = t.friends.slice().sort(function (a, b) { var o = { incoming: 0, friends: 1, requested: 2, saved: 3 }; return (o[a.status] || 3) - (o[b.status] || 3) || a.h.localeCompare(b.h); });
     h += '<h3 class="tp-sec">Friends <span class="small">' + fr.filter(function (f) { return f.status === 'friends' || f.status === 'saved'; }).length + '</span></h3>' +
@@ -227,7 +226,7 @@
           '<div class="meta">' + [st ? st.c + ' countries · ' + dist(st.km) : '', n ? n + ' in common' : '', f.since ? 'since ' + esc(f.since) : ''].filter(Boolean).join(' · ') + '</div></div><div class="acts">' +
           (f.status === 'incoming' ? '<button type="button" class="btn small" data-tp="accept" data-h="' + esc(f.h) + '">Accept</button>' : '') +
           '<button type="button" class="btn small ghost" data-tp="unfriend" data-h="' + esc(f.h) + '">Remove</button></div></div>'; }).join('') + '</div>'
-        : '<p class="empty">No friends yet. Share your card, or add a friend from the card link they sent you.</p>');
+        : '<p class="empty">No friends yet. Choose Add a friend to paste their card link or copy yours to send them.</p>');
     // trip invites (from the trip form)
     if (t.invites.length) h += '<h3 class="tp-sec">Trip invites sent</h3><div class="list">' + t.invites.slice().reverse().map(function (v) { var trip = X().db.trips.filter(function (x) { return x.id === v.tripId; })[0];
       return '<div class="row"><div class="ico" aria-hidden="true">✉️</div><div><div class="title">' + esc(trip ? trip.name : v.tripName || 'A trip') + '</div><div class="meta">' + esc(v.email) + ' · sent ' + esc(v.sent) + '</div></div><div class="acts"><span class="pill ' + (v.status === 'accepted' ? 'current' : 'upcoming') + '">' + (v.status === 'accepted' ? 'Joined' : 'Invited') + '</span></div></div>'; }).join('') + '</div>';
@@ -269,19 +268,13 @@
   }
   function suggest(name) { var s = String(name || 'traveler').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 18); return (s.length >= 3 ? s : 'traveler') + '_' + (new Date().getFullYear() % 100); }
   function alertNote(text) { var x = X(); if (x.openDialog) x.openDialog('Traveler Profile', '<p>' + esc(text) + '</p>', function () { return null; }); }
-  function shareDialog(level) {
-    var url = link(level), x = X();
-    x.openDialog(level === 'public' ? 'Share your public card' : 'Share your friend card',
-      '<p class="small">' + (level === 'public' ? 'Anyone with this link sees the parts set to Public.' : 'This link shows the parts set to Public and Friends. Send it only to friends.') + '</p>' +
-      '<label class="field">Link<textarea readonly rows="4" class="tp-link">' + esc(url) + '</textarea></label><div class="acts"><button type="button" class="btn small" data-tp="copy">Copy link</button>' +
-      (navigator.share ? '<button type="button" class="btn small ghost" data-tp="native-share">Share…</button>' : '') + '</div>', function () { return null; });
-    var b = document.getElementById('dlg-ok'); if (b) b.textContent = 'Done';
-    store('traveler_card_share', { level: level });
-  }
   function addDialog() {
     var x = X();
+    var mine = me().handle ? link('friends') : '';
     x.openDialog('Add a friend', '<p class="small">Paste the card link a friend sent you' + (cloud.ready() ? ', or type their handle to send a friend request' : '') + '.</p>' +
-      x.field('who', cloud.ready() ? 'Card link or @handle' : 'Card link', 'text', '', 'required spellcheck="false" autocomplete="off"'), function (o) {
+      x.field('who', cloud.ready() ? 'Card link or @handle' : 'Card link', 'text', '', 'required spellcheck="false" autocomplete="off"') +
+      (mine ? '<p class="small">Send them yours: it shows the parts you set to Public and Friends.</p><textarea readonly rows="3" class="tp-link" aria-label="Your card link">' + esc(mine) + '</textarea><div class="acts"><button type="button" class="btn small ghost" data-tp="copy">Copy my link</button>' +
+        (navigator.share ? '<button type="button" class="btn small ghost" data-tp="native-share">Share…</button>' : '') + '</div>' : ''), function (o) {
         var v = String(o.who || '').trim(), m = v.match(/[?&]card=([A-Za-z0-9_-]+)/), c = m ? readCard(dec(m[1])) : null;
         if (c) { if (c.h === me().handle) return 'That is your own card.'; addFriend(c, 'saved'); return null; }
         var h = v.replace(/^@/, '').toLowerCase();
@@ -298,7 +291,6 @@
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('[data-tp]'); if (!b) return; var t = me(), a = b.dataset.tp;
     if (a === 'edit') editDialog();
-    else if (a === 'share') { if (t.handle) shareDialog(b.dataset.level); }
     else if (a === 'units') setUnits(b.dataset.u);
     else if (a === 'add') addDialog();
     else if (a === 'sync') syncFriends();
@@ -347,7 +339,7 @@
     var c = TA.traveler.confirmed(), t = me();
     if (/badge/.test(s)) return c.badges.length ? 'Your badges: ' + c.badges.join(', ') + '.' : 'No badges yet. Your first comes with your first journey on record.';
     if (/countr/.test(s)) return 'You have been to ' + c.countries.length + ' ' + (c.countries.length === 1 ? 'country' : 'countries') + (c.countries.length ? ': ' + c.countries.map(countryName).join(', ') : '') + '.';
-    if (/friend/.test(s)) return t.friends.length ? 'Your friends: ' + t.friends.map(function (f) { return '@' + f.h; }).join(', ') + '.' : 'No friends yet. Share your card from your Traveler Profile.';
-    return t.handle ? 'You are @' + t.handle + '. Open your Traveler Profile to edit it or share your card.' : 'You have no handle yet. Set one up in your Traveler Profile.'; });
+    if (/friend/.test(s)) return t.friends.length ? 'Your friends: ' + t.friends.map(function (f) { return '@' + f.h; }).join(', ') + '.' : 'No friends yet. Choose Add a friend on your Traveler Profile.';
+    return t.handle ? 'You are @' + t.handle + '. Open your Traveler Profile to edit it or add friends.' : 'You have no handle yet. Set one up in your Traveler Profile.'; });
   route(); syncFriends();
 })();
