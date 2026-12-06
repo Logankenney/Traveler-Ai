@@ -82,7 +82,7 @@ h3 { font-family: var(--display); font-weight: 600; font-variation-settings: "SO
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* What it does (How it works folded in, Logan 09:54Z): four numbered steps as tinted cards that pop in, one after another,
-   and lift on hover; the ways to travel as chips; minimal words */
+   and lift on hover; minimal words */
 .eyebrow-sm { font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin: 0 0 .75rem; }
 .wid .wrap-wide { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2.2rem; padding-top: 3.5rem; padding-bottom: 3rem; }
 .wid h2 { font: 600 clamp(2rem, 5vw, 3.4rem)/1.08 var(--display); margin: 0; letter-spacing: -.02em; }
@@ -96,14 +96,11 @@ h3 { font-family: var(--display); font-weight: 600; font-variation-settings: "SO
 .wid-steps b { font: 600 1.45rem var(--display); }
 .wid-steps span { color: var(--fg-2); font-size: .98rem; line-height: 1.35; }
 .wid-steps a:hover, .wid-steps a:focus-visible { transform: translateY(-6px) rotate(-1deg); box-shadow: 0 18px 34px -18px rgba(29,22,34,.45); }
-.wid-modes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .55rem; }
-.wid-modes li { padding: .4rem .9rem; border-radius: 999px; background: #fff; border: 1px solid var(--rule); font-size: .92rem; font-weight: 600; color: var(--fg-2); }
 @media (max-width: 860px) { .wid-steps { grid-template-columns: repeat(2, 1fr); gap: 12px; } }
 @media (max-width: 420px) { .wid-steps a { padding: 1.9rem .6rem 1.2rem; } .wid-steps i { width: 3.8rem; height: 3.8rem; font-size: 2.1rem; } }
 @media (prefers-reduced-motion: no-preference) {
   .wid.active .wid-steps li { animation: wid-pop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
   .wid.active .wid-steps li:nth-child(2) { animation-delay: .08s; } .wid.active .wid-steps li:nth-child(3) { animation-delay: .16s; } .wid.active .wid-steps li:nth-child(4) { animation-delay: .24s; }
-  .wid.active .wid-modes { animation: fadein .6s ease .4s both; }
   @keyframes wid-pop { from { opacity: 0; transform: translateY(18px) scale(.86); } to { opacity: 1; transform: none; } }
 }
 
