@@ -1,0 +1,31 @@
+name: CLAUDE.md copy check
+
+# CLAUDE.md here is a published copy of a private control copy. Its first line carries the SHA-256 of the text below it,
+# so this check fails if the file was edited in this repository. Make the change in the control copy and publish it
+# again; the change arrives here in a pull request.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check CLAUDE.md against its hash
+        run: |
+          python3 - <<'PY'
+          import hashlib, pathlib, re, sys
+          text = pathlib.Path("CLAUDE.md").read_text(encoding="utf-8").replace("\r\n", "\n")
+          m = re.match(r"<!-- Published copy of a private control copy\..*?SHA-256 of the text below this line: ([0-9a-f]{64}) -->\n", text, re.S)
+          if not m:
+              sys.exit("CLAUDE.md has lost its published-copy header")
+          if hashlib.sha256(text[m.end():].encode("utf-8")).hexdigest() != m.group(1):
+              sys.exit("CLAUDE.md was edited here; change the control copy and publish it again")
+          print("ok: CLAUDE.md matches its published hash")
+          PY
