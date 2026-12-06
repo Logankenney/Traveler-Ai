@@ -68,7 +68,7 @@
   var W = cv.width, H = cv.height; cv.width = W * r; cv.height = H * r; var ctx = cv.getContext('2d');
   var MOVES = ['wave', 'compass', 'ticket', 'log', 'thumb'], act = null, t0 = performance.now(), pop = null;
   function orbit(t, front) {                                         // the dotted orbit and its plane, half behind Rova, half in front
-    var cx = W / 2, cy = H * .44, rx = W * .46, ry = H * .085, a = t * 1.3, tilt = -.18, i, s;
+    var cx = W / 2, cy = H * .4, rx = W * .44, ry = H * .08, a = t * 1.3, tilt = -.18, i, s;   // inside the square, even on both sides
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(tilt); ctx.strokeStyle = 'rgba(160, 50, 140, .45)'; ctx.lineWidth = 2; ctx.setLineDash([2, 7]); ctx.lineCap = 'round';
     ctx.beginPath(); for (i = 0; i <= 48; i++) { s = (front ? 0 : Math.PI) + Math.PI * i / 48; ctx[i ? 'lineTo' : 'moveTo'](rx * Math.cos(s), ry * Math.sin(s)); } ctx.stroke();
     var px = rx * Math.cos(a), py = ry * Math.sin(a);
@@ -80,7 +80,8 @@
   function frame(now) {
     var t = still ? 3.2 : (now - t0) / 1000, pose = act && now < act.until ? act.pose : pop ? 'point' : MOVES[Math.floor(t / 2.6) % MOVES.length];
     ctx.setTransform(r, 0, 0, r, 0, 0); ctx.clearRect(0, 0, W, H); orbit(t, false);
-    ctx.save(); ctx.translate(W / 2, H * .97); ctx.scale(1.15, 1.15); try { window.MeeRova.draw(ctx, t, 1, { right: pose, bubble: false }); } catch (e) { /* never stops the page */ } ctx.restore();
+    // Rova in every pose fills x -122..102, y -216..8 at scale 1 (measured 12-06): a 224 square, set at 76% of the canvas, centred
+    var k = W * .76 / 224; ctx.save(); ctx.translate(W / 2 + 10 * k, H / 2 + 104 * k); ctx.scale(k, k); try { window.MeeRova.draw(ctx, t, 1, { right: pose, bubble: false }); } catch (e) { /* never stops the page */ } ctx.restore();
     orbit(t, true); if (!still) requestAnimationFrame(frame); }
   requestAnimationFrame(frame); if (still) btn.addEventListener('click', function () { setTimeout(function () { frame(performance.now()); }, 0); });
 
