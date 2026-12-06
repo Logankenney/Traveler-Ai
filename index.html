@@ -58,16 +58,9 @@
         <!-- Rova walks in from the right of the screen once and stays in the panel beside the walkthrough (Logan 11:17Z), acting out each scene; a click opens her chat -->
         <div class="wid-rova"><button type="button" data-rova-ask aria-label="Ask Rova" aria-haspopup="dialog" aria-expanded="false"><canvas id="rova-card" width="220" height="250" aria-hidden="true"></canvas></button></div>
       </div>
-      <div class="actions"><a class="btn primary" href="#app/trips">Plan a Trip</a><a class="btn" href="#map" data-example>See the Travel Map</a></div>
     </div>
-    <!-- The sample Travel Map, moved under the walkthrough when the globe page retired (Logan 2026-12-06 12:57Z "move it"):
-         the real map, opened with ?demo (demo.js) on four sample trips in every mode of travel. Every control works; the
-         visitor's own log is never read or changed. -->
-    <!-- no #map in the frame address: a fragment there scrolls this page down to the frame; demo mode opens on the map (home.js) -->
-    <figure class="home-demo">
-      <iframe src="?demo" title="A sample Travel Map: four trips by plane, train, boat, car, bicycle and on foot, playing" loading="lazy"></iframe>
-      <figcaption><span>A sample year: four trips, six ways to travel, 22 journeys. Pause, step, zoom, follow, open a place or save a picture.</span> <a href="#map">Your Travel Map</a></figcaption>
-    </figure>
+    <!-- The home page ends with the walkthrough (Logan 2026-12-06 13:25Z: "remove all that and below from the homepage, including
+         the plan a trip and see the travel map link"): no links under it and no sample map; Plan a Trip and Travel Map are in the header. -->
   </section>
 
   <section id="map" class="page travel" aria-labelledby="map-h">

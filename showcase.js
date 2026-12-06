@@ -39,15 +39,16 @@
   // no Ask Rova scene: Rova's conversation shows only when you click her (Logan 2026-12-06 10:57Z: "do not automatically
   // show her conversation pop out feature unless she is clicked upon")
   var at = 0, timer = null, paused = false, loops = 0;
-  // Rova's move for each scene: the map for the plan, the bookings laptop for the swap, the ticket for the train, the passport stamp
-  // for the log, the camera for the pictures, thumbs up for the split; she walks in with her rolling case
-  var POSE = ['map', 'laptop', 'ticket', 'stamp', 'camera', 'thumb'];
+  // Rova's move for each scene: she opens with a large map held in both hands for the plan (13:22Z "have her open with a large
+  // map as first stance"), the umbrella for the rain swap (13:22Z), the ticket for the train, the passport stamp for the log,
+  // the camera for the pictures, thumbs up for the split; she walks in with her rolling case
+  var POSE = ['bigmap', 'umbrella', 'ticket', 'stamp', 'camera', 'thumb'];
   window.TravelerAiScene = { pose: POSE[0] };
   stage.innerHTML = '<div class="ws-head"><span class="ws-av" aria-hidden="true">✦</span><b>Rova</b><span class="ws-step"></span></div><div class="ws-bubble" aria-live="polite"></div><div class="ws-screen"></div>' +
     '<div class="ws-dots">' + S.map(function (s, i) { return '<button type="button" data-ws="' + i + '" aria-label="Scene ' + (i + 1) + '"></button>'; }).join('') + '</div>';
   function show(i) { at = (i + S.length) % S.length; var s = S[at];
     stage.querySelector('.ws-step').textContent = ['Plan', 'Go', 'Share', 'Ask Rova'][s[0]];
-    stage.querySelector('.ws-bubble').textContent = s[1]; window.TravelerAiScene = { pose: POSE[at] || 'wave' };
+    stage.querySelector('.ws-bubble').textContent = s[1]; window.TravelerAiScene = { pose: POSE[at] || 'wave', at: performance.now() };   // at: when the scene began, so Rova's move starts with it
     var scr = stage.querySelector('.ws-screen'); scr.innerHTML = s[2]; stage.classList.remove('play'); void stage.offsetWidth; stage.classList.add('play');
     cards.forEach(function (c) { c.classList.toggle('on', +c.getAttribute('data-scene') === s[0]); c.setAttribute('aria-pressed', String(+c.getAttribute('data-scene') === s[0])); });
     stage.querySelectorAll('[data-ws]').forEach(function (d) { d.classList.toggle('on', +d.getAttribute('data-ws') === at); });
@@ -138,17 +139,20 @@ window.TravelerAiRovaChat = function (btn, act) {
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = front ? 1 : .75; ctx.fillText('✈️', 0, 0); }
     ctx.restore(); }
   function frame(now) {
-    var sc = window.TravelerAiScene || { pose: 'wave' }, t = still ? 3.2 : (now - t0) / 1000;
+    // in step with the walkthrough (Logan 13:21Z: "make sure rova's annimations match the loop to sync with each step as done in
+    // the first loop"): her clock starts again with each scene, so every loop she moves exactly as she did in the first
+    var sc = window.TravelerAiScene || { pose: 'wave' }, free = (act && now < act.until) || (talk && talk.open) || !sc.at;
+    var t = still ? 3.2 : (free ? now - t0 : now - sc.at) / 1000;
     var pose = act && now < act.until ? act.pose : talk && talk.open ? 'point' : sc.pose;
     var on = !page || page.classList.contains('active'); if (on && !wasOn && !still && walk0 == null) walk0 = now; wasOn = on;   // she walks in once a visit
     var p = walk0 == null ? 1 : Math.min(1, (now - walk0) / WALK), walking = p < 1, step = walking ? Math.abs(Math.sin(t * 9)) * (1 - p * p) : 0;
     btn.style.transform = walking ? 'translateX(' + Math.round((1 - (1 - Math.pow(1 - p, 2))) * (window.innerWidth - dock.getBoundingClientRect().left + 30)) + 'px)' : '';
-    if (walking) pose = p > .8 ? 'wave' : 'suitcase';
+    if (walking) pose = 'suitcase';
     ctx.setTransform(r, 0, 0, r, 0, 0); ctx.clearRect(0, 0, W, H); if (!walking) orbit(t, false);
     // Rova in every pose fills x -122..102, y -216..8 at scale 1 (measured 12-06): a 224 square, set at 90% of the box, centred,
     // with a step bob while she walks
     var k = Math.min(W, H) * .9 / 224; ctx.save(); ctx.translate(W / 2 + 10 * k, H / 2 + 104 * k - step * 7 * k); ctx.rotate(walking ? Math.sin(t * 9) * .05 : 0); ctx.scale(k, k);
-    try { window.MeeRova.draw(ctx, t, 1, { right: pose, bubble: false }); } catch (e) { /* never stops the page */ } ctx.restore();
+    try { window.MeeRova.draw(ctx, t, 1, { right: pose, left: pose === 'bigmap' ? 'bigmap' : 'down', bubble: false }); } catch (e) { /* never stops the page */ } ctx.restore();
     if (!walking) orbit(t, true); if (!still) requestAnimationFrame(frame); }
   requestAnimationFrame(frame); if (still) btn.addEventListener('click', function () { setTimeout(function () { frame(performance.now()); }, 0); });
 
