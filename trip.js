@@ -145,7 +145,7 @@
               ((s.flags || []).length ? '<br>' + s.flags.map(function (f) { return '<span class="tb-flag">' + e(f) + '</span>'; }).join(' ') : '') +
               (s.notes ? '<br><span class="meta">' + e(s.notes) + '</span>' : '') +
               (app && s.role ? '<br><span class="tb-role">Travel team: ' + e(s.role) + '</span>' : '') + '</div>' +
-              (s.ref && s.ref.list === 'legs' ? '<span class="acts"><button class="btn small ghost" data-play="' + e(s.ref.id) + '">Show on map</button></span>' : '') + '</li>'; }).join('') + '</ul>' : '') + '</li>'; }).join('') + '</ol>' +
+              (s.ref && s.ref.list === 'legs' ? '<span class="acts"><a class="btn small ghost" href="#journey/' + encodeURIComponent(s.ref.id) + '">Page</a><button class="btn small ghost" data-play="' + e(s.ref.id) + '">Show on map</button></span>' : '') + '</li>'; }).join('') + '</ul>' : '') + '</li>'; }).join('') + '</ol>' +
       (b.source === 'log' ? '' : '<p class="small">Steps from the trip planner.</p>');
     root.innerHTML = html;
     if (TA.drawIcons) TA.drawIcons(root);

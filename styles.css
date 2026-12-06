@@ -556,3 +556,14 @@ html.ta-demo #map .tm-stage { margin: 0; }
 #dlg .loc-act { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin: -4px 0 6px; }
 #dlg #stops-field[hidden] { display: none; }
 #dlg .pill.cancel { background: #fbe9df; color: var(--warn); }
+
+/* journey pages (edit 28): the drawn route between a journey's two ends */
+.jp-card { padding: 10px; margin: 14px 0; }
+.jp-route { display: block; width: 100%; height: auto; background: var(--bg-2); border-radius: 14px; }
+.jp-route .jp-grid line { stroke: var(--rule); stroke-width: 1; }
+.jp-route .jp-line { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; }
+.jp-route .jp-line.planned { stroke-dasharray: 8 7; }
+.jp-route .jp-start { fill: #fff; stroke: var(--accent); stroke-width: 3; }
+.jp-route .jp-end { fill: var(--accent); }
+.jp-route text { font: 700 14px var(--body, sans-serif); fill: var(--fg); paint-order: stroke; stroke: var(--bg-2); stroke-width: 4px; }
+.jp-nav { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 8px 0 14px; }
