@@ -28,7 +28,9 @@
   function votesOf(tripId, itemId) { var v = vAll(); return ((v[tripId] || {})[itemId]) || {}; }
   function vote(tripId, itemId, who, val) { var v = vAll(); v[tripId] = v[tripId] || {}; var m = v[tripId][itemId] = v[tripId][itemId] || {};
     if (m[who] === val) delete m[who]; else m[who] = val; vSave(v);
-    var C = TA.cloud; if (C && C.vote && (!C.ready || C.ready())) { try { C.vote(tripId, itemId, m[who] == null ? null : val, ''); } catch (e) { /* signed out: kept here */ } } }
+    // only your own vote goes to your account, and only when signed in; a friend's vote on this device stays here
+    var C = TA.cloud; if (who === meId() && C && C.vote && TA.signedIn && TA.signedIn()) {
+      try { Promise.resolve(C.vote(tripId, itemId, m[who] == null ? null : val, '')).catch(function () { /* offline: kept here */ }); } catch (e) { /* kept here */ } } }
   function tally(m) { var n = { up: 0, maybe: 0, down: 0 }; Object.keys(m).forEach(function (k) { n[m[k] > 0 ? 'up' : m[k] < 0 ? 'down' : 'maybe']++; }); n.score = n.up - n.down; return n; }
   var voter = {};   // per trip: who is voting on this device (you, or a friend passing the phone round)
 
