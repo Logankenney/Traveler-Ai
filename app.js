@@ -221,7 +221,7 @@
   // new trip. It leads the route but is not one of the 50 destinations, and the Destinations layer does not count it.
   function tripRoute(t) { return [t.origin || ''].concat(t.stops || [], t.destination ? [t.destination] : []).filter(Boolean); }
   function homeCity() { var p = prof.profiles.filter(function (q) { return q.id === prof.active; })[0]; return (p && p.homeCity) || ''; }
-  function stopRow(v) { return '<div class="stop-row"><input name="stop" type="text" list="cities" maxlength="80" aria-label="Location" placeholder="A city on the way" value="' + esc(v) + '">' +
+  function stopRow(v) { return '<div class="stop-row"><input name="stop" type="text" list="cities" maxlength="80" aria-label="Transiting city" placeholder="A city on the way" value="' + esc(v) + '">' +
     '<button type="button" class="btn small ghost" data-stop-del aria-label="Remove this location">×</button></div>'; }
   // Invites are sent by Traveler Ai (Logan 2026-12-06 02:06Z: "this invite will be sent by Traveler Ai"): account.js hands
   // them to the trip-invite function, which emails the friend. Until sign-in is on, or while signed out, an invite waits
@@ -254,7 +254,7 @@
     openDialog(isNew ? 'New trip' : 'Edit trip',
       field('name', 'Trip name', 'text', t.name, 'required maxlength="80" placeholder="e.g. Spring in Kyoto"') +
       field('origin', 'Start Location', 'text', t.origin || '', 'list="cities" maxlength="80" placeholder="Where the trip sets out from"') +
-      '<div class="field" id="stops-field"' + ((t.stops || []).length ? '' : ' hidden') + '>Locations on the way<div id="stops">' + (t.stops || []).map(stopRow).join('') + '</div></div>' +
+      '<div class="field" id="stops-field"' + ((t.stops || []).length ? '' : ' hidden') + '>Transiting cities<div id="stops">' + (t.stops || []).map(stopRow).join('') + '</div></div>' +
       field('destination', 'Final Destination', 'text', t.destination, 'list="cities" maxlength="80"') +
       '<div class="loc-act"><span class="hint" id="stop-count"></span><button type="button" class="btn small ghost" id="add-stop">+ Location</button></div>' +   // Logan's green box
       '<div class="two">' + field('start', 'Starts', 'date', t.start) + field('end', 'Ends', 'date', t.end) + '</div>' +
