@@ -97,6 +97,18 @@
 
   // ---- the page ----------------------------------------------------------------------------------------------------
   function tile(big, lbl, sub) { var e = L().esc; return '<div class="tile"><b>' + e(big) + '</b><span class="lbl">' + e(lbl) + '</span>' + (sub ? '<span class="sub">' + e(sub) + '</span>' : '') + '</div>'; }
+  // the trip file's pictures: everyone's photos in one place, each marked by who took it (Example_Trip has eight, 11:32Z)
+  var WHO = { me: ['Y', 'You'], ana: ['A', 'Ana'], sam: ['S', 'Sam'] };
+  function pics(t, e) {
+    var ex = window.TravelerAi && window.TravelerAi.example, list = ex && t.id === ex.id ? ex.photos || [] : []; if (!list.length) return '';
+    return '<section class="tb-pics" aria-labelledby="tb-pics-h"><h3 id="tb-pics-h">Trip pictures <span class="meta">' + list.length + ' photos · Ana, Sam and you</span></h3><ul>' +
+      list.map(function (p) { var w = WHO[p.by] || WHO.me;
+        return '<li><figure><img src="' + e(p.src) + '" alt="' + e(p.caption + ', ' + p.place) + '" loading="lazy" decoding="async" width="800" height="533">' +
+          '<i title="' + e(w[1]) + '">' + w[0] + '</i><figcaption><b>' + e(p.caption) + '</b><span>Day ' + (p.day - 1) + ' · ' + e(p.place) + ' · ' + e(w[1]) + '</span></figcaption></figure></li>'; }).join('') +
+      '</ul><details class="tb-credits"><summary>Photo credits</summary><ul>' + list.map(function (p) { var c = p.credit;
+        return '<li>' + e(p.caption) + ': <a href="' + e(c.source) + '" target="_blank" rel="noopener noreferrer">' + e(c.author) + '</a>, <a href="' + e(c.licenceUrl) +
+          '" target="_blank" rel="noopener noreferrer">' + e(c.licence) + '</a>, via Wikimedia Commons</li>'; }).join('') + '</ul></details></section>';
+  }
   function show(id) {
     var x = L(), e = x.esc, b = breakdown(id); cur = b;
     if (!b) { root.innerHTML = '<div class="empty">That trip is not in the log on this device. <a href="#app">See your trips</a>.</div>'; return; }
@@ -121,6 +133,7 @@
         (m.busiest ? tile(m.busiest.steps, 'on the busiest day', x.fmtDate(m.busiest.date)) : '') +
         (m.budget ? '<div class="tile wide"><span class="lbl">Budget: ' + e(x.money(m.budget.spent, m.budget.currency)) + ' of ' + e(x.money(m.budget.total, m.budget.currency)) + '</span>' +
           '<span class="mix"><i class="mix-flight" style="width:' + Math.min(100, 100 * m.budget.spent / m.budget.total).toFixed(1) + '%"></i></span></div>' : '') + '</div>' +
+      pics(t, e) +
       (m.top.length ? '<div class="tb-top"><h3>Highlights</h3><ol>' + m.top.map(function (s) { return '<li><b>' + e(s.title) + '</b> ' + '★'.repeat(s.rating) + (s.place ? ' <span class="meta">' + e(s.place) + '</span>' : '') + '</li>'; }).join('') + '</ol></div>' : '') +
       '<div class="tb-bar"><h3>Day by day</h3><div class="cats" role="group" aria-label="Show">' + kinds.map(function (k) {
         return '<button data-kind="' + k + '" aria-pressed="' + (kindFilter === k) + '">' + (k === 'all' ? 'Everything' : KICON[k] + ' ' + k.charAt(0).toUpperCase() + k.slice(1)) + '</button>'; }).join('') + '</div></div>' +

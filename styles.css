@@ -618,9 +618,18 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .ws-fhead { display: flex; align-items: baseline; gap: .45rem; flex-wrap: wrap; margin: 0 .2rem .6rem; } .ws-fhead span:last-child { margin-left: auto; font-size: .75rem; color: var(--accent); font-weight: 700; }
 .ws-ficon { font-size: 1.1rem; }
 .ws-pics { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.ws-pics li { position: relative; aspect-ratio: 16 / 10; border-radius: 12px; display: grid; place-items: center; font-size: 1.9rem; box-shadow: inset 0 -18px 24px -18px rgba(0, 0, 0, .35); }
+.ws-pics li { position: relative; aspect-ratio: 16 / 10; border-radius: 12px; background: #e9e2d6 center / cover no-repeat; box-shadow: inset 0 -18px 24px -18px rgba(0, 0, 0, .35); }
+/* the trip file's pictures on the trip page (Example_Trip, 11:32Z) */
+.tb-pics { margin: 1.4rem 0; } .tb-pics h3 .meta { font-weight: 400; margin-left: .4rem; }
+.tb-pics > ul { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.tb-pics figure { position: relative; margin: 0; border-radius: 14px; overflow: hidden; background: #e9e2d6; box-shadow: 0 6px 16px -10px rgba(40, 20, 50, .45); transition: transform .25s cubic-bezier(.2, 1.4, .4, 1); }
+.tb-pics figure:hover { transform: translateY(-3px) rotate(-.6deg); }
+.tb-pics img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+.tb-pics figure > i { position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: var(--fg); font: 800 .7rem/22px system-ui, sans-serif; text-align: center; font-style: normal; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
+.tb-pics figcaption { padding: .45rem .6rem .55rem; display: grid; gap: .1rem; font-size: .85rem; } .tb-pics figcaption span { font-size: .75rem; color: var(--muted, #6b6472); }
+.tb-credits { margin-top: .6rem; font-size: .78rem; } .tb-credits ul { margin: .4rem 0 0; padding-left: 1.1rem; }
 .ws-pics i { position: absolute; right: 5px; bottom: 5px; width: 18px; height: 18px; border-radius: 50%; background: #fff; color: var(--fg); font: 800 .62rem/18px system-ui, sans-serif; text-align: center; font-style: normal; }
-.ws-file .ws-note { margin: .55rem .2rem 0; }
+.ws-file .ws-note { margin: .55rem .2rem 0; } .ws-cred { float: right; font-size: .68rem; opacity: .7; }
 .ws-av2 { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #e2eefa; font-size: .8rem; font-weight: 800; }
 .ws-dots { display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
 .ws-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: var(--rule); cursor: pointer; transition: width .25s ease; }

@@ -28,10 +28,10 @@
     // "collaborative trip pictures" in a trip file"): everyone's photos land in one file for the trip, each marked by who took it
     [2, 'Everyone’s photos land in one trip file. Ana, Sam and you, all in one place.',
       '<div class="ws-file"><div class="ws-fhead"><span class="ws-ficon" aria-hidden="true">📁</span><b>Kyoto with Ana and Sam</b><span>Collaborative trip pictures</span></div><ul class="ws-pics">' +
-      [['⛩️', 'A', '#f6c9a8,#e07a5f'], ['🍵', 'S', '#cfe8c9,#6aa56b'], ['🦌', 'Y', '#f3e3b5,#c99a3b'], ['🎋', 'A', '#d4ecd0,#3f8f5a'],
-       ['🚣', 'S', '#cfe3f5,#4a86c5'], ['🏯', 'Y', '#f1d5e8,#a0328c'], ['🏮', 'A', '#f9d6b8,#d3542f'], ['🍜', 'S', '#f5e1c8,#b9783a']].map(function (p, i) {
-        return '<li style="--i:' + i + ';background:linear-gradient(135deg,' + p[2] + ')"><span aria-hidden="true">' + p[0] + '</span><i>' + p[1] + '</i></li>'; }).join('') +
-      '</ul><p class="ws-note">📷 <b class="ws-count" data-to="128">0</b> photos · 3 travellers</p></div>'],
+      (window.TravelerAiTripPhotos || []).map(function (p, i) {   // the real Example_Trip pictures (11:32Z), each marked by who took it
+        var c = p.credit, w = { me: 'Y', ana: 'A', sam: 'S' }[p.by] || 'Y';
+        return '<li style="--i:' + i + ';background-image:url(' + p.src + ')" title="' + p.caption + ' · photo ' + c.author.replace(/"/g, '') + ', ' + c.licence + '"><i>' + w + '</i></li>'; }).join('') +
+      '</ul><p class="ws-note">📷 <b class="ws-count" data-to="128">0</b> photos · 3 travellers <span class="ws-cred">Photos: Wikimedia Commons, CC BY-SA</span></p></div>'],
     [2, 'Split evenly between the three of you. Here is who owes what.',
       '<ul class="ws-split"><li><span class="ws-av2">A</span>Ana pays you <b>¥7,400</b></li><li><span class="ws-av2">S</span>Sam pays you <b>¥7,400</b></li></ul><div class="ws-btns"><span class="on">Mark paid</span></div>']];
   // no Ask Rova scene: Rova's conversation shows only when you click her (Logan 2026-12-06 10:57Z: "do not automatically

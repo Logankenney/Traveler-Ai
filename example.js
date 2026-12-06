@@ -8,6 +8,19 @@
 // Deleting the trip removes it like any trip. Nothing here is sent anywhere by this file.
 (function () {
   'use strict';
+  // the trip's pictures (Logan 2026-12-06 11:32Z, "yes" to eight openly licensed Kyoto photos from Wikimedia Commons for
+  // Example_Trip). Kept with the site (img/kyoto), never fetched from elsewhere, each with its author and licence as the
+  // licence asks. "by" is who took it in the story: Ana, Sam or you. Set before the guard so What it does can show them too.
+  var PHOTOS = window.TravelerAiTripPhotos = [
+    { src: "img/kyoto/fushimi-inari.jpg", caption: "Up the gates at 7", place: "Fushimi Inari", day: 3, by: "me", credit: { author: "Basile Morin", licence: "CC BY-SA 4.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0", source: "https://commons.wikimedia.org/wiki/File:Torii_path_with_lantern_at_Fushimi_Inari_Taisha_Shrine,_Kyoto,_Japan.jpg" } },
+    { src: "img/kyoto/tea-ceremony.jpg", caption: "Tea ceremony", place: "Kyoto", day: 4, by: "ana", credit: { author: "Atticus nguyen", licence: "CC BY-SA 4.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0", source: "https://commons.wikimedia.org/wiki/File:A_Japanese_Tea_Ceremony%27s_Host_Preparing_Tea_-_Kyoto,_2023.jpg" } },
+    { src: "img/kyoto/nara-deer.jpg", caption: "Deer crackers for the Nara deer", place: "Nara Park", day: 5, by: "sam", credit: { author: "TR15336300101", licence: "CC BY-SA 4.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0", source: "https://commons.wikimedia.org/wiki/File:Shika_senbei_2017.jpg" } },
+    { src: "img/kyoto/arashiyama-bamboo.jpg", caption: "Bamboo grove after the rain", place: "Arashiyama", day: 6, by: "ana", credit: { author: "Basile Morin", licence: "CC BY-SA 4.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0", source: "https://commons.wikimedia.org/wiki/File:Bamboo_Forest,_Arashiyama,_Kyoto,_Japan.jpg" } },
+    { src: "img/kyoto/hozugawa-boat.jpg", caption: "River boat back", place: "Hozu river", day: 6, by: "me", credit: { author: "江戸村のとくぞう", licence: "CC BY-SA 4.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0", source: "https://commons.wikimedia.org/wiki/File:Hozugawa-Kudari_201126b.jpg" } },
+    { src: "img/kyoto/nishiki-market.jpg", caption: "Lunch at Nishiki Market", place: "Nishiki Market", day: 7, by: "sam", credit: { author: "Pitan", licence: "CC BY-SA 3.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/3.0", source: "https://commons.wikimedia.org/wiki/File:Nishiki_ichiba_kyoto.jpg" } },
+    { src: "img/kyoto/nijo-ninomaru.jpg", caption: "Ninomaru Palace", place: "Nijo Castle", day: 8, by: "me", credit: { author: "Martin Falbisoner", licence: "CC BY-SA 4.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0", source: "https://commons.wikimedia.org/wiki/File:Ninomaru_Palace,_November_2016.jpg" } },
+    { src: "img/kyoto/gion-yoiyama.jpg", caption: "Lanterns in Gion at dusk", place: "Gion", day: 8, by: "ana", credit: { author: "Stéfan", licence: "CC BY-SA 2.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/2.0", source: "https://commons.wikimedia.org/wiki/File:Yoiyama_-_The_Gion_Festival_-_July_14,_2008.jpg" } }
+  ];
   var TA = window.TravelerAi; if (!TA || !TA.ext || /[?&]demo(?:[=&]|$)/.test(location.search)) return;
   var ID = 'ex-kyoto', NAME = 'Example_Trip';
 
@@ -58,7 +71,7 @@
       db.checks.push({ id: id('check'), tripId: ID, text: t, group: 'My own', done: i < 3 }); });
     x.save(); x.render(); return true;
   }
-  TA.example = { id: ID, name: NAME, has: has, load: load };
+  TA.example = { id: ID, name: NAME, has: has, load: load, photos: PHOTOS };
   // "See the Travel Map" on What it does builds the example once, then opens it on the map
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('[data-example]'); if (!a) return;
