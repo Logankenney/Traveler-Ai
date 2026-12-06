@@ -598,12 +598,7 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .ws-trip .ws-add { background: transparent; border: 2px dotted var(--accent); color: var(--fg); }
 .ws-trip .ws-add b { color: var(--accent); }
 .ws-log li { background: var(--bg); border-radius: 14px; padding: .5rem .7rem; font-size: .88rem; }
-.ws-votes, .ws-log, .ws-split { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.ws-vote { display: grid; grid-template-columns: 9.5rem 1fr 2.4rem; align-items: center; gap: .6rem; font-size: .92rem; }
-.ws-vote i { height: 10px; border-radius: 99px; background: var(--bg-2); position: relative; overflow: hidden; }
-.ws-vote i::after { content: ""; position: absolute; inset: 0; width: var(--w); border-radius: inherit; background: var(--sky); }
-.ws-vote.in i::after { background: var(--accent); }
-.ws-vote b { font-size: .8rem; color: var(--fg-2); }
+.ws-log, .ws-split { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .ws-note { font-size: .85rem; color: var(--fg-2); margin-top: .7rem; }
 .ws-swap { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
 .ws-chip { padding: .45rem .9rem; border-radius: 999px; background: var(--bg); font-size: .9rem; }
@@ -637,16 +632,14 @@ html.ta-demo #map .tm-stage { margin: 0; }
   .wid-stage.play .ws-trip li, .wid-stage.play .ws-log li { animation: wid-pop .4s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: calc(.2s + var(--i) * .09s); }
   .wid-stage.play .ws-trip .ws-add { animation: ws-slot .5s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: calc(1s + var(--i) * .12s); }
   @keyframes ws-slot { from { opacity: 0; transform: scale(.6); max-width: 0; padding-left: 0; padding-right: 0; } 60% { max-width: 240px; } to { opacity: 1; transform: none; max-width: 240px; } }
-  .wid-stage.play .ws-vote i::after { animation: ws-grow 1s ease .35s both; }
   .wid-stage.play .ws-path { animation: ws-draw 1.6s ease .3s both; }
   .wid-stage.play .ws-dot { animation: ws-move 1.6s ease .3s both; }
   .wid-stage.play .ws-arrow { animation: ws-spin .8s ease .5s both; }
-  @keyframes ws-grow { from { width: 0; } }
   @keyframes ws-draw { from { stroke-dashoffset: 320; } }
   @keyframes ws-move { from { offset-distance: 0%; } to { offset-distance: 100%; } }
   @keyframes ws-spin { from { transform: rotate(-180deg); opacity: 0; } }
 }
-@media (max-width: 520px) { .wid-stage { padding: 14px 14px 10px; border-radius: 22px; } .ws-vote { grid-template-columns: 7.5rem 1fr 2.2rem; font-size: .85rem; } }
+@media (max-width: 520px) { .wid-stage { padding: 14px 14px 10px; border-radius: 22px; } }
 
 /* travelling together inside a trip (group.js): votes on each activity, the group's picks, the split */
 .gv { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: .35rem; }

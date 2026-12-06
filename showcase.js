@@ -9,7 +9,6 @@
   var stage = document.getElementById('wid-stage'), cards = Array.prototype.slice.call(document.querySelectorAll('.wid-steps [data-scene]:not([data-rova-ask])'));
   if (!stage || !cards.length) return;
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function bar(label, n, of, cls) { return '<li class="ws-vote ' + (cls || '') + '"><span>' + label + '</span><i style="--w:' + Math.round(100 * n / of) + '%"></i><b>' + n + '/' + of + '</b></li>'; }
   // [card, Rova's words, what the screen shows]
   var S = [
     // the trip as planned, in order; Rova's adds pop in between, dotted (Logan 10:34Z: "show rova adds as dotted outlines
@@ -19,8 +18,6 @@
         ['3', '🦌 Nara'], ['', '🎫 A rail day pass covers it'], ['4', '🎋 Arashiyama'], ['', '🚣 River boat back'], ['5', '🍜 Nishiki'], ['6', '🏯 Nijo'],
         ['', '🏮 Gion at dusk'], ['7', '🚄 Home']].map(function (d, i) { return d[0] ? '<li style="--i:' + i + '"><b>Day ' + d[0] + '</b>' + d[1] + '</li>'
           : '<li class="ws-add" style="--i:' + i + '"><b>✦ Rova</b>' + d[1] + '</li>'; }).join('') + '</ol>'],   // holds 7s (run)
-    [0, 'Before you go, everyone votes on the places, activities, restaurants and hotels. The group’s picks go in first.',
-      '<ul class="ws-votes">' + bar('🍵 Tea ceremony', 3, 3, 'in') + bar('🦌 Nara day trip', 2, 3, 'in') + bar('🤼 Sumo night', 1, 3) + '</ul><p class="ws-note">👍 Ana · 👍 Sam · 🤔 You</p>'],
     [0, 'Rain on Thursday. Swap Arashiyama for Nishiki Market and keep the bamboo grove for Friday?',
       '<div class="ws-swap"><span class="ws-chip">🌧️ Thu · Arashiyama</span><span class="ws-arrow">⇄</span><span class="ws-chip on">☀️ Fri · Arashiyama</span></div><div class="ws-btns"><span class="on">Swap</span><span>Keep</span></div>'],
     [1, 'Your train to Nara leaves at 9:12 from platform 4. Leave the hotel by 8:40.',
