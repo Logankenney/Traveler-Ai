@@ -10,7 +10,9 @@
   var pages = Array.prototype.slice.call(document.querySelectorAll('.page'));
   var links = Array.prototype.slice.call(document.querySelectorAll('nav.primary a'));
   var demo = document.documentElement.classList.contains('ta-demo');   // the sample map in the open page's frame (demo.js)
-  var first = demo ? 'map' : window.TA_HOOK ? 'app' : 'home', last = null;             // the Windows app (its sync is loaded) opens on the log
+  var first = demo ? 'map' : window.TA_HOOK ? 'app' : 'features', last = null;         // the Windows app (its sync is loaded) opens on the log
+  // What it does is the home page (Logan 2026-12-06 12:06Z: "make the what it does the home page, and remove the what it does
+  // header link"); the globe and the sample map stay at #home, linked from nowhere in the header
   function show() {
     var id = (location.hash || '#' + first).slice(1), asked = id;   // asked: the address as given, for the header's current link (#app/trips is Plan a Trip)
     if (id === 'how' || /^features\/\d$/.test(id)) id = 'features';   // How it works is folded in (09:54Z); #features/<n> opens scene n (showcase.js)
@@ -28,7 +30,7 @@
     links.forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('href') === '#' + cur ? 'true' : 'false'); });
     var nav = document.querySelector('nav.primary a[href="#' + cur + '"]');
     var h2 = !nav && el && el.classList && el.classList.contains('legal') ? el.querySelector('h2') : null;      // the legal pages, linked from the footer
-    if (id !== 'trip' && id !== 'journey') document.title = h2 ? 'Traveler Ai · ' + h2.textContent : id === 'home' || !nav ? 'Traveler Ai · every trip, every leg, on record' : 'Traveler Ai · ' + label(nav);
+    if (id !== 'trip' && id !== 'journey') document.title = h2 ? 'Traveler Ai · ' + h2.textContent : id === 'home' || id === 'features' || !nav ? 'Traveler Ai · Travel made easy' : 'Traveler Ai · ' + label(nav);
     if (el && el.tagName === 'DETAILS') el.open = true;
     window.scrollTo(0, 0);
     try { window.dispatchEvent(new Event('resize')); } catch (e) { /* old browsers: the map sizes itself on its next draw */ }
