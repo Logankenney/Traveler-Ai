@@ -154,7 +154,7 @@
   }
 
   // ---- the page ---------------------------------------------------------------------------------------------------
-  var viewAs = 'me', shown = null;                             // shown: a card opened from a link, else my own page
+  var viewAs = 'me', shown = null, settingsOpen = false;                             // shown: a card opened from a link, else my own page
   function lvl(id) { return LEVELS.filter(function (l) { return l.id === id; })[0] || LEVELS[2]; }
   function flag(cc) { var P = window.TA_PLACES; return P && P.flag ? P.flag(cc) : cc; }
   function countryName(cc) { var P = window.TA_PLACES, k = P && P.COUNTRY && P.COUNTRY[cc]; return k ? k[0] : cc; }
@@ -190,6 +190,20 @@
       (theirsOnly.length ? '<p class="small">Ask them about ' + theirsOnly.slice(0, 8).map(function (k) { return flag(k) + ' ' + esc(countryName(k)); }).join(', ') + (theirsOnly.length > 8 ? ' and ' + (theirsOnly.length - 8) + ' more' : '') + '.</p>' : '') + '</div>';
   }
 
+  function privacyHtml(t) {
+    return '<h3 class="tp-sec">Privacy</h3><p class="small">Choose who sees each part. Your handle is always public. A field set to Only me never leaves this device.</p><div class="tp-privacy">' +
+      FIELDS.map(function (f) { var v = t.vis[f[0]]; return '<label class="tp-pv"><span>' + esc(f[1]) + (f[0] === 'upcoming' && v === 'public' ? ' <span class="pill new" title="Anyone with your card link sees where you are going and when">Careful</span>' : '') + '</span><select data-tp="vis" data-f="' + f[0] + '">' +
+        LEVELS.map(function (l) { return '<option value="' + l.id + '"' + (l.id === v ? ' selected' : '') + '>' + l.icon + ' ' + l.label + '</option>'; }).join('') + '</select></label>'; }).join('') + '</div>' +
+      '<p class="small">' + (cloud.ready() ? 'Signed in: your public and friend cards are published under @' + esc(t.handle || '…') + ', and the service only shows the friend card to friends you accepted.' : 'No sign-in needed: your profile stays on this device and goes out only as the card links you share. Friend requests by handle come with sign-in.') + '</p>';
+  }
+  // Profile Settings (#traveler/settings; Logan 02:10Z "put the privacy options within a pass through window that goes to Profile Settings")
+  function settingsHtml(t) { var u = units();
+    return '<p class="small"><a href="#traveler">← Your Traveler Profile</a></p><h2 id="traveler-h">Profile Settings</h2>' +
+      '<div class="tp-card"><div class="tp-head"><div class="tp-avatar" aria-hidden="true">' + esc(t.emoji || '🧭') + '</div><div><h3>' + esc(t.name || 'No name yet') + '</h3>' + (t.handle ? '<p class="tp-handle">@' + esc(t.handle) + '</p>' : '<p class="small">No handle yet</p>') + '</div></div>' +
+        '<p class="small">Handle, name, picture, bio, home city and social links.</p><div class="acts tp-acts"><button type="button" class="btn small" data-tp="edit">Edit details</button></div></div>' +
+      '<h3 class="tp-sec">Distance units</h3><div class="tp-pv"><span>Show distances in</span><span class="tp-units" role="group" aria-label="Distance units"><button type="button" data-tp="units" data-u="mi" aria-pressed="' + (u === 'mi') + '">Miles</button><button type="button" data-tp="units" data-u="km" aria-pressed="' + (u === 'km') + '">Kilometres</button></span></div>' +
+      privacyHtml(t) + '<p class="small">To check the result, use See it as on your profile.</p>';
+  }
   function draw() {
     if (!document.getElementById('traveler').classList.contains('active') && !shown) return;
     var t = me(), s = confirmed(), u = units();
@@ -201,6 +215,7 @@
         '<p class="small">This card was made on ' + esc(shown.at || 'an unknown day') + ' by its owner, who chose what it shows.</p>';
       return;
     }
+    if (settingsOpen) { root.innerHTML = settingsHtml(t); return; }
     var c = viewAs === 'me' ? null : card(viewAs);
     var head = '<div class="tp-bar"><div><p class="eyebrow">Traveler Profile</p></div><div class="tp-tools">' +
       '<label class="small">See it as <select data-tp="view">' + [['me', 'Me'], ['friends', 'A friend'], ['public', 'The public']].map(function (o) { return '<option value="' + o[0] + '"' + (viewAs === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
@@ -215,7 +230,7 @@
     var h = head + (t.handle ? '' : '<div class="tp-start"><p><b>Choose a handle to start.</b> It is how friends find you, and it is the only part of your profile that is always public.</p><button type="button" class="btn" data-tp="edit">Set up my profile</button></div>') +
       '<div class="tp-card">' + cardHtml(mineCard, true) + '</div>' +
       (next.length ? '<p class="small tp-next">Next badges: ' + next.map(function (b) { return b[1] + ' ' + esc(b[2]) + ' (' + esc(b[3]) + ')'; }).join(' · ') + '</p>' : '') +
-      '<div class="acts tp-acts"><button type="button" class="btn small" data-tp="edit">Edit profile</button></div>';
+      '<div class="acts tp-acts"><a class="btn small" href="#traveler/settings"><span aria-hidden="true">⚙</span> Profile Settings</a></div>';
     // friends
     var fr = t.friends.slice().sort(function (a, b) { var o = { incoming: 0, friends: 1, requested: 2, saved: 3 }; return (o[a.status] || 3) - (o[b.status] || 3) || a.h.localeCompare(b.h); });
     h += '<h3 class="tp-sec">Friends <span class="small">' + fr.filter(function (f) { return f.status === 'friends' || f.status === 'saved'; }).length + '</span></h3>' +
@@ -230,11 +245,6 @@
     // trip invites (from the trip form)
     if (t.invites.length) h += '<h3 class="tp-sec">Trip invites sent</h3><div class="list">' + t.invites.slice().reverse().map(function (v) { var trip = X().db.trips.filter(function (x) { return x.id === v.tripId; })[0];
       return '<div class="row"><div class="ico" aria-hidden="true">✉️</div><div><div class="title">' + esc(trip ? trip.name : v.tripName || 'A trip') + '</div><div class="meta">' + esc(v.email) + ' · sent ' + esc(v.sent) + '</div></div><div class="acts"><span class="pill ' + (v.status === 'accepted' ? 'current' : 'upcoming') + '">' + (v.status === 'accepted' ? 'Joined' : 'Invited') + '</span></div></div>'; }).join('') + '</div>';
-    // privacy
-    h += '<h3 class="tp-sec">Privacy</h3><p class="small">Choose who sees each part. Your handle is always public. A field set to Only me never leaves this device.</p><div class="tp-privacy">' +
-      FIELDS.map(function (f) { var v = t.vis[f[0]]; return '<label class="tp-pv"><span>' + esc(f[1]) + (f[0] === 'upcoming' && v === 'public' ? ' <span class="pill new" title="Anyone with your card link sees where you are going and when">Careful</span>' : '') + '</span><select data-tp="vis" data-f="' + f[0] + '">' +
-        LEVELS.map(function (l) { return '<option value="' + l.id + '"' + (l.id === v ? ' selected' : '') + '>' + l.icon + ' ' + l.label + '</option>'; }).join('') + '</select></label>'; }).join('') + '</div>' +
-      '<p class="small">' + (cloud.ready() ? 'Signed in: your public and friend cards are published under @' + esc(t.handle || '…') + ', and the service only shows the friend card to friends you accepted.' : 'No sign-in needed: your profile stays on this device and goes out only as the card links you share. Friend requests by handle come with sign-in.') + '</p>';
     root.innerHTML = h;
   }
 
@@ -308,8 +318,9 @@
     else if (s.dataset.tp === 'vis') { var t = me(); if (FIELDS.some(function (f) { return f[0] === s.dataset.f; }) && LEVELS.some(function (l) { return l.id === s.value; })) { t.vis[s.dataset.f] = s.value; store('traveler_privacy', { field: s.dataset.f, level: s.value }); draw(); } } });
   window.addEventListener('ta:units', function () { draw(); });
 
-  // #traveler (my profile) and #traveler/@handle?card=... (someone's card)
-  function route() { var m = location.hash.match(/^#traveler\/@([a-z0-9_.]{3,24})(?:\?(.*))?$/);
+  // #traveler (my profile), #traveler/settings and #traveler/@handle?card=... (someone's card)
+  function route() { settingsOpen = /^#traveler\/settings$/.test(location.hash); if (settingsOpen) { shown = null; draw(); return; }
+    var m = location.hash.match(/^#traveler\/@([a-z0-9_.]{3,24})(?:\?(.*))?$/);
     if (m) { var q = (m[2] || '').match(/(?:^|&)card=([A-Za-z0-9_-]+)/), c = q ? readCard(dec(q[1])) : null;
       if (!c) { var f = me().friends.filter(function (x) { return x.h === m[1]; })[0]; c = f && f.card; }
       shown = c && c.h === m[1] ? c : { v: 1, h: m[1], lv: 'public' }; }
