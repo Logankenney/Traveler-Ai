@@ -75,11 +75,11 @@
 // TravelerAiRovaChat(button, act): button is the clickable Rova; act(pose) is told the pose for each answer.
 window.TravelerAiRovaChat = function (btn, act) {
   'use strict';
-  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, pop = null, me = { open: false };
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, pop = null, me = { open: false }, opt = null;
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function line(who, text) { var log = pop.querySelector('.rp-log'), d = document.createElement('div'); d.className = 'rp-msg ' + who;
     d.innerHTML = text == null ? '<i></i><i></i><i></i>' : esc(text); log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
-  function open(first, link) {
+  function open(first, link, o) { opt = o || null;
     if (pop) { pop.querySelector('input').focus(); return; }
     pop = document.createElement('div'); pop.className = 'rova-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Ask Rova');
     pop.innerHTML = '<div class="rp-head"><b>Rova</b><span>AI agent</span><button type="button" class="rp-x" aria-label="Close">×</button></div>' +
@@ -87,7 +87,9 @@ window.TravelerAiRovaChat = function (btn, act) {
     var narrow = window.matchMedia && window.matchMedia('(max-width: 1100px)').matches;   // she floats at the corner: the window sits by her, on the page itself
     (narrow ? document.body : btn.parentNode).appendChild(pop); btn.setAttribute('aria-expanded', 'true'); me.open = true;
     var hi = line('rova', typeof first === 'string' ? first : 'Hi, I’m Rova. Ask me anything about your trips.');
-    if (link) { var go = document.createElement('a'); go.className = 'rp-act'; go.href = link[1]; go.textContent = link[0]; hi.appendChild(go); go.addEventListener('click', close); }
+    if (link) { var go = document.createElement('a'); go.className = 'rp-act'; go.href = link[1]; go.textContent = link[0]; hi.appendChild(go); go.addEventListener('click', function () { if (opt && opt.go) opt.go(); opt = null; close(); }); }
+    ((opt && opt.chips) || []).forEach(function (p) { var c = document.createElement('button'); c.type = 'button'; c.className = 'rp-act rp-chip'; c.textContent = p; hi.appendChild(c);   // places from the tip: each plans a trip there
+      c.addEventListener('click', function () { var f = opt && opt.chip; opt = null; close(); if (f) f(p); }); });
     pop.querySelector('.rp-x').addEventListener('click', close);
     pop.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); var inp = pop.querySelector('input'), q = inp.value.trim(); if (!q) return; inp.value = '';
       line('me', q); var dots = line('rova', null); dots.classList.add('typing');
@@ -98,8 +100,8 @@ window.TravelerAiRovaChat = function (btn, act) {
           b.addEventListener('click', function () { TA.example.load(); b.remove(); line('rova', TA.example.name + ' is in your log: a week in Kyoto with Ana and Sam. Ask me about it.'); act('thumb'); }); }
         if (pop) pop.querySelector('.rp-log').scrollTop = 1e9; }, still ? 0 : 650); });
     if (typeof first !== 'string') pop.querySelector('input').focus(); }   // a tip she opens herself takes no focus
-  me.tip = function (text, link) { if (!pop) open(text, link); };
-  function close() { if (!pop) return; pop.remove(); pop = null; me.open = false; btn.setAttribute('aria-expanded', 'false'); btn.focus(); }
+  me.tip = function (text, link, o) { if (!pop) open(text, link, o); };   // o: {chips, chip(place), go(), done()}: done is told when it closes untouched
+  function close() { if (!pop) return; if (opt && opt.done) { var d = opt.done; opt = null; d(); } pop.remove(); pop = null; me.open = false; btn.setAttribute('aria-expanded', 'false'); btn.focus(); }
   btn.addEventListener('click', function () { if (pop) close(); else open(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pop) close(); });
   document.addEventListener('click', function (e) { if (pop && e.target.isConnected && !pop.contains(e.target) && !btn.contains(e.target)) close(); });
@@ -157,8 +159,21 @@ window.TravelerAiRovaChat = function (btn, act) {
   requestAnimationFrame(frame); if (still) btn.addEventListener('click', function () { setTimeout(function () { frame(performance.now()); }, 0); });
 
   var talk = window.TravelerAiRovaChat(btn, function (pose) { act = { pose: pose, until: performance.now() + 6000 }; }), tipped = false;
+  // Signed in, her tip comes from the traveller's advanced profile (ta_my_tip, made by the department; coordinator 14:41Z):
+  // the tip, up to three places as chips that start a trip there, and how it went (shown, opened, planned or dismissed) sent
+  // back to learn from. Signed out, on the demo, with no tip waiting or no answer within 2.5 s: the tip from this device.
   window.addEventListener('ta:rova-tip', function () { if (tipped || talk.open || (page && !page.classList.contains('active'))) return; tipped = true;
-    talk.tip(newTripTip(), ['Plan a Trip', '#app/trips']); act = { pose: 'map', until: performance.now() + 6000 }; });
+    var TA = window.TravelerAi, C = TA && TA.cloud, ask = C && C.tip && TA.signedIn && TA.signedIn() && !document.documentElement.classList.contains('ta-demo');
+    (ask ? Promise.race([C.tip(), new Promise(function (ok) { setTimeout(ok, 2500, null); })]).catch(function () { return null; }) : Promise.resolve(null)).then(function (row) {
+      if (talk.open || (page && !page.classList.contains('active'))) return;
+      var mark = function (what) { if (row && C.tipMark) C.tipMark(row.id, what).catch(function () { /* learning only: never stops the page */ }); };
+      var places = row && Array.isArray(row.places) ? row.places.filter(function (p) { return typeof p === 'string' && p.trim(); }).slice(0, 3) : [];
+      talk.tip(row && row.tip ? String(row.tip).slice(0, 600) : newTripTip(), ['Plan a Trip', '#app/trips'], row ? { chips: places,
+        chip: function (p) { mark('planned'); planTo(p); }, go: function () { mark('opened'); }, done: function () { mark('dismissed'); } } : null);
+      mark('shown'); act = { pose: 'map', until: performance.now() + 6000 }; }); });
+  function planTo(p) {                                   // Plan a Trip, its new trip form open with the place filled in
+    location.hash = '#app/trips'; setTimeout(function () { var b = document.getElementById('new-trip'); if (b) b.click();
+      var d = document.querySelector('#dlg-body [name="destination"]'); if (d) { d.value = p; d.dispatchEvent(new Event('input', { bubbles: true })); } }, 120); }
   // Rova's tip for a new trip, from what this device knows: the profile (name, home city, countries), the log (trips, the
   // way you travel most, what is coming up) and the wish list. Nothing is sent anywhere.
   function newTripTip() { var TA = window.TravelerAi, x = TA && TA.ext ? TA.ext() : null, db = x && x.db, P = TA && TA.traveler, out = [];
