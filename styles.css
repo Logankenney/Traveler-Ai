@@ -618,7 +618,6 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .ws-stats { display: flex; gap: 1.4rem; margin-top: .8rem; font-size: .9rem; color: var(--fg-2); } .ws-stats b { font: 600 1.5rem var(--display); color: var(--fg); margin-right: .2rem; }
 .ws-split li { display: flex; align-items: center; gap: .6rem; background: var(--bg); border-radius: 14px; padding: .55rem .8rem; } .ws-split b { margin-left: auto; }
 .ws-av2 { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #e2eefa; font-size: .8rem; font-weight: 800; }
-.ws-ask { display: flex; justify-content: flex-end; } .ws-q { background: var(--fg); color: #fff; padding: .55rem .95rem; border-radius: 20px 20px 6px 20px; font-size: .95rem; }
 .ws-dots { display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
 .ws-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: var(--rule); cursor: pointer; transition: width .25s ease; }
 .ws-dots button.on { width: 22px; border-radius: 99px; background: var(--accent); }

@@ -6,7 +6,7 @@
 // plays by itself. A made-up example trip: nothing is read from or written to the travel log, and nothing is sent.
 (function () {
   'use strict';
-  var stage = document.getElementById('wid-stage'), cards = Array.prototype.slice.call(document.querySelectorAll('.wid-steps [data-scene]'));
+  var stage = document.getElementById('wid-stage'), cards = Array.prototype.slice.call(document.querySelectorAll('.wid-steps [data-scene]:not([data-rova-ask])'));
   if (!stage || !cards.length) return;
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function bar(label, n, of, cls) { return '<li class="ws-vote ' + (cls || '') + '"><span>' + label + '</span><i style="--w:' + Math.round(100 * n / of) + '%"></i><b>' + n + '/' + of + '</b></li>'; }
@@ -28,9 +28,9 @@
     [2, 'Logged as you go: every place, every cost, every mile on your map.',
       '<ul class="ws-log"><li style="--i:0">🍜 Ramen, Gion <b>¥2,400</b></li><li style="--i:1">🚕 Taxi to the station <b>¥1,800</b></li><li style="--i:2">🎟 Tea ceremony <b>¥18,000</b></li></ul><div class="ws-stats"><span><b class="ws-count" data-to="412">0</b> mi</span><span><b class="ws-count" data-to="9">0</b> places</span><span><b class="ws-count" data-to="3">0</b> days</span></div>'],
     [2, 'Split evenly between the three of you. Here is who owes what.',
-      '<ul class="ws-split"><li><span class="ws-av2">A</span>Ana pays you <b>¥7,400</b></li><li><span class="ws-av2">S</span>Sam pays you <b>¥7,400</b></li></ul><div class="ws-btns"><span class="on">Mark paid</span></div>'],
-    [3, '¥38,000 left for the last three days, about ¥12,600 a day. Want a cheaper dinner tonight?',
-      '<div class="ws-ask"><span class="ws-q">What’s left in the budget?</span></div><p class="ws-note">Rova is with you at every step: planning, on the way, and after.</p>']];
+      '<ul class="ws-split"><li><span class="ws-av2">A</span>Ana pays you <b>¥7,400</b></li><li><span class="ws-av2">S</span>Sam pays you <b>¥7,400</b></li></ul><div class="ws-btns"><span class="on">Mark paid</span></div>']];
+  // no Ask Rova scene: Rova's conversation shows only when you click her (Logan 2026-12-06 10:57Z: "do not automatically
+  // show her conversation pop out feature unless she is clicked upon")
   var at = 0, timer = null, paused = false;
   stage.innerHTML = '<div class="ws-head"><span class="ws-av" aria-hidden="true">✦</span><b>Rova</b><span class="ws-step"></span></div><div class="ws-bubble" aria-live="polite"></div><div class="ws-screen"></div>' +
     '<div class="ws-dots">' + S.map(function (s, i) { return '<button type="button" data-ws="' + i + '" aria-label="Scene ' + (i + 1) + '"></button>'; }).join('') + '</div>';
@@ -46,7 +46,7 @@
   // each scene holds 4.2s; the plan holds longer so Rova's adds land and can be read
   function run() { clearTimeout(timer); if (still) return;
     timer = setTimeout(function () { if (!paused && document.getElementById('features').classList.contains('active')) show(at + 1); run(); }, at === 0 ? 7000 : 4200); }
-  cards.forEach(function (c) { if (c.hasAttribute('data-rova-ask')) return; c.addEventListener('click', function () { var k = +c.getAttribute('data-scene'); show(S.findIndex(function (s) { return s[0] === k; })); run(); }); });
+  cards.forEach(function (c) { c.addEventListener('click', function () { var k = +c.getAttribute('data-scene'); show(S.findIndex(function (s) { return s[0] === k; })); run(); }); });
   stage.addEventListener('click', function (e) { var d = e.target.closest('[data-ws]'); if (d) { show(+d.getAttribute('data-ws')); run(); } });
   [stage].concat(cards).forEach(function (el) { el.addEventListener('mouseenter', function () { paused = true; }); el.addEventListener('mouseleave', function () { paused = false; }); });
   function fromHash() { var m = /^#features(?:\/(\d))?$/.exec(location.hash); if (m) show(m[1] ? +m[1] - 1 : 0); }   // #features/3: the third scene
