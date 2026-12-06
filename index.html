@@ -31,10 +31,8 @@
     </a>
     <nav class="primary" id="primary-nav" aria-label="Sections">
       <a href="#features">What it does</a>
-      <a href="#how">How it works</a>
       <a href="#map">Travel Map</a>
       <a href="#app/trips">Plan a Trip</a>
-      <a href="#app">Open the app</a>
       <a href="#traveler">Profile</a>
       <a href="#rova">Rova</a>
       <a href="#faq">FAQ</a>
@@ -68,43 +66,19 @@
     </figure>
   </section>
 
-  <section id="features" class="page" aria-labelledby="features-h">
-    <div class="wrap">
-      <h2 id="features-h">Your trips, planned, tracked and on record.</h2>
-      <div class="tabs feature-tabs" role="tablist" aria-label="What it does">
-        <button role="tab" id="ftab-plan" aria-selected="true" aria-controls="fpanel-plan">Plan</button>
-        <button role="tab" id="ftab-track" aria-selected="false" aria-controls="fpanel-track" tabindex="-1">Track</button>
-        <button role="tab" id="ftab-record" aria-selected="false" aria-controls="fpanel-record" tabindex="-1">Record</button>
-        <button role="tab" id="ftab-assist" aria-selected="false" aria-controls="fpanel-assist" tabindex="-1">Assist</button>
-      </div>
-      <div class="panel" role="tabpanel" id="fpanel-plan" aria-labelledby="ftab-plan">
-        <div class="col"><h4>Trip planner</h4><p>Make a trip with a name, a destination and dates, then add the legs you have planned. Pick known cities and Traveler Ai estimates the distance. Upcoming, current and past trips sort themselves.</p></div>
-      </div>
-      <div class="panel" role="tabpanel" id="fpanel-track" aria-labelledby="ftab-track" hidden>
-        <div class="col"><h4>Travel tracker</h4><p>Every journey by flight, train, boat, bicycle, car or on foot, past or planned. The map plays them in order: the traveller moves in the mode of each journey, and the route turns from light blue to dark blue as it is travelled.</p></div>
-      </div>
-      <div class="panel" role="tabpanel" id="fpanel-record" aria-labelledby="ftab-record" hidden>
-        <div class="col"><h4>Trip recorder</h4><p>Hotels, transportation, activities, day trips, restaurants, food, drinks, bars, landmarks and other expenses, each with its date, place, cost and a rating. Totals per trip and per currency, and an export whenever you want one.</p></div>
-      </div>
-      <div class="panel" role="tabpanel" id="fpanel-assist" aria-labelledby="ftab-assist" hidden>
-        <div class="col"><h4>Trip assistant</h4><p>Ask Rova what is next, what the trip has cost so far, how far you have gone by train or what to pack for a ferry day. Rova answers from your own log and says so when it does not know. It never books, pays or messages anyone.</p></div>
-      </div>
-      <ul class="modes" aria-label="Ways to travel">
-        <li>Flights</li><li>Trains</li><li>Boats</li><li>Bicycles</li><li>Cars</li><li>Walking</li>
-      </ul>
-    </div>
-  </section>
-
-  <section id="how" class="page" aria-labelledby="how-h">
-    <div class="wrap">
-      <h2 id="how-h">Your trip, four steps on record.</h2>
-      <ol class="steps">
-        <li><div><h3>Make a trip</h3><p>Give it a name, a destination and dates. Past, current and upcoming trips sort themselves.</p></div></li>
-        <li><div><h3>Add the legs</h3><p>Flight, train, boat, bicycle, car or walking, past or planned. Pick known cities and the distance is estimated for you.</p></div></li>
-        <li><div><h3>Track the trip</h3><p>Hotels, transportation, activities, day trips, restaurants, food, drinks, bars, landmarks and other expenses, each with its date, place, cost and a rating.</p></div></li>
-        <li><div><h3>Ask Rova</h3><p>What is next, what it costs so far, how far you have gone by train, what to pack for a ferry day.</p></div></li>
+  <section id="features" class="page wid" aria-labelledby="features-h">
+  <!-- What it does, with How it works folded in (Logan 2026-12-06 09:54Z: "remove how it works, combine into what it
+       does, give it a full overhual with minimal info"): four numbered steps that pop, a short trip with Rova playing under them (showcase.js, 10:01Z), one way in (the ways-to-travel chips left, 09:59Z). -->
+    <div class="wrap-wide">
+      <h2 id="features-h">Every trip. <span>Planned, tracked, on record.</span></h2>
+      <ol class="wid-steps">
+        <li><button type="button" data-scene="0" style="--t:var(--accent-soft)"><i aria-hidden="true">🗺️</i><b>Plan</b><span>Stops, dates, friends, votes.</span></button></li>
+        <li><button type="button" data-scene="1" style="--t:#e2eefa"><i aria-hidden="true">✈️</i><b>Go</b><span>Every journey, on the map.</span></button></li>
+        <li><button type="button" data-scene="2" style="--t:#e3f2e8"><i aria-hidden="true">🧾</i><b>Record</b><span>Costs, miles, splits.</span></button></li>
+        <li><button type="button" data-scene="3" style="--t:#fbeadb"><i aria-hidden="true">💬</i><b>Ask Rova</b><span>With you every step.</span></button></li>
       </ol>
-      <div class="actions"><a class="btn primary" href="#app">Start a trip log</a></div>
+      <div class="wid-stage" id="wid-stage" aria-label="A trip with Rova, step by step"></div>
+      <div class="actions"><a class="btn primary" href="#app/trips">Plan a Trip</a><a class="btn" href="#map">See the Travel Map</a></div>
     </div>
   </section>
 
@@ -309,6 +283,7 @@
       <p class="legal-date">Last updated 4 December 2026. Draft for attorney review.</p>
       <p>Traveler Ai keeps your travel log (trips, journeys, places, costs, ratings, notes, reminders and profiles) in this browser's storage on your device. It is not sent to us or to anyone else. You can export it as a file, import it, or clear it at any time; clearing your browser's site data deletes it.</p>
       <p>Calendar sync, only if you connect a calendar: this page signs in to Google or Microsoft in a window of theirs and then talks to them directly, not through Traveler Ai. It writes your journeys, stays, plans and reminders (titles, dates, times, places and notes) to a calendar called "Traveler Ai" in your account, and reads the events in your main calendar from the last and next 12 months to find travel, keeping only the ones you tick. With Google it asks for two permissions: calendars it creates (calendar.app.created) and reading events (calendar.events.readonly). With Microsoft it asks for Calendars.ReadWrite. The sign-in is held only while the page is open. What Google or Microsoft does with your calendar is under their own privacy policies. Disconnect at any time in Sync calendars, and remove the access in your Google or Microsoft account settings.</p>
+      <p>Travelling together: votes on a trip’s activities stay on this device, and who paid and who shares a cost are part of the trip in your log. When you are signed in, your votes are also kept with your account so the trip’s other travellers see them. Nothing is sent to anyone else, and no money moves: “Mark paid” only records that a friend paid you back.</p>
       <p>Your Traveler Profile (handle, bio, social links and privacy choices) is kept on this device too. When you share your card, the link itself carries only the parts you set to Public and Friends; we do not store it. Photos you add to your Passport stamps are kept in this browser only, saved again without the place, time and camera details hidden in them, and never go into a card link. Upcoming trips are kept to you unless you change that, and even then a card shows only the destination and month.</p>
       <p>Boarding pass and receipt scanning reads the picture in your browser. Nothing is uploaded, and the passenger name and booking code are not kept.</p>
       <p>Two outside services are reached, unless you choose "device only" on the cookie note: OpenFreeMap (the map tiles, from OpenStreetMap data) when the map loads, and country.is, asked once a visit for the country of your connection so a new trip starts in your local currency. Like any web request, each receives your IP address and browser details, under its own privacy terms. Neither receives anything from your travel log. With "device only", a new trip takes its currency from your browser's language and region instead. When you invite a friend to a trip while signed in, Traveler Ai sends them one email: their address and the trip's name, route and dates go to our account service and our email provider (useSend) for that, and are kept with your account so you can see what went out. The friend gets nothing more unless you invite them again. The typefaces are served by this site.</p>
@@ -336,6 +311,7 @@
         <li><b>ta.session</b>: keeps you signed in, only if you sign in.</li>
         <li><b>ta.cloud</b>: when your log last synced with your account, which version of each record is already there, and the trips shared with you, only if you sign in.</li>
         <li><b>ta.invite</b> (for this visit only, in session storage): a trip invite link you opened, until you join or close it.</li>
+        <li><b>ta.votes</b>: your votes on a trip’s activities (yes, maybe or no), on this device. Signed in, they are also kept with your account so the trip’s other travellers see them.</li>
         <li><b>ta.country</b> (for this visit only, in session storage): the country of your connection, after "allow", so a new trip starts in your currency.</li>
         <li><b>traveler-ai.notified</b>: the day reminders were last shown, only if you turn on notifications.</li>
         <li>An offline copy of the site's own files (and, if allowed, its fonts) in the browser's cache, so it opens with no connection. It never holds your travel log.</li>
@@ -394,6 +370,7 @@
 <script src="scan.js"></script>
 <script src="demo.js"></script>
 <script src="app.js"></script>
+<script src="group.js"></script>
 <script src="world.js"></script>
 <script src="map.js"></script>
 <script src="basemap.js"></script>
@@ -405,6 +382,7 @@
 <script src="trip.js"></script>
 <script src="journey.js"></script>
 <script src="home.js"></script>
+<script src="showcase.js"></script>
 <script src="planner.js"></script>
 <script src="michelin-data.js"></script>
 <script src="michelin.js"></script>

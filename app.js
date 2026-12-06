@@ -60,8 +60,8 @@
   // EXTRA: lists added in Rev 3 (Make Traveler AI 100x better, 2026-12-04): reminders (document and date reminders,
   // never a document number), checks (packing list lines) and settings (home currency, exchange rates, home city), each
   // a list of flat records with an id, like trips, legs and items. A log without them is still a log.
-  var EXTRA = ['reminders', 'checks', 'settings', 'wishes'];   // wishes (11:26Z): places to go, things to do, favourites
-  function blank() { return { version: 1, trips: [], legs: [], items: [], reminders: [], checks: [], settings: [], wishes: [] }; }
+  var EXTRA = ['reminders', 'checks', 'settings', 'wishes', 'settles'];   // settles (12-06): paying back a split cost (group.js)   // wishes (11:26Z): places to go, things to do, favourites
+  function blank() { return { version: 1, trips: [], legs: [], items: [], reminders: [], checks: [], settings: [], wishes: [], settles: [] }; }
   function valid(d) { return d && typeof d === 'object' && Array.isArray(d.trips) && Array.isArray(d.legs) && Array.isArray(d.items); }
   function norm(d) { EXTRA.forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; }); return d; }
   // Profiles (TA-PAGE-10; Logan 2026-12-04 11:09Z "log all travel logs in a profile based system ... journeys will be tied
@@ -78,7 +78,7 @@
   var db = DEMO ? norm(window.TA_DEMO()) : loadLog(prof.active);
   // credit (Logan 11:26Z: "all adds and edits will be public, showing who created them"): every record but a setting gets
   // by (the profile's id), byName, created and updated (ISO 8601 UTC) when it is saved; an edit moves updated only.
-  var CREDITED = ['trips', 'legs', 'items', 'reminders', 'checks', 'wishes'], seenRec = {};
+  var CREDITED = ['trips', 'legs', 'items', 'reminders', 'checks', 'wishes', 'settles'], seenRec = {};
   function recKey(r) { var c = {}; Object.keys(r).forEach(function (k) { if (k !== 'updated') c[k] = r[k]; }); return JSON.stringify(c); }
   function remember() { seenRec = {}; CREDITED.forEach(function (k) { (db[k] || []).forEach(function (r) { seenRec[k + ':' + r.id] = recKey(r); }); }); }
   function credit() { var now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), p = prof.profiles.filter(function (q) { return q.id === prof.active; })[0] || {};

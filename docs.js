@@ -92,7 +92,7 @@
   // the badge: reminders due in the next 7 days, or passed and not done (Logan 03:56Z); also on the installed app's icon
   function badge() { var b = document.getElementById('tab-reminders'), n = due(7).length, late = due(0).filter(function (r) { return r.date < X().today(); }).length; if (!b) return;
     b.innerHTML = 'Reminders' + (n ? ' <span class="badge rem-badge' + (late ? ' late' : '') + '" aria-label="' + n + ' due soon">' + (n > 99 ? '99+' : n) + '</span>' : '');
-    var nav = document.querySelector('nav.primary a[href="#app"]'); if (nav) { var nb = nav.querySelector('.rem-badge'); if (n && !nb) nav.insertAdjacentHTML('beforeend', ' <span class="badge rem-badge" aria-label="' + n + ' reminders due soon"></span>'); else if (!n && nb) nb.remove(); nb = nav.querySelector('.rem-badge'); if (nb) { nb.textContent = n > 99 ? '99+' : n; nb.classList.toggle('late', !!late); } }
+    var nav = document.querySelector('nav.primary a[href="#app/trips"]');   // the header's way into the app (Open the app left it, Logan 09:53Z) if (nav) { var nb = nav.querySelector('.rem-badge'); if (n && !nb) nav.insertAdjacentHTML('beforeend', ' <span class="badge rem-badge" aria-label="' + n + ' reminders due soon"></span>'); else if (!n && nb) nb.remove(); nb = nav.querySelector('.rem-badge'); if (nb) { nb.textContent = n > 99 ? '99+' : n; nb.classList.toggle('late', !!late); } }
     try { if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch (e) { /* not installed */ } }
 
   root.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var x = X(), find = function (id) { return x.db.reminders.filter(function (r) { return r.id === id; })[0]; };
