@@ -122,3 +122,7 @@
 
 /* the plan view: back to its trip (the Plan tab left the tab row) */
 #view-plan .plan-back { margin: 0 0 8px; }
+
+/* the reminders badge: due in the next 7 days; red when one has passed */
+.rem-badge.late { background: #c62f3b; }
+nav.primary a .rem-badge { margin-left: 2px; line-height: 18px; vertical-align: 1px; }
