@@ -587,3 +587,4 @@ html.ta-demo #map .tm-stage { margin: 0; }
 #dlg #add-stop:disabled { opacity: .45; cursor: default; }
 #dlg .invites { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; color: var(--fg); }
 #dlg .invites li { display: flex; gap: 8px; align-items: center; overflow-wrap: anywhere; }
+.tp-home { color: var(--fg-2); font-size: 15px; margin-top: -4px; }

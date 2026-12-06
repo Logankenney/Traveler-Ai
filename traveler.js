@@ -170,8 +170,9 @@
   function cardHtml(c, mine) {
     var tag = function (f) { if (!mine) return ''; var l = lvl(me().vis[f]); return ' <span class="tp-vis" title="Who sees this: ' + l.label + '">' + l.icon + ' ' + l.label + '</span>'; };
     var h = '<div class="tp-head"><div class="tp-avatar" aria-hidden="true">' + esc(c.e || '🧭') + '</div><div><h2 id="traveler-h">' + esc(c.n || '@' + c.h) + '</h2>' +
-      (c.h ? '<p class="tp-handle">@' + esc(c.h) + (mine ? ' <span class="tp-vis">🌍 Always public</span>' : '') + '</p>' : '') + (c.hc ? '<p class="small">Home: ' + esc(c.hc) + tag('home') + '</p>' : '') + '</div></div>';
+      (c.h ? '<p class="tp-handle">@' + esc(c.h) + (mine ? ' <span class="tp-vis">🌍 Always public</span>' : '') + '</p>' : '') + '</div></div>';
     if (c.b) h += '<p class="tp-bio">' + esc(c.b) + '</p>';
+    if (c.hc) h += '<p class="tp-home"><span aria-hidden="true">📍</span> ' + esc(c.hc) + tag('home') + '</p>';
     if (c.s && Object.keys(c.s).length) h += '<div class="tp-socials">' + socialLinks(c.s) + '</div>';
     if (c.st) h += (mine ? '<h3>Confirmed travel' + tag('stats') + '</h3>' : '') + tiles(c.st);
     if (c.bd) h += '<h3>Badges' + tag('badges') + '</h3>' + badgeList(c.bd);
