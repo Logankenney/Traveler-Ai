@@ -68,17 +68,20 @@
 
   <section id="features" class="page wid" aria-labelledby="features-h">
   <!-- What it does, with How it works folded in (Logan 2026-12-06 09:54Z: "remove how it works, combine into what it
-       does, give it a full overhual with minimal info"): four numbered steps that pop, a short trip with Rova playing under them (showcase.js, 10:01Z), one way in (the ways-to-travel chips left, 09:59Z). -->
+       does, give it a full overhual with minimal info"): four steps that pop, no numbers (10:32Z), a short trip with Rova playing under them (showcase.js, 10:01Z), one way in (the ways-to-travel chips left, 09:59Z). -->
     <div class="wrap-wide">
-      <h2 id="features-h">Every trip. <span>Planned, tracked, on record.</span></h2>
+      <h2 id="features-h">Travel made easy. <span>Trip support at every step.</span></h2>   <!-- Logan 11:27Z -->
       <ol class="wid-steps">
-        <li><button type="button" data-scene="0" style="--t:var(--accent-soft)"><i aria-hidden="true">🗺️</i><b>Plan</b><span>Stops, dates, friends, votes.</span></button></li>
-        <li><button type="button" data-scene="1" style="--t:#e2eefa"><i aria-hidden="true">✈️</i><b>Go</b><span>Every journey, on the map.</span></button></li>
-        <li><button type="button" data-scene="2" style="--t:#e3f2e8"><i aria-hidden="true">🧾</i><b>Record</b><span>Costs, miles, splits.</span></button></li>
-        <li><button type="button" data-scene="3" style="--t:#fbeadb"><i aria-hidden="true">💬</i><b>Ask Rova</b><span>With you every step.</span></button></li>
+        <li><button type="button" data-scene="0" style="--t:var(--accent-soft)"><i aria-hidden="true">🗺️</i><b>Plan</b><span>Collaboratively Planning</span></button></li>
+        <li><button type="button" data-scene="1" style="--t:#e2eefa"><i aria-hidden="true"><span class="wid-fly">✈️</span></i><b>Go</b><span>Trip Support and Memory Building</span></button></li>
+        <li><button type="button" data-scene="2" style="--t:#e3f2e8"><i aria-hidden="true"><svg class="wid-logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#eaf3fb"/><circle cx="16" cy="16" r="10" fill="none" stroke="#0b3d91" stroke-width="2"/><ellipse cx="16" cy="16" rx="4.5" ry="10" fill="none" stroke="#0b3d91" stroke-width="1.3" opacity=".6"/><path d="M5 21 Q16 0 27 12" fill="none" stroke="#a0308f" stroke-width="2.4" stroke-dasharray="3 2.5" stroke-linecap="round"/><circle cx="27" cy="12" r="2.6" fill="#a0308f"/></svg></i><b>Share</b><span>Track, Share and Collaborate</span></button></li>
       </ol>
-      <div class="wid-stage" id="wid-stage" aria-label="A trip with Rova, step by step"></div>
-      <div class="actions"><a class="btn primary" href="#app/trips">Plan a Trip</a><a class="btn" href="#map">See the Travel Map</a></div>
+      <div class="wid-play">
+        <div class="wid-stage" id="wid-stage" aria-label="A trip with Rova, step by step"></div>
+        <!-- Rova walks in from the right of the screen and stays in the panel beside the walkthrough (Logan 11:17Z); a click opens her chat -->
+        <div class="wid-rova"><button type="button" data-rova-ask aria-label="Ask Rova" aria-haspopup="dialog" aria-expanded="false"><canvas id="rova-card" width="220" height="250" aria-hidden="true"></canvas></button></div>
+      </div>
+      <div class="actions"><a class="btn primary" href="#app/trips">Plan a Trip</a><a class="btn" href="#map" data-example>See the Travel Map</a></div>
     </div>
   </section>
 
@@ -283,10 +286,10 @@
       <p class="legal-date">Last updated 4 December 2026. Draft for attorney review.</p>
       <p>Traveler Ai keeps your travel log (trips, journeys, places, costs, ratings, notes, reminders and profiles) in this browser's storage on your device. It is not sent to us or to anyone else. You can export it as a file, import it, or clear it at any time; clearing your browser's site data deletes it.</p>
       <p>Calendar sync, only if you connect a calendar: this page signs in to Google or Microsoft in a window of theirs and then talks to them directly, not through Traveler Ai. It writes your journeys, stays, plans and reminders (titles, dates, times, places and notes) to a calendar called "Traveler Ai" in your account, and reads the events in your main calendar from the last and next 12 months to find travel, keeping only the ones you tick. With Google it asks for two permissions: calendars it creates (calendar.app.created) and reading events (calendar.events.readonly). With Microsoft it asks for Calendars.ReadWrite. The sign-in is held only while the page is open. What Google or Microsoft does with your calendar is under their own privacy policies. Disconnect at any time in Sync calendars, and remove the access in your Google or Microsoft account settings.</p>
-      <p>Travelling together: votes on a trip’s activities stay on this device, and who paid and who shares a cost are part of the trip in your log. When you are signed in, your votes are also kept with your account so the trip’s other travellers see them. Nothing is sent to anyone else, and no money moves: “Mark paid” only records that a friend paid you back.</p>
+      <p>Travelling together: votes on an upcoming trip’s places, activities, restaurants and hotels stay on this device, and who paid and who shares a cost are part of the trip in your log. When you are signed in, your votes are also kept with your account so the trip’s other travellers see them. Nothing is sent to anyone else, and no money moves: “Mark paid” only records that a friend paid you back.</p>
       <p>Your Traveler Profile (handle, bio, social links and privacy choices) is kept on this device too. When you share your card, the link itself carries only the parts you set to Public and Friends; we do not store it. Photos you add to your Passport stamps are kept in this browser only, saved again without the place, time and camera details hidden in them, and never go into a card link. Upcoming trips are kept to you unless you change that, and even then a card shows only the destination and month.</p>
       <p>Boarding pass and receipt scanning reads the picture in your browser. Nothing is uploaded, and the passenger name and booking code are not kept.</p>
-      <p>Two outside services are reached, unless you choose "device only" on the cookie note: OpenFreeMap (the map tiles, from OpenStreetMap data) when the map loads, and country.is, asked once a visit for the country of your connection so a new trip starts in your local currency. Like any web request, each receives your IP address and browser details, under its own privacy terms. Neither receives anything from your travel log. With "device only", a new trip takes its currency from your browser's language and region instead. When you invite a friend to a trip while signed in, Traveler Ai sends them one email: their address and the trip's name, route and dates go to our account service and our email provider (useSend) for that, and are kept with your account so you can see what went out. The friend gets nothing more unless you invite them again. The typefaces are served by this site.</p>
+      <p>Three outside services are reached, unless you choose "device only" on the cookie note: OpenFreeMap (the map tiles, from OpenStreetMap data) when the map loads, country.is, asked once a visit for the country of your connection so a new trip starts in your local currency, and Frankfurter, asked for the European Central Bank's exchange rate of a currency on a given day so every cost also shows in US dollars at the rate of its day (only currency codes and dates are sent). Like any web request, each receives your IP address and browser details, under its own privacy terms. None receives anything from your travel log. With "device only", a new trip takes its currency from your browser's language and region instead. When you invite a friend to a trip while signed in, Traveler Ai sends them one email: their address and the trip's name, route and dates go to our account service and our email provider (useSend) for that, and are kept with your account so you can see what went out. The friend gets nothing more unless you invite them again. The typefaces are served by this site.</p>
       <p>Rova, the assistant on the page, is automated and runs in your browser. There are no ads, no analytics and no selling or sharing of personal information.</p>
       <p>Signing in is optional. Your email and password are kept by our sign-in provider (Supabase, in the United States). Signed in, your travel profiles and their logs (trips, journeys, items, reminders, packing lists, wishes, settings and paybacks) are kept in your account so they follow you to any device; each trip's list of invited email addresses stays on your device. Your Traveler Profile card is published under its handle with only the parts you set to Public and Friends, and the account shows the Friends parts and your past trips only to friends you accepted, by the levels you chose. Trips you share, and journeys or items you assign to someone, are seen by those people only; votes on a trip's activities are seen by the people on that trip. The account never keeps passport, ID or card numbers: a record holding one is refused. For signed-in people, the names of the pages and features opened, the travel profile in use and the time are also recorded for up to a year, so we can see how Traveler Ai is used. You can download everything your account holds from Account at any time, or archive the account: it and its profiles are hidden from everyone at once, and kept, so signing in again can restore them. Traveler Ai does not erase account records; to ask for that, open an issue on the project page.</p>
       <p>Your rights: you can see, export, correct or delete everything Traveler Ai holds about you, because it is on your device. Where the law of your country (for example the GDPR in the EU and UK, or California's CCPA) gives you rights over data a service holds, you can use them by opening an issue on the <a href="https://github.com/Logankenney/Traveler-Ai/issues">project page</a>. Traveler Ai is not meant for children under 13 and does not knowingly collect their information. We do not respond to "Do Not Track" signals because nothing is tracked.</p>
@@ -306,12 +309,14 @@
         <li><b>ta.traveler</b>: your Traveler Profile (handle, bio, social links, privacy choices, saved friends' cards and the trip invites you sent).</li>
         <li><b>ta.maplook</b>: the map look you chose (Map, Light or Night).</li>
         <li><b>ta-consent</b>: your answer to the cookie note.</li>
+        <li><b>ta.fx</b>: exchange rates already looked up (a currency, a day and its rate to the US dollar), so each is asked for once.</li>
+        <li><b>ta-consent-seen</b>: that the cookie note has been shown once, so it does not ask again.</li>
         <li><b>ta.calsync</b>: which calendars you synced, which of their events are Traveler Ai's, and which travel events were already offered to you, only if you connect a calendar. Your calendar sign-in itself is never saved.</li>
         <li><b>ta.units</b>: miles or kilometres, only once you choose kilometres.</li>
         <li><b>ta.session</b>: keeps you signed in, only if you sign in.</li>
         <li><b>ta.cloud</b>: when your log last synced with your account, which version of each record is already there, and the trips shared with you, only if you sign in.</li>
         <li><b>ta.invite</b> (for this visit only, in session storage): a trip invite link you opened, until you join or close it.</li>
-        <li><b>ta.votes</b>: your votes on a trip’s activities (yes, maybe or no), on this device. Signed in, they are also kept with your account so the trip’s other travellers see them.</li>
+        <li><b>ta.votes</b>: your votes on an upcoming trip’s places, activities, restaurants and hotels (yes, maybe or no), on this device. Signed in, they are also kept with your account so the trip’s other travellers see them.</li>
         <li><b>ta.country</b> (for this visit only, in session storage): the country of your connection, after "allow", so a new trip starts in your currency.</li>
         <li><b>traveler-ai.notified</b>: the day reminders were last shown, only if you turn on notifications.</li>
         <li>An offline copy of the site's own files (and, if allowed, its fonts) in the browser's cache, so it opens with no connection. It never holds your travel log.</li>
@@ -369,8 +374,10 @@
 <script src="places.js"></script>
 <script src="scan.js"></script>
 <script src="demo.js"></script>
+<script src="fx.js"></script>
 <script src="app.js"></script>
 <script src="group.js"></script>
+<script src="example.js"></script>
 <script src="world.js"></script>
 <script src="map.js"></script>
 <script src="basemap.js"></script>

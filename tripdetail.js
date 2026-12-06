@@ -69,7 +69,7 @@
           '<button type="button" class="td-place" data-td-fly="' + esc(s.name) + '">' + esc(s.name) + '</button> <span class="small">' + (s.start ? 'start' : 'arrive') +
           (s.at ? ' ' + esc(x.fmtDate(s.at)) : '') + (nights ? ' &middot; ' + nights + ' night' + (nights === 1 ? '' : 's') : '') + '</span>' +
           (s.items.length ? '<ul class="td-items">' + s.items.slice(0, 6).map(function (it) { var c = x.catOf(it.category);
-            return '<li>' + (c.icon || '') + ' ' + esc(it.name) + (it.cost ? ' <span class="small">' + esc(x.money(parseFloat(it.cost) || 0, it.currency)) + '</span>' : '') + ' ' + stars(it.rating) + (x.isNew && x.isNew(it) ? ' <span class="td-tag td-new">New</span>' : '') + '</li>'; }).join('') +
+            return '<li>' + (c.icon || '') + ' ' + esc(it.name) + (it.cost ? ' <span class="small">' + esc(x.money(parseFloat(it.cost) || 0, it.currency, it.date || true)) + '</span>' : '') + ' ' + stars(it.rating) + (x.isNew && x.isNew(it) ? ' <span class="td-tag td-new">New</span>' : '') + '</li>'; }).join('') +
             (s.items.length > 6 ? '<li class="small">and ' + (s.items.length - 6) + ' more on the trip page</li>' : '') + '</ul>' : '') + '</div></li>');
         return;
       }
@@ -81,7 +81,7 @@
         '<b>' + esc(m.label) + ' &middot; ' + esc(loop ? from + ' (round trip)' : from + ' to ' + canon(x, l.to)) + '</b> <span class="td-tag">' + tag + '</span>' + (x.isNew && x.isNew(l) ? ' <span class="td-tag td-new">New</span>' : '') + '<br><span class="small">' +
         [esc(x.fmtDate(l.depart)) + (l.departTime ? ' ' + esc(l.departTime) : ''), [l.carrier, l.ref].filter(Boolean).map(esc).join(' '),
          k ? x.dist(k) + (l.distanceEstimated || !parseFloat(l.distanceKm) ? ' est.' : '') : '', h ? 'about ' + hm(h) : '',
-         l.cost ? esc(x.money(parseFloat(l.cost) || 0, l.currency)) + (l.costKind === 'booked' ? ' booked' : l.costKind === 'actual' ? ' paid' : '') : ''].filter(Boolean).join(' &middot; ') +
+         l.cost ? esc(x.money(parseFloat(l.cost) || 0, l.currency, l.depart || true)) + (l.costKind === 'booked' ? ' booked' : l.costKind === 'actual' ? ' paid' : '') : ''].filter(Boolean).join(' &middot; ') +
         '</span> ' + stars(l.rating) +
         (lr.length ? '<span class="td-rem">' + lr.map(function (r) { return '⏰ ' + esc(r.title || 'Reminder') + ' ' + esc(x.fmtDate(r.date)); }).join(' &middot; ') + '</span>' : '') +
         (l.notes ? '<span class="td-note">' + esc(l.notes) + '</span>' : '') +
@@ -91,7 +91,7 @@
       return '<button type="button" class="td-chip" data-td-pick="' + esc(k) + '">' + esc(t ? t.name : 'Journeys without a trip') + '</button>'; }).join('');
     box.innerHTML = '<header class="td-head"><div><p class="td-eyebrow">Trip plan &middot; <span class="td-ph ph-' + phase + '">' + PH[phase] + '</span></p>' +
       '<h3>' + esc(trip.name) + '</h3><p class="small">' + [esc(dates), legs.length + ' journey' + (legs.length === 1 ? '' : 's'), stops.length + ' stop' + (stops.length === 1 ? '' : 's'),
-        km ? x.dist(km) : '', hours ? 'about ' + hm(hours) + ' on the move' : '', Object.keys(costs).length ? esc(x.moneyList(costs)) : ''].filter(Boolean).join(' &middot; ') + '</p></div>' +
+        km ? x.dist(km) : '', hours ? 'about ' + hm(hours) + ' on the move' : '', Object.keys(costs).length ? esc(x.moneyList(costs, true)) : ''].filter(Boolean).join(' &middot; ') + '</p></div>' +
       '<div class="td-acts">' + (trip.id ? '<a class="btn small" href="#trip/' + encodeURIComponent(trip.id) + '">Trip page</a>' : '') +
       '<button type="button" class="tm-x" data-td-close aria-label="Close trip details">&times;</button></div></header>' +
       (others ? '<p class="td-also small">' + esc(name) + ' is also in: ' + others + '</p>' : '') +

@@ -7,15 +7,20 @@
 // the browser. The choice is
 // kept in localStorage "ta-consent" ('yes' or 'no'), is read by basemap.js before it asks for tiles, and can be changed from
 // any element with data-cookie-choice (the footer, the cookies and privacy pages). Not shown in the Windows app (TA_HOOK).
+// Shown by itself once only, answered or not ("ta-consent-seen"), and never while signed in: signing in closes it for good
+// (Logan 2026-12-06 10:34Z: "only show cookie pop up once, also once logged in never show again"). The footer still opens it.
 (function () {
   'use strict';
-  var KEY = 'ta-consent';
+  var KEY = 'ta-consent', SEEN = 'ta-consent-seen';
+  function seen() { try { return localStorage.getItem(SEEN) === '1'; } catch (e) { return false; } }
+  function markSeen() { try { localStorage.setItem(SEEN, '1'); } catch (e) { /* private mode: asked again next visit */ } }
+  function signedIn() { try { var T = window.TravelerAi; return !!(T && T.signedIn && T.signedIn()); } catch (e) { return false; } }
   function choice() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
   function ask() {
     var old = document.querySelector('.ta-cookie-note'); if (old) old.remove();
     var note = document.createElement('section'); note.className = 'ta-cookie-note'; note.setAttribute('role', 'region'); note.setAttribute('aria-label', 'cookie choice');
     var p = document.createElement('p');
-    p.append('no cookies here, and your travel log stays in this browser. the map tiles and a country check that sets the currency of a new trip come from outside services, which see your ip address. ');
+    p.append('no cookies here, and your travel log stays in this browser. the map tiles, a country check that sets the currency of a new trip and the exchange rates that show costs in us dollars come from outside services, which see your ip address. ');
     var a = document.createElement('a'); a.href = '#cookies'; a.textContent = 'cookies'; p.append(a, '.');
     var pick = document.createElement('p'); pick.className = 'pick';
     [['yes', 'allow'], ['no', 'device only']].forEach(function (b) {
@@ -35,5 +40,9 @@
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('[data-cookie-choice]'); if (!t) return; e.preventDefault(); ask();
   });
-  if (!choice()) { if (document.body) ask(); else document.addEventListener('DOMContentLoaded', ask); }
+  // by itself only after every script has run (account.js says whether you are signed in), and only the first time
+  function first() { if (choice() || seen() || signedIn()) return; markSeen(); ask(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', first); else first();
+  window.addEventListener('ta:account', function (e) {          // signed in: the note goes and does not come back by itself
+    if (!e.detail || !e.detail.on) return; markSeen(); var n = document.querySelector('.ta-cookie-note'); if (n) n.remove(); });
 })();

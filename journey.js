@@ -64,7 +64,7 @@
       '<p class="small tb-note" id="jp-note" role="status"></p>' +
       '<div class="map-stats tb-stats">' + tile(k ? x.dist(k) : '–', 'distance', l.distanceEstimated || !(parseFloat(l.distanceKm) > 0) ? 'straight-line estimate' : 'as logged') +
         tile(h ? hm(h) : '–', 'on the move', 'about, at ' + (m.label || '').toLowerCase() + ' speed') +
-        tile(+l.cost ? x.money(+l.cost, l.currency) : '–', w === 'past' ? 'paid' : 'booked', l.costKind || '') +
+        tile(+l.cost ? x.money(+l.cost, l.currency, l.depart || true) : '–', w === 'past' ? 'paid' : 'booked', l.costKind || '') +
         (w === 'past' ? tile(+l.rating ? '★'.repeat(+l.rating) : '–', 'how it was', +l.rating ? '' : 'rate it from Edit journey') : tile(days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : 'In ' + days + ' days', 'until it leaves', x.fmtDate(l.depart))) + '</div>' +
       (routeSvg(x, l) ? '<div class="card jp-card">' + routeSvg(x, l) + '</div>' : '<p class="small">Use known cities for both ends to see the route drawn here.</p>') +
       (trip ? '<h3>On the trip</h3><p class="small">Journey ' + (at + 1) + ' of ' + sib.length + ' on <a href="#trip/' + encodeURIComponent(trip.id) + '">' + e(trip.name) + '</a>.</p>' +
