@@ -31,10 +31,8 @@
     </a>
     <nav class="primary" id="primary-nav" aria-label="Sections">
       <a href="#features">What it does</a>
-      <a href="#how">How it works</a>
       <a href="#map">Travel Map</a>
       <a href="#app/trips">Plan a Trip</a>
-      <a href="#app">Open the app</a>
       <a href="#traveler">Profile</a>
       <a href="#rova">Rova</a>
       <a href="#faq">FAQ</a>
@@ -68,43 +66,21 @@
     </figure>
   </section>
 
-  <section id="features" class="page" aria-labelledby="features-h">
-    <div class="wrap">
-      <h2 id="features-h">Your trips, planned, tracked and on record.</h2>
-      <div class="tabs feature-tabs" role="tablist" aria-label="What it does">
-        <button role="tab" id="ftab-plan" aria-selected="true" aria-controls="fpanel-plan">Plan</button>
-        <button role="tab" id="ftab-track" aria-selected="false" aria-controls="fpanel-track" tabindex="-1">Track</button>
-        <button role="tab" id="ftab-record" aria-selected="false" aria-controls="fpanel-record" tabindex="-1">Record</button>
-        <button role="tab" id="ftab-assist" aria-selected="false" aria-controls="fpanel-assist" tabindex="-1">Assist</button>
-      </div>
-      <div class="panel" role="tabpanel" id="fpanel-plan" aria-labelledby="ftab-plan">
-        <div class="col"><h4>Trip planner</h4><p>Make a trip with a name, a destination and dates, then add the legs you have planned. Pick known cities and Traveler Ai estimates the distance. Upcoming, current and past trips sort themselves.</p></div>
-      </div>
-      <div class="panel" role="tabpanel" id="fpanel-track" aria-labelledby="ftab-track" hidden>
-        <div class="col"><h4>Travel tracker</h4><p>Every journey by flight, train, boat, bicycle, car or on foot, past or planned. The map plays them in order: the traveller moves in the mode of each journey, and the route turns from light blue to dark blue as it is travelled.</p></div>
-      </div>
-      <div class="panel" role="tabpanel" id="fpanel-record" aria-labelledby="ftab-record" hidden>
-        <div class="col"><h4>Trip recorder</h4><p>Hotels, transportation, activities, day trips, restaurants, food, drinks, bars, landmarks and other expenses, each with its date, place, cost and a rating. Totals per trip and per currency, and an export whenever you want one.</p></div>
-      </div>
-      <div class="panel" role="tabpanel" id="fpanel-assist" aria-labelledby="ftab-assist" hidden>
-        <div class="col"><h4>Trip assistant</h4><p>Ask Rova what is next, what the trip has cost so far, how far you have gone by train or what to pack for a ferry day. Rova answers from your own log and says so when it does not know. It never books, pays or messages anyone.</p></div>
-      </div>
-      <ul class="modes" aria-label="Ways to travel">
-        <li>Flights</li><li>Trains</li><li>Boats</li><li>Bicycles</li><li>Cars</li><li>Walking</li>
-      </ul>
-    </div>
-  </section>
-
-  <section id="how" class="page" aria-labelledby="how-h">
-    <div class="wrap">
-      <h2 id="how-h">Your trip, four steps on record.</h2>
-      <ol class="steps">
-        <li><div><h3>Make a trip</h3><p>Give it a name, a destination and dates. Past, current and upcoming trips sort themselves.</p></div></li>
-        <li><div><h3>Add the legs</h3><p>Flight, train, boat, bicycle, car or walking, past or planned. Pick known cities and the distance is estimated for you.</p></div></li>
-        <li><div><h3>Track the trip</h3><p>Hotels, transportation, activities, day trips, restaurants, food, drinks, bars, landmarks and other expenses, each with its date, place, cost and a rating.</p></div></li>
-        <li><div><h3>Ask Rova</h3><p>What is next, what it costs so far, how far you have gone by train, what to pack for a ferry day.</p></div></li>
+  <section id="features" class="page wid" aria-labelledby="features-h">
+  <!-- What it does, with How it works folded in (Logan 2026-12-06 09:54Z: "remove how it works, combine into what it
+       does, give it a full overhual with minimal info"): four numbered steps that pop, the ways to travel, one way in. -->
+    <div class="wrap-wide">
+      <h2 id="features-h">Every trip. <span>Planned, tracked, on record.</span></h2>
+      <ol class="wid-steps">
+        <li><a href="#app/trips" style="--t:var(--accent-soft)"><i aria-hidden="true">🗺️</i><b>Plan</b><span>Stops, dates, friends.</span></a></li>
+        <li><a href="#map" style="--t:#e2eefa"><i aria-hidden="true">✈️</i><b>Go</b><span>Every journey, on the map.</span></a></li>
+        <li><a href="#app" style="--t:#e3f2e8"><i aria-hidden="true">🧾</i><b>Record</b><span>Stays, meals, costs, ratings.</span></a></li>
+        <li><a href="#rova" style="--t:#fbeadb"><i aria-hidden="true">💬</i><b>Ask Rova</b><span>Answers from your own log.</span></a></li>
       </ol>
-      <div class="actions"><a class="btn primary" href="#app">Start a trip log</a></div>
+      <ul class="wid-modes" aria-label="Ways to travel">
+        <li>✈️ Flight</li><li>🚆 Train</li><li>⛴️ Boat</li><li>🚲 Bicycle</li><li>🚗 Car</li><li>🚶 Walking</li>
+      </ul>
+      <div class="actions"><a class="btn primary" href="#app/trips">Plan a Trip</a><a class="btn" href="#map">See the Travel Map</a></div>
     </div>
   </section>
 

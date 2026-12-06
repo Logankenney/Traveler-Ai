@@ -1,5 +1,5 @@
 // Traveler Ai site pages (Logan 2026-12-04: "model the site after noodle ai"). Like Noodle Mind Ai, the site shows one page
-// at a time, chosen by the address (#home, #features, #how, #map, #app, #rova, #faq), and its first page is an animated mark:
+// at a time, chosen by the address (#home, #features, #map, #app, #rova, #faq), and its first page is an animated mark:
 // a globe on which a traveller goes round a route by plane, train, boat, car, bicycle and on foot, the route light blue
 // ahead and dark blue behind, each stop a dot. The Windows app opens on the app page. Nothing is fetched.
 (function () {
@@ -13,6 +13,7 @@
   var first = demo ? 'map' : window.TA_HOOK ? 'app' : 'home', last = null;             // the Windows app (its sync is loaded) opens on the log
   function show() {
     var id = (location.hash || '#' + first).slice(1), asked = id;   // asked: the address as given, for the header's current link (#app/trips is Plan a Trip)
+    if (id === 'how') id = 'features';                                 // How it works is part of What it does now (09:54Z)
     if (id === 'app/trips') { id = 'app'; if (window.TravelerAi && window.TravelerAi.tab) window.TravelerAi.tab('tab-trips'); }   // Plan a Trip in the header (Logan 03:07Z): the app, on its trips
     if (/^trip\//.test(id)) id = 'trip';                               // #trip/<id>: a trip's breakdown page (trip.js)
     if (/^journey\//.test(id)) id = 'journey';                         // #journey/<id>: a journey's page (journey.js)
@@ -36,15 +37,6 @@
     last = id;
   }
 
-  // ---- What it does: plain text tabs ------------------------------------------------------------------------------
-  var ftabs = Array.prototype.slice.call(document.querySelectorAll('.feature-tabs [role="tab"]'));
-  function pick(tab) { ftabs.forEach(function (t) { var on = t === tab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1;
-    document.getElementById(t.getAttribute('aria-controls')).hidden = !on; }); }
-  ftabs.forEach(function (t, i) {
-    t.addEventListener('click', function () { pick(t); });
-    t.addEventListener('keydown', function (e) { var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      if (d) { var n = ftabs[(i + d + ftabs.length) % ftabs.length]; pick(n); n.focus(); e.preventDefault(); } });
-  });
 
   // ---- the globe --------------------------------------------------------------------------------------------------
   var globe = (function () {
@@ -125,12 +117,14 @@
 
   window.addEventListener('hashchange', show);
   function label(a) { return (a.firstChild ? a.firstChild.textContent : a.textContent).trim(); }   // a header link's words, not its reminders badge
-  // another app tab chosen while on Plan a Trip (#app/trips): the address and the header's current link go back to Open the app
-  function leftTrips() { var t = document.querySelector('#app [role="tab"][aria-selected="true"]');
-    if (location.hash !== '#app/trips' || !t || t.id === 'tab-trips') return;
-    try { history.replaceState(null, '', '#app'); } catch (e) { return; }
-    links.forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('href') === '#app' ? 'true' : 'false'); });
-    var n = document.querySelector('nav.primary a[href="#app"]'); if (n) document.title = 'Traveler Ai · ' + label(n); }
-  ['click', 'keyup'].forEach(function (ev) { document.addEventListener(ev, function () { setTimeout(leftTrips, 0); }); });
-  show();
+  // in the app, Plan a Trip (the header's one way in; Logan 09:53Z "remove the open the app header link") is lit on the
+  // trips and nothing is lit on the other tabs; the address follows (#app/trips or #app) and the title names the tab
+  function appNav() { var app = document.getElementById('app'); if (!app || !app.classList.contains('active')) return;
+    var t = app.querySelector('[role="tab"][aria-selected="true"]'), trips = !t || t.id === 'tab-trips', want = trips ? '#app/trips' : '#app';
+    if (location.hash !== want) try { history.replaceState(null, '', want); } catch (e) { /* file pages: the address stays */ }
+    links.forEach(function (a) { a.setAttribute('aria-current', trips && a.getAttribute('href') === '#app/trips' ? 'true' : 'false'); });
+    document.title = 'Traveler Ai · ' + (trips ? 'Plan a Trip' : label(t)); }
+  ['click', 'keyup'].forEach(function (ev) { document.addEventListener(ev, function () { setTimeout(appNav, 0); }); });
+  window.addEventListener('hashchange', function () { setTimeout(appNav, 0); });
+  show(); appNav();
 })();
