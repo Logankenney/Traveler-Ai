@@ -119,3 +119,6 @@
 #dlg .cal-status { margin: 4px 0 8px; font-size: 14px; color: var(--muted, #6b6470); }
 #dlg .cal-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 #dlg .cal-acts .btn:disabled { opacity: .45; cursor: default; }
+
+/* the plan view: back to its trip (the Plan tab left the tab row) */
+#view-plan .plan-back { margin: 0 0 8px; }
