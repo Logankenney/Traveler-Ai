@@ -3,8 +3,9 @@
 --
 -- Each traveller is searched only through the card the person searching may see: the friends card for a friend, the
 -- public card for everyone else. A field set to "Friends" or "Only me" is not on the public card, so nobody who may not
--- see it can find a traveller by it. Archived profiles and archived accounts never show. Signed-in only, at most 20
--- results, at least two characters. The search words are plain text: % and _ match themselves.
+-- see it can find a traveller by it. Archived profiles and archived accounts never show. Open to everyone, signed in
+-- or not (Logan 12:23Z: "allow search without sign in for now, but we will maybe change that in the future"): signed
+-- out, only public cards are searched. At most 20 results, at least two characters. The search words are plain text: % and _ match themselves.
 --
 -- Fields: h handle (always public), n name, hc home city, b bio, ci cities, cc countries (the page turns a country name
 -- into its code and passes it as p_cc), s social handles. Each result says why it matched, best first.
@@ -45,5 +46,5 @@ language sql stable security definer set search_path = '' as $$
   from scored where score > 0
   order by score desc, handle limit 20;
 $$;
-revoke all on function public.ta_search_travelers(text, text[]) from public, anon;
-grant execute on function public.ta_search_travelers(text, text[]) to authenticated;
+revoke all on function public.ta_search_travelers(text, text[]) from public;
+grant execute on function public.ta_search_travelers(text, text[]) to anon, authenticated;   -- to take signed-out search away later: revoke it from anon

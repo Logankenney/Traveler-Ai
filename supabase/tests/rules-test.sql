@@ -141,4 +141,5 @@ select 'erin, on dana''s trip but not a friend, searches the home city (expect 0
 select as_user('dddddddd-0000-0000-0000-000000000004');
 select 'dana never finds herself (expect 0)', count(*) from ta_search_travelers('dana');
 reset role; set role anon; select as_user('');
-select 'anon search refused'; select * from ta_search_travelers('dana');
+select 'anon searches a name (expect dana, public card only)', handle, why, card ? 'hc' as sees_home from ta_search_travelers('rivers');
+select 'anon searches a friends-only home city (expect 0)', count(*) from ta_search_travelers('naples');

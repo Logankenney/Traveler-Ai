@@ -147,7 +147,11 @@
       respond: function (h, yes) { return call('/rest/v1/rpc/ta_friend_respond', { h: h, accept: !!yes, p_as: pid() }); },
       friends: function () { return this.ready() ? call('/rest/v1/rpc/ta_my_friends', { p_profile: pid() }) : Promise.resolve(null); },
       find: function (q) { return call('/rest/v1/rpc/ta_find_travelers', { q: q }); },
-      search: function (q, cc) { return call('/rest/v1/rpc/ta_search_travelers', { q: q, p_cc: cc || [] }); },   // handle, name or profile features (12:16Z)
+      // handle, name or profile features (12:16Z); signed out too, on public cards only (12:23Z "allow search without sign in for now")
+      searchable: function () { return on; },
+      search: function (q, cc) { var body = { q: q, p_cc: cc || [] }; if (sess()) return call('/rest/v1/rpc/ta_search_travelers', body);
+        return fetch(C.url + '/rest/v1/rpc/ta_search_travelers', { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { apikey: C.key, Authorization: 'Bearer ' + C.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+          .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error((d && d.message) || 'Error ' + r.status); return d; }); }); },
       suggest: function () { return this.ready() ? call('/rest/v1/rpc/ta_friend_suggestions', { p_profile: pid() }) : Promise.resolve(null); }
     };
   })();
@@ -287,7 +291,7 @@
     var h0 = '<h2 id="traveler-h">Friends</h2>' +
       '<form class="tp-find" data-tp-form="find"><input type="search" name="q" maxlength="2000" spellcheck="false" autocomplete="off" placeholder="Search a friend" aria-label="Search a friend by handle, name, home city, country or bio, or paste their card link"><button type="submit" class="btn small">Search</button></form>' +
       (findMsg ? '<p class="small" role="status">' + esc(findMsg) + '</p>' : '') +
-      (found && found.length ? '<div class="list">' + found.map(function (r) { var c = r.c; return personRow(c, known[c.h] ? '<span class="pill current">Added</span>' : '<button type="button" class="btn small" data-tp="request" data-h="' + esc(c.h) + '">Add friend</button>', s, r.why); }).join('') + '</div>' : '') +
+      (found && found.length ? '<div class="list">' + found.map(function (r) { var c = r.c; return personRow(c, known[c.h] ? '<span class="pill current">Added</span>' : !cloud.ready() ? '<span class="small">Sign in to add</span>' : '<button type="button" class="btn small" data-tp="request" data-h="' + esc(c.h) + '">Add friend</button>', s, r.why); }).join('') + '</div>' : '') +
       (mine ? '<details class="tp-mylink"><summary>Send your card link</summary><p class="small">It shows the parts you set to Public and Friends.</p><textarea readonly rows="3" class="tp-link" aria-label="Your card link">' + esc(mine) + '</textarea><div class="acts tp-acts"><button type="button" class="btn small ghost" data-tp="copy">Copy my link</button>' +
         (navigator.share ? '<button type="button" class="btn small ghost" data-tp="native-share">Share…</button>' : '') + '</div></details>' : '<p class="small">Set up your handle in <a href="#traveler/settings">Settings</a> to get your own card link.</p>');
     var inc = t.friends.filter(function (f) { return f.status === 'incoming'; });
@@ -306,7 +310,7 @@
       : '<p class="small">Recommendations come from your friends\' friends' + (cloud.ready() ? ', travellers who have been where you have' : '') + ' and the people you invite to trips. Add a friend to get started.</p>');
     var h3 = t.invites.length ? '<h3 class="tp-sec">Trip invites sent</h3><div class="list">' + t.invites.slice().reverse().map(function (v) { var trip = X().db.trips.filter(function (x) { return x.id === v.tripId; })[0];
       return '<div class="row"><div class="ico" aria-hidden="true">🧳</div><div><div class="title">' + esc(trip ? trip.name : v.tripName || 'A trip') + '</div><div class="meta">' + esc(v.email) + ' · sent ' + esc(v.sent) + '</div></div><div class="acts"><span class="pill ' + (v.status === 'accepted' ? 'current' : 'upcoming') + '">' + (v.status === 'accepted' ? 'Joined' : 'Invited') + '</span></div></div>'; }).join('') + '</div>' : '';
-    return h0 + friendList(t, s) + h2 + h3 + (cloud.ready() ? '' : '<p class="small">Sign in to search every traveller by handle, name, home city, country or bio. Until then, paste a friend\'s card link in the search box.</p>');
+    return h0 + friendList(t, s) + h2 + h3 + (cloud.ready() ? '' : '<p class="small">Search finds travellers by handle, name, home city, country or bio, from what they made public. Sign in to see what friends share with friends, and to add friends from the results.</p>');
   }
   function personRow(c, acts, s, why) { var st = c.st, n = s ? Object.keys(s.countries).filter(function (k) { return (c.cc || []).indexOf(k) >= 0; }).length : 0;
     return '<div class="row"><div class="ico" aria-hidden="true">' + esc(c.e || '🙂') + '</div><div><div class="title">' + (c.n ? esc(c.n) + ' <span class="small">@' + esc(c.h) + '</span>' : '@' + esc(c.h)) + '</div><div class="meta">' +
@@ -353,7 +357,7 @@
     var v = String(f.q.value || '').trim(), m = v.match(/[?&]card=([A-Za-z0-9_-]+)/), c = m ? readCard(dec(m[1])) : null; found = null;
     if (c) { if (c.h === me().handle) findMsg = 'That is your own card.'; else { addFriend(c, 'saved'); findMsg = '@' + c.h + ' is now in your friends.'; } draw(); return; }
     var q = v.replace(/^@/, '').slice(0, 80);
-    if (!cloud.ready()) { findMsg = 'Sign in to search travellers, or paste the card link your friend sent you.'; draw(); return; }
+    if (!cloud.searchable()) { findMsg = 'Search is not on here. Paste the card link your friend sent you.'; draw(); return; }
     if (q.length < 2) { findMsg = 'Type at least two letters: a handle, a name, a city or a country.'; draw(); return; }
     findMsg = 'Searching…'; draw();
     cloud.search(q, countriesNamed(q)).then(function (rows) {
