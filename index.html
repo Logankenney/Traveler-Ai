@@ -299,7 +299,7 @@
       <h2 id="privacy-h">Privacy</h2>
       <p class="legal-date">Last updated 4 December 2026. Draft for attorney review.</p>
       <p>Traveler Ai keeps your travel log (trips, journeys, places, costs, ratings, notes, reminders and profiles) in this browser's storage on your device. It is not sent to us or to anyone else. You can export it as a file, import it, or clear it at any time; clearing your browser's site data deletes it.</p>
-      <p>Your Traveler Profile (handle, bio, social links and privacy choices) is kept on this device too. When you share your card, the link itself carries only the parts you set to Public and Friends; we do not store it. Upcoming trips are kept to you unless you change that, and even then a card shows only the destination and month.</p>
+      <p>Your Traveler Profile (handle, bio, social links and privacy choices) is kept on this device too. When you share your card, the link itself carries only the parts you set to Public and Friends; we do not store it. Photos you add to your Passport stamps are kept in this browser only, saved again without the place, time and camera details hidden in them, and never go into a card link. Upcoming trips are kept to you unless you change that, and even then a card shows only the destination and month.</p>
       <p>Boarding pass and receipt scanning reads the picture in your browser. Nothing is uploaded, and the passenger name and booking code are not kept.</p>
       <p>Two outside services are reached, unless you choose "device only" on the cookie note: OpenFreeMap (the map tiles, from OpenStreetMap data) when the map loads, and country.is, asked once a visit for the country of your connection so a new trip starts in your local currency. Like any web request, each receives your IP address and browser details, under its own privacy terms. Neither receives anything from your travel log. With "device only", a new trip takes its currency from your browser's language and region instead. Invites to a trip open an email in your own mail app: Traveler Ai sends nothing and keeps the addresses in your log on this device. The typefaces are served by this site.</p>
       <p>Rova, the assistant on the page, is automated and runs in your browser. There are no ads, no analytics and no selling or sharing of personal information.</p>
@@ -317,6 +317,7 @@
       <ul class="legal-list">
         <li><b>traveler-ai.v1</b>, and one per extra profile: your travel log.</li>
         <li><b>traveler-ai-profiles</b>: the list of travel profiles and which one is in use.</li>
+        <li><b>traveler-ai-passport</b> (this browser's IndexedDB): the photos you add to stamps in your Passport, only if you add them.</li>
         <li><b>ta.traveler</b>: your Traveler Profile (handle, bio, social links, privacy choices, saved friends' cards and the trip invites you sent).</li>
         <li><b>ta.maplook</b>: the map look you chose (Map, Light or Night).</li>
         <li><b>ta-consent</b>: your answer to the cookie note.</li>
@@ -398,6 +399,7 @@
 <script src="receipts.js"></script>
 <script src="rova-plus.js"></script>
 <script src="traveler.js"></script>
+<script src="passport.js"></script>
 <script src="pwa.js"></script>
 </body>
 </html>

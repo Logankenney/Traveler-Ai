@@ -101,3 +101,29 @@ revoke all on function public.ta_is_friend(uuid, uuid) from public, anon, authen
 grant execute on function public.ta_handle_free(text), public.ta_profile_publish(text, jsonb, jsonb), public.ta_traveler_card(text),
   public.ta_friend_request(text), public.ta_friend_respond(text, boolean), public.ta_my_friends() to authenticated;
 grant execute on function public.ta_traveler_card(text), public.ta_handle_free(text) to anon;
+
+-- find travellers by the start of their handle (public cards only, 20 at most)
+create or replace function public.ta_find_travelers(q text) returns table (handle text, card jsonb)
+language sql stable security definer set search_path = public as $$
+  select p.handle::text, case when ta_is_friend(p.user_id, auth.uid()) then p.card_friends else p.card_public end
+  from ta_profiles p
+  where length(coalesce(q, '')) >= 2 and p.handle like (lower(regexp_replace(q, '[^a-z0-9_.]', '', 'gi')) || '%') and p.user_id <> coalesce(auth.uid(), '00000000-0000-0000-0000-000000000000')
+  order by p.handle limit 20;
+$$;
+
+-- recommended friends: friends of my friends (most mutual friends first), then travellers whose public cards share my
+-- countries; never someone I already know or asked
+create or replace function public.ta_friend_suggestions() returns table (handle text, card jsonb, mutual int, shared int)
+language sql stable security definer set search_path = public as $$
+  with me as (select auth.uid() as id),
+  mine as (select case when f.requester = me.id then f.addressee else f.requester end as id from ta_friendships f, me where me.id in (f.requester, f.addressee)),
+  fof as (select case when f.requester = m.id then f.addressee else f.requester end as id, count(*)::int as n
+          from ta_friendships f join mine m on m.id in (f.requester, f.addressee) where f.status = 'accepted' group by 1),
+  mycc as (select jsonb_array_elements_text(coalesce(card_friends -> 'cc', '[]'::jsonb)) as cc from ta_profiles, me where user_id = me.id),
+  cand as (select p.user_id, p.handle::text as handle, p.card_public as card, coalesce(fof.n, 0) as mutual,
+                  (select count(*)::int from jsonb_array_elements_text(coalesce(p.card_public -> 'cc', '[]'::jsonb)) c where c in (select cc from mycc)) as shared
+           from ta_profiles p left join fof on fof.id = p.user_id, me
+           where p.user_id <> me.id and p.user_id not in (select id from mine))
+  select handle, card, mutual, shared from cand where mutual > 0 or shared > 0 order by mutual desc, shared desc, handle limit 20;
+$$;
+grant execute on function public.ta_find_travelers(text), public.ta_friend_suggestions() to authenticated;
