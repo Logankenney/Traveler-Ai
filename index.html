@@ -196,7 +196,7 @@
         <button role="tab" id="tab-trips" aria-controls="view-trips" aria-selected="true">Trips</button>
         <button role="tab" id="tab-plan" aria-controls="view-plan" aria-selected="false" hidden>Plan</button>
         <button role="tab" id="tab-reminders" aria-controls="view-reminders" aria-selected="false">Reminders</button>
-        <button role="tab" id="tab-insights" aria-controls="view-insights" aria-selected="false">Insights</button>
+        <button role="tab" id="tab-insights" aria-controls="view-insights" aria-selected="false" hidden>Insights</button>
         <button role="tab" id="tab-stats" aria-controls="view-stats" aria-selected="false">Travel Log</button>
         <button role="tab" id="tab-rova" aria-controls="view-rova" aria-selected="false">Ask Rova</button>
       </div>
@@ -216,10 +216,11 @@
     <!-- Rev 3 (Logan 2026-12-04, "make this program 100x better, do not hold back"): the trip planner, reminders and insights -->
     <div role="tabpanel" id="view-plan" aria-labelledby="tab-plan" hidden><div id="plan"></div></div>
     <div role="tabpanel" id="view-reminders" aria-labelledby="tab-reminders" hidden><div id="reminders"></div></div>
-    <div role="tabpanel" id="view-insights" aria-labelledby="tab-insights" hidden><div id="insights"></div></div>
+    <div role="tabpanel" id="view-insights" aria-labelledby="tab-insights" hidden></div>
 
     <div role="tabpanel" id="view-stats" aria-labelledby="tab-stats" hidden>
       <div id="stats"></div>
+      <div id="insights" class="log-insights"></div>   <!-- Insights live on the Travel Log page (Logan 2026-12-06 04:06Z) -->
     </div>
 
     <div role="tabpanel" id="view-rova" aria-labelledby="tab-rova" hidden>

@@ -569,7 +569,6 @@
       '<h3>Distance by how you travel</h3><div class="bars">' + MODES.map(function (m) { var s = t.modes[m.id], v = s.kmPast + s.kmFuture;
         return '<div class="bar"><span>' + m.icon + ' ' + m.label + '</span><span class="track"><span class="fill" style="width:' + (100 * v / max).toFixed(1) + '%"></span></span><span class="v">' + dist(s.kmPast) + ' done' + (s.kmFuture ? ', ' + dist(s.kmFuture) + ' planned' : '') + '</span></div>'; }).join('') + '</div>' +
       '<h3>Spend by kind</h3><div class="totals">' + (CATS.filter(function (k) { return t.cats[k.id]; }).map(function (k) { return '<span>' + k.icon + ' ' + esc(k.label) + ' <b>' + esc(moneyList(t.cats[k.id])) + '</b></span>'; }).join('') || '<span>Nothing logged yet.</span>') + '</div>' +
-      (Object.keys(t.subs).length ? '<h3>Activities by sub-category</h3><div class="totals subs">' + subTotals(t.subs) + '</div>' : '') +
       '<p class="small">Spend is summed per currency, never converted. Distances marked (est.) are straight-line estimates between known cities.</p>';
     $('#stats').innerHTML = html;
   }
