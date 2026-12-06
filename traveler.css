@@ -84,16 +84,13 @@
 .pp-view .tm-x { color: #fff; }
 .pp-form { display: grid; gap: 2px; max-width: 320px; }
 @media (max-width: 759px) { .pp-book, .pp-page { min-height: 440px; } .pp-pop-in { grid-template-columns: 1fr; justify-items: center; text-align: center; } .pp-nav { width: 34px; height: 34px; font-size: 24px; } .pp-dlg { padding: 10px 8px 14px; } }
-.tp-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
-.tp-tabs a { font: 700 14px var(--body); text-decoration: none; color: var(--fg); opacity: .6; padding: 6px 14px; border-radius: 99px; }
-.tp-tabs a:hover { opacity: 1; } .tp-tabs a[aria-current="page"] { opacity: 1; color: var(--accent); background: var(--accent-soft); }
+nav.primary .tp-dot { margin-left: 4px; vertical-align: 1px; }
 .tp-dot { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 11px; padding: 0 5px; }
 .tp-find { display: flex; gap: 8px; } .tp-find input { flex: 1; min-width: 0; }
 .tp-filter { width: 100%; margin-bottom: 8px; }
 .tp-mylink summary { font-size: 14px; font-weight: 700; color: var(--accent); padding: 6px 0; }
 .tp-mylink summary::after { content: ""; } .tp-mylink p { padding-bottom: 4px; }
 .tp-fr-link a { color: var(--accent); font-weight: 700; text-decoration: none; }
-.tp-tabs { align-items: center; }
 .tp-placeholder { color: var(--fg-2); opacity: .55; }
 /* the header's eight links on a phone (Plan a Trip, Profile): they scroll sideways rather than run off the screen */
 @media (max-width: 760px) { nav.primary { overflow-x: auto; justify-content: flex-start; gap: .9rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; } nav.primary::-webkit-scrollbar { display: none; } nav.primary a { flex: none; } }

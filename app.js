@@ -917,12 +917,14 @@
   var paused = false, still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function setup(id) { var c = document.getElementById(id); if (!c || !window.MeeRova) return null; var w = c.width, h = c.height, r = Math.min(2, window.devicePixelRatio || 1);
     c.style.width = w + 'px'; c.style.height = h + 'px'; c.width = w * r; c.height = h * r; return { c: c, ctx: c.getContext('2d'), w: w, h: h, r: r }; }
-  var hero = setup('rova-hero'), chat = setup('rova-chat'), t0 = performance.now(), frozen = 3.2;
+  var hero = setup('rova-hero'), chat = setup('rova-chat'), t0 = performance.now(), frozen = 3.2, heroAct = { until: 0 };
+  // interactive Rova on her page (12:19Z): a click opens her chat, and she acts out each answer
+  window.TravelerAiRovaHero = function (pose) { heroAct = { pose: pose, until: performance.now() + 6000 }; };   // showcase.js opens the chat (it loads later)
   function drawOne(v, t, scale, ox, oy, opts) { if (!v) return; var ctx = v.ctx; ctx.setTransform(v.r, 0, 0, v.r, 0, 0); ctx.clearRect(0, 0, v.w, v.h);
     ctx.save(); ctx.translate(ox, oy); ctx.scale(scale, scale); try { window.MeeRova.draw(ctx, t, 1, opts); } catch (e) { /* a drawing fault never stops the app */ } ctx.restore(); }
   function frame(now) {
     var t = still ? frozen : (paused ? frozen : (now - t0) / 1000); if (!paused && !still) frozen = t;
-    drawOne(hero, t, 1.22, 172, 400, {});
+    drawOne(hero, t, 1.22, 172, 400, now < heroAct.until ? { right: heroAct.pose } : {});
     if (chat && !$('#view-rova').hidden) { var sec = now / 1000, pose = sec < rovaPose.until ? rovaPose.right : 'ticket';
       drawOne(chat, t, .7, 92, 228, { right: pose, bubble: false, load: sec < rovaPose.until - 4 ? .7 : .1 }); }
     if (!still) requestAnimationFrame(frame); }

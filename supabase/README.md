@@ -12,6 +12,7 @@ expense splits. The site works the same without it; `account-config.js` names th
 | `20261206100300_avatars.sql` | Profile picture bucket, each account writing only to its own folder |
 | `20261206100400_votes_splits.sql` | Activity votes for everyone on a trip, paybacks (`settles`), `ta_trip_balances` |
 | `20261206100500_roster.sql` | The owner's traveller roster and full access log (Excel export from the Access report) |
+| `20261206121700_search.sql` | `ta_search_travelers`: find travellers by handle, name, home city, countries, cities, social handles or bio, only through the card the searcher may see |
 
 Rules kept by the database, not the page:
 

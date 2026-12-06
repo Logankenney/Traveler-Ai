@@ -147,6 +147,7 @@
       respond: function (h, yes) { return call('/rest/v1/rpc/ta_friend_respond', { h: h, accept: !!yes, p_as: pid() }); },
       friends: function () { return this.ready() ? call('/rest/v1/rpc/ta_my_friends', { p_profile: pid() }) : Promise.resolve(null); },
       find: function (q) { return call('/rest/v1/rpc/ta_find_travelers', { q: q }); },
+      search: function (q, cc) { return call('/rest/v1/rpc/ta_search_travelers', { q: q, p_cc: cc || [] }); },   // handle, name or profile features (12:16Z)
       suggest: function () { return this.ready() ? call('/rest/v1/rpc/ta_friend_suggestions', { p_profile: pid() }) : Promise.resolve(null); }
     };
   })();
@@ -195,11 +196,11 @@
       (theirsOnly.length ? '<p class="small">Ask them about ' + theirsOnly.slice(0, 8).map(function (k) { return flag(k) + ' ' + esc(countryName(k)); }).join(', ') + (theirsOnly.length > 8 ? ' and ' + (theirsOnly.length - 8) + ' more' : '') + '.</p>' : '') + '</div>';
   }
 
-  // the tabs: Profile, Friends, Settings (Logan 02:14Z "add a friends tab ... the friends page where users can manage their
-  // friends, find new friends, receive recommendations for new friends")
-  function tabsHtml(t) { var inc = t.friends.filter(function (f) { return f.status === 'incoming'; }).length;
-    return '<nav class="tp-tabs" aria-label="Traveler Profile">' + [['profile', '#traveler', 'Profile'], ['friends', '#traveler/friends', 'Friends'], ['settings', '#traveler/settings', 'Settings']].map(function (x) {
-      return '<a href="' + x[1] + '"' + (tab === x[0] ? ' aria-current="page"' : '') + '>' + x[2] + (x[0] === 'friends' && inc ? ' <span class="tp-dot">' + inc + '</span>' : '') + '</a>'; }).join('') + '</nav>'; }
+  // no tab row (Logan 12:16Z "remove all in red box"): Profile and Friends are in the site header, Settings is on the
+  // profile page; the header's Friends link carries the count of friend requests waiting
+  function navDot(t) { var a = document.querySelector('nav.primary a[href="#traveler/friends"]'); if (!a) return;
+    var n = t.friends.filter(function (f) { return f.status === 'incoming'; }).length, d = a.querySelector('.tp-dot');
+    if (!n) { if (d) d.remove(); return; } if (!d) { d = document.createElement('span'); d.className = 'tp-dot'; a.appendChild(d); } d.textContent = n; }
   function privacyHtml(t) {
     return '<h3 class="tp-sec">Privacy</h3><p class="small">Choose who sees each part. Your handle is always public. A field set to Only me never leaves this device.</p><div class="tp-privacy">' +
       FIELDS.map(function (f) { var v = t.vis[f[0]]; return '<label class="tp-pv"><span>' + esc(f[1]) + (f[0] === 'upcoming' && v === 'public' ? ' <span class="pill new" title="Anyone with your card link sees where you are going and when">Careful</span>' : '') + '</span><select data-tp="vis" data-f="' + f[0] + '">' +
@@ -208,13 +209,14 @@
   }
   // Profile Settings (#traveler/settings; Logan 02:10Z "put the privacy options within a pass through window that goes to Profile Settings")
   function settingsHtml(t) { var u = units();
-    return tabsHtml(t) + '<h2 id="traveler-h">Profile Settings</h2>' +
+    return '<h2 id="traveler-h">Profile Settings</h2>' +
       '<div class="tp-card"><div class="tp-head"><div class="tp-avatar" aria-hidden="true">' + esc(t.emoji || '🧭') + '</div><div><h3>' + esc(t.name || 'No name yet') + '</h3>' + (t.handle ? '<p class="tp-handle">@' + esc(t.handle) + '</p>' : '<p class="small">No handle yet</p>') + '</div></div>' +
         '<p class="small">Handle, name, picture, bio, home city and social links.</p><div class="acts tp-acts"><button type="button" class="btn small" data-tp="edit">Edit details</button></div></div>' +
       '<h3 class="tp-sec">Distance units</h3><div class="tp-pv"><span>Show distances in</span><span class="tp-units" role="group" aria-label="Distance units"><button type="button" data-tp="units" data-u="mi" aria-pressed="' + (u === 'mi') + '">Miles</button><button type="button" data-tp="units" data-u="km" aria-pressed="' + (u === 'km') + '">Kilometres</button></span></div>' +
       privacyHtml(t) + '<p class="small">To check the result, use See it as on your profile.</p>';
   }
   function draw() {
+    try { navDot(me()); } catch (e) { /* the header is optional */ }
     if (!document.getElementById('traveler').classList.contains('active') && !shown) return;
     var t = me(), s = confirmed(), u = units();
     if (shown) {                                               // someone's card, from a link
@@ -228,7 +230,7 @@
     if (tab === 'settings') { root.innerHTML = settingsHtml(t); return; }
     if (tab === 'friends') { root.innerHTML = friendsHtml(t, s); return; }
     var c = viewAs === 'me' ? null : card(viewAs);
-    var head = '<div class="tp-bar">' + tabsHtml(t) + '<div class="tp-tools">' +
+    var head = '<div class="tp-bar"><div class="tp-tools">' +
       '<label class="small">See it as <select data-tp="view">' + [['me', 'Me'], ['friends', 'A friend'], ['public', 'The public']].map(function (o) { return '<option value="' + o[0] + '"' + (viewAs === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
       '<span class="tp-units" role="group" aria-label="Distance units"><button type="button" data-tp="units" data-u="mi" aria-pressed="' + (u === 'mi') + '">mi</button><button type="button" data-tp="units" data-u="km" aria-pressed="' + (u === 'km') + '">km</button></span></div></div>';
     if (c) { root.innerHTML = head + '<div class="tp-card tp-preview">' + cardHtml(c) + '</div><p class="small">This is what ' + (viewAs === 'public' ? 'anyone with your card link' : 'a friend') + ' sees. Change it under Privacy.</p>'; return; }
@@ -280,10 +282,12 @@
   function alertNote(text) { var x = X(); if (x.openDialog) x.openDialog('Traveler Profile', '<p>' + esc(text) + '</p>', function () { return null; }); }
   function friendsHtml(t, s) {
     var mine = t.handle ? link('friends') : '', known = {}; t.friends.forEach(function (f) { known[f.h] = 1; }); known[t.handle] = 1;
-    var h0 = tabsHtml(t) + '<h2 id="traveler-h">Friends</h2>' +
-      '<form class="tp-find" data-tp-form="find"><input type="search" name="q" maxlength="2000" spellcheck="false" autocomplete="off" placeholder="' + (cloud.ready() ? 'Search by @handle, or paste a card link' : 'Paste a friend\'s card link') + '" aria-label="Find a friend"><button type="submit" class="btn small">' + (cloud.ready() ? 'Find' : 'Add') + '</button></form>' +
+    // one box: "Search a friend" and Search (Logan 12:16Z). Signed in, it searches every traveller by handle, name, home city,
+    // countries, cities, social handles or bio, each only as far as their privacy levels let you see; a card link still adds a friend
+    var h0 = '<h2 id="traveler-h">Friends</h2>' +
+      '<form class="tp-find" data-tp-form="find"><input type="search" name="q" maxlength="2000" spellcheck="false" autocomplete="off" placeholder="Search a friend" aria-label="Search a friend by handle, name, home city, country or bio, or paste their card link"><button type="submit" class="btn small">Search</button></form>' +
       (findMsg ? '<p class="small" role="status">' + esc(findMsg) + '</p>' : '') +
-      (found && found.length ? '<div class="list">' + found.map(function (c) { return personRow(c, known[c.h] ? '<span class="pill current">Added</span>' : '<button type="button" class="btn small" data-tp="request" data-h="' + esc(c.h) + '">Add friend</button>', s); }).join('') + '</div>' : '') +
+      (found && found.length ? '<div class="list">' + found.map(function (r) { var c = r.c; return personRow(c, known[c.h] ? '<span class="pill current">Added</span>' : '<button type="button" class="btn small" data-tp="request" data-h="' + esc(c.h) + '">Add friend</button>', s, r.why); }).join('') + '</div>' : '') +
       (mine ? '<details class="tp-mylink"><summary>Send your card link</summary><p class="small">It shows the parts you set to Public and Friends.</p><textarea readonly rows="3" class="tp-link" aria-label="Your card link">' + esc(mine) + '</textarea><div class="acts tp-acts"><button type="button" class="btn small ghost" data-tp="copy">Copy my link</button>' +
         (navigator.share ? '<button type="button" class="btn small ghost" data-tp="native-share">Share…</button>' : '') + '</div></details>' : '<p class="small">Set up your handle in <a href="#traveler/settings">Settings</a> to get your own card link.</p>');
     var inc = t.friends.filter(function (f) { return f.status === 'incoming'; });
@@ -302,7 +306,7 @@
       : '<p class="small">Recommendations come from your friends\' friends' + (cloud.ready() ? ', travellers who have been where you have' : '') + ' and the people you invite to trips. Add a friend to get started.</p>');
     var h3 = t.invites.length ? '<h3 class="tp-sec">Trip invites sent</h3><div class="list">' + t.invites.slice().reverse().map(function (v) { var trip = X().db.trips.filter(function (x) { return x.id === v.tripId; })[0];
       return '<div class="row"><div class="ico" aria-hidden="true">🧳</div><div><div class="title">' + esc(trip ? trip.name : v.tripName || 'A trip') + '</div><div class="meta">' + esc(v.email) + ' · sent ' + esc(v.sent) + '</div></div><div class="acts"><span class="pill ' + (v.status === 'accepted' ? 'current' : 'upcoming') + '">' + (v.status === 'accepted' ? 'Joined' : 'Invited') + '</span></div></div>'; }).join('') + '</div>' : '';
-    return h0 + friendList(t, s) + h2 + h3 + (cloud.ready() ? '' : '<p class="small">Search by handle, and travellers who have been where you have, come with sign-in. Until then, friends connect with card links.</p>');
+    return h0 + friendList(t, s) + h2 + h3 + (cloud.ready() ? '' : '<p class="small">Sign in to search every traveller by handle, name, home city, country or bio. Until then, paste a friend\'s card link in the search box.</p>');
   }
   function personRow(c, acts, s, why) { var st = c.st, n = s ? Object.keys(s.countries).filter(function (k) { return (c.cc || []).indexOf(k) >= 0; }).length : 0;
     return '<div class="row"><div class="ico" aria-hidden="true">' + esc(c.e || '🙂') + '</div><div><div class="title">' + (c.n ? esc(c.n) + ' <span class="small">@' + esc(c.h) + '</span>' : '@' + esc(c.h)) + '</div><div class="meta">' +
@@ -348,12 +352,17 @@
   document.addEventListener('submit', function (ev) { var f = ev.target; if (!f.dataset || f.dataset.tpForm !== 'find') return; ev.preventDefault();
     var v = String(f.q.value || '').trim(), m = v.match(/[?&]card=([A-Za-z0-9_-]+)/), c = m ? readCard(dec(m[1])) : null; found = null;
     if (c) { if (c.h === me().handle) findMsg = 'That is your own card.'; else { addFriend(c, 'saved'); findMsg = '@' + c.h + ' is now in your friends.'; } draw(); return; }
-    var h = v.replace(/^@/, '').toLowerCase();
-    if (!cloud.ready()) { findMsg = 'Paste the card link your friend sent you. Searching by handle comes with sign-in.'; draw(); return; }
-    if (h.length < 2) { findMsg = 'Type at least two letters of a handle.'; draw(); return; }
+    var q = v.replace(/^@/, '').slice(0, 80);
+    if (!cloud.ready()) { findMsg = 'Sign in to search travellers, or paste the card link your friend sent you.'; draw(); return; }
+    if (q.length < 2) { findMsg = 'Type at least two letters: a handle, a name, a city or a country.'; draw(); return; }
     findMsg = 'Searching…'; draw();
-    cloud.find(h).then(function (rows) { found = (rows || []).map(function (x) { return readCard(x.card) || (HANDLE.test(x.handle) ? { v: 1, h: x.handle } : null); }).filter(Boolean);
-      findMsg = found.length ? '' : 'No traveller found with a handle starting "' + h + '".'; draw(); }, function (e) { findMsg = e.message; draw(); }); });
+    cloud.search(q, countriesNamed(q)).then(function (rows) {
+      found = (rows || []).map(function (x) { var c = readCard(x.card) || (HANDLE.test(x.handle) ? { v: 1, h: x.handle } : null); return c ? { c: c, why: x.why ? 'Matched: ' + x.why : '' } : null; }).filter(Boolean);
+      findMsg = found.length ? '' : 'No traveller found for "' + q + '".'; draw(); }, function (e) { findMsg = e.message; draw(); }); });
+  // a country typed by name ("Japan", "japan", "JP") becomes its code, so travellers who have been there are found
+  function countriesNamed(q) { var P = window.TA_PLACES, C = P && P.COUNTRY, t = q.toLowerCase(), out = []; if (!C) return out;
+    Object.keys(C).forEach(function (k) { var nm = String(C[k][0] || '').toLowerCase(); if (k.toLowerCase() === t || (t.length >= 3 && nm && (nm === t || nm.indexOf(t) === 0))) out.push(k); });
+    return out.slice(0, 5); }
   document.addEventListener('input', function (ev) { var s = ev.target; if (!s.dataset || s.dataset.tp !== 'filter') return; var q = s.value.trim().toLowerCase();
     Array.prototype.forEach.call(document.querySelectorAll('#traveler-root .tp-friends .row'), function (r) { r.hidden = q && r.dataset.name.indexOf(q) < 0; }); });
   function loadSugg() { if (!cloud.ready()) return; cloud.suggest().then(function (rows) { sugg = (rows || []).map(function (x) { var c = readCard(x.card); if (!c) return null;

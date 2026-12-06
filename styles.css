@@ -116,9 +116,12 @@ h3 { font-family: var(--display); font-weight: 600; font-variation-settings: "SO
 
 /* Rova: a statement page */
 .hero .h1 { font-size: clamp(3rem, 10vw, 5.6rem); }
-.hero-mee { margin: 0; text-align: center; }
-.hero-mee canvas { max-width: 100%; height: auto; background: #140a1c; border-radius: 28px; }
-.hero-mee figcaption { font-size: 13px; color: var(--fg-2); margin-top: 6px; }
+.hero-mee { position: relative; margin: 0 auto; width: max-content; max-width: 100%; }
+.hero-mee > button { display: block; padding: 0; border: 0; background: transparent; cursor: pointer; border-radius: 28px; }
+.hero-mee canvas { display: block; max-width: 100%; height: auto; background: transparent; transition: transform .3s cubic-bezier(.2, 1.4, .4, 1), filter .3s ease; }
+.hero-mee button:hover canvas, .hero-mee button:focus-visible canvas, .hero-mee button[aria-expanded="true"] canvas { transform: scale(1.04); filter: drop-shadow(0 12px 22px rgba(160, 50, 140, .25)); }
+.hero-mee button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.hero-mee > .rova-pop { top: 18%; left: calc(100% + 8px); right: auto; }   /* her chat opens beside her */
 .pause { font: inherit; font-size: 12px; background: none; border: 1px solid var(--rule); border-radius: 99px; padding: 2px 10px; cursor: pointer; margin-left: 6px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1.25rem 2rem; width: 100%; }
 .card { padding: .75rem .25rem; display: flex; flex-direction: column; gap: .4rem; }

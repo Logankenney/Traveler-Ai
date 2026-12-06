@@ -59,6 +59,44 @@
   show(0); fromHash(); run();
 })();
 
+// Interactive Rova (Logan 2026-12-06 12:19Z, on the Rova page: "Make clickable with a pop out text chat window just like in
+// the plan page (make this typical when i say "interactive Rova""): Rova with no box behind her, a click opens a small chat
+// window by her, type and the thread grows, each answer from Rova's own engine (app.js answer(): your log only, nothing
+// sent), and Rova acts out each answer. It opens only on a click; Esc, × or a click elsewhere closes it.
+// TravelerAiRovaChat(button, act): button is the clickable Rova; act(pose) is told the pose for each answer.
+window.TravelerAiRovaChat = function (btn, act) {
+  'use strict';
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, pop = null, me = { open: false };
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function line(who, text) { var log = pop.querySelector('.rp-log'), d = document.createElement('div'); d.className = 'rp-msg ' + who;
+    d.innerHTML = text == null ? '<i></i><i></i><i></i>' : esc(text); log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
+  function open() {
+    if (pop) { pop.querySelector('input').focus(); return; }
+    pop = document.createElement('div'); pop.className = 'rova-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Ask Rova');
+    pop.innerHTML = '<div class="rp-head"><b>Rova</b><span>AI agent</span><button type="button" class="rp-x" aria-label="Close">×</button></div>' +
+      '<div class="rp-log" aria-live="polite"></div><form class="rp-form"><input aria-label="Ask Rova" placeholder="Ask Rova about your trips" autocomplete="off" maxlength="300"><button type="submit" aria-label="Send">↑</button></form>';
+    var narrow = window.matchMedia && window.matchMedia('(max-width: 1100px)').matches;   // she floats at the corner: the window sits by her, on the page itself
+    (narrow ? document.body : btn.parentNode).appendChild(pop); btn.setAttribute('aria-expanded', 'true'); me.open = true;
+    line('rova', 'Hi, I’m Rova. Ask me anything about your trips.');
+    pop.querySelector('.rp-x').addEventListener('click', close);
+    pop.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); var inp = pop.querySelector('input'), q = inp.value.trim(); if (!q) return; inp.value = '';
+      line('me', q); var dots = line('rova', null); dots.classList.add('typing');
+      setTimeout(function () { var TA = window.TravelerAi, a = TA && TA.ext && TA.ext().answer ? TA.ext().answer(q) : ['I can’t reach your log on this page.', 'down'];
+        dots.classList.remove('typing'); dots.textContent = a[0]; act(a[1] || 'thumb');
+        if (TA && TA.example && !TA.ext().db.trips.length) {             // an empty log: one tap builds Example_Trip to ask about
+          var b = document.createElement('button'); b.type = 'button'; b.className = 'rp-act'; b.textContent = 'Build ' + TA.example.name; dots.appendChild(b);
+          b.addEventListener('click', function () { TA.example.load(); b.remove(); line('rova', TA.example.name + ' is in your log: a week in Kyoto with Ana and Sam. Ask me about it.'); act('thumb'); }); }
+        if (pop) pop.querySelector('.rp-log').scrollTop = 1e9; }, still ? 0 : 650); });
+    pop.querySelector('input').focus(); }
+  function close() { if (!pop) return; pop.remove(); pop = null; me.open = false; btn.setAttribute('aria-expanded', 'false'); btn.focus(); }
+  btn.addEventListener('click', function () { if (pop) close(); else open(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pop) close(); });
+  document.addEventListener('click', function (e) { if (pop && e.target.isConnected && !pop.contains(e.target) && !btn.contains(e.target)) close(); });
+  return me;
+};
+// Rova on her own page (#rova), interactive the same way; app.js draws her and acts out each answer
+(function () { var b = document.querySelector('[data-rova-chat]'); if (b) window.TravelerAiRovaChat(b, function (pose) { if (window.TravelerAiRovaHero) window.TravelerAiRovaHero(pose); }); })();
+
 // Ask Rova (Logan 2026-12-06 10:39Z, on the fourth card: "remove boundary box, color to matcjh background and not be
 // restrictive to the box, no text only the coolest animatin process that Rova does, add visual of Rova, make it clickable
 // with a pop out text input that creates a thread conversation with Rova"). No card: Rova stands on the page, bigger than
@@ -76,7 +114,7 @@
   function size() { var w = Math.round(cv.clientWidth) || W, h = Math.round(cv.clientHeight) || H; if (w === W && h === H && cv.width === w * r) return; W = w; H = h; cv.width = W * r; cv.height = H * r; }
   size(); if (window.ResizeObserver) new ResizeObserver(function () { size(); if (still) frame(performance.now()); }).observe(cv); else window.addEventListener('resize', size);
   var MOVES = ['wave', 'camera', 'laptop', 'map', 'compass', 'suitcase', 'ticket', 'stamp', 'log', 'thumb'],   // 11:23Z: camera, bookings, map, case, stamp
-      act = null, t0 = performance.now(), pop = null;
+      act = null, t0 = performance.now(), talk = null;
   // she walks in from the right edge of the screen each time What it does opens, then stays (Logan 11:17Z)
   var page = document.getElementById('features'), dock = btn.parentNode, wasOn = false, walk0 = null, WALK = 2600;
   function orbit(t, front) {                                         // the dotted orbit and its plane, half behind Rova, half in front
@@ -90,7 +128,7 @@
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = front ? 1 : .75; ctx.fillText('✈️', 0, 0); }
     ctx.restore(); }
   function frame(now) {
-    var t = still ? 3.2 : (now - t0) / 1000, pose = act && now < act.until ? act.pose : pop ? 'point' : MOVES[Math.floor(t / 2.6) % MOVES.length];
+    var t = still ? 3.2 : (now - t0) / 1000, pose = act && now < act.until ? act.pose : talk && talk.open ? 'point' : MOVES[Math.floor(t / 2.6) % MOVES.length];
     var on = !page || page.classList.contains('active'); if (on && !wasOn && !still) walk0 = now; wasOn = on;
     var p = walk0 == null ? 1 : Math.min(1, (now - walk0) / WALK), walking = p < 1, step = walking ? Math.abs(Math.sin(t * 9)) * (1 - p * p) : 0;
     btn.style.transform = walking ? 'translateX(' + Math.round((1 - (1 - Math.pow(1 - p, 2))) * (window.innerWidth - dock.getBoundingClientRect().left + 30)) + 'px)' : '';
@@ -103,29 +141,5 @@
     if (!walking) orbit(t, true); if (!still) requestAnimationFrame(frame); }
   requestAnimationFrame(frame); if (still) btn.addEventListener('click', function () { setTimeout(function () { frame(performance.now()); }, 0); });
 
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function line(who, text) { var log = pop.querySelector('.rp-log'), d = document.createElement('div'); d.className = 'rp-msg ' + who;
-    d.innerHTML = text == null ? '<i></i><i></i><i></i>' : esc(text); log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
-  function open() {
-    if (pop) { pop.querySelector('input').focus(); return; }
-    pop = document.createElement('div'); pop.className = 'rova-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Ask Rova');
-    pop.innerHTML = '<div class="rp-head"><b>Rova</b><span>AI agent</span><button type="button" class="rp-x" aria-label="Close">×</button></div>' +
-      '<div class="rp-log" aria-live="polite"></div><form class="rp-form"><input aria-label="Ask Rova" placeholder="Ask Rova about your trips" autocomplete="off" maxlength="300"><button type="submit" aria-label="Send">↑</button></form>';
-    var narrow = window.matchMedia && window.matchMedia('(max-width: 1100px)').matches;   // she floats at the corner: the window sits by her, on the page itself
-    (narrow ? document.body : btn.parentNode).appendChild(pop); btn.setAttribute('aria-expanded', 'true');
-    line('rova', 'Hi, I’m Rova. Ask me anything about your trips.');
-    pop.querySelector('.rp-x').addEventListener('click', close);
-    pop.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); var inp = pop.querySelector('input'), q = inp.value.trim(); if (!q) return; inp.value = '';
-      line('me', q); var dots = line('rova', null); dots.classList.add('typing');
-      setTimeout(function () { var TA = window.TravelerAi, a = TA && TA.ext && TA.ext().answer ? TA.ext().answer(q) : ['I can’t reach your log on this page.', 'down'];
-        dots.classList.remove('typing'); dots.textContent = a[0]; act = { pose: a[1] || 'thumb', until: performance.now() + 6000 };
-        if (TA && TA.example && !TA.ext().db.trips.length) {             // an empty log: one tap builds Example_Trip to ask about
-          var b = document.createElement('button'); b.type = 'button'; b.className = 'rp-act'; b.textContent = 'Build ' + TA.example.name; dots.appendChild(b);
-          b.addEventListener('click', function () { TA.example.load(); b.remove(); line('rova', TA.example.name + ' is in your log: a week in Kyoto with Ana and Sam. Ask me about it.'); act = { pose: 'thumb', until: performance.now() + 6000 }; }); }
-        if (pop) pop.querySelector('.rp-log').scrollTop = 1e9; }, still ? 0 : 650); });
-    pop.querySelector('input').focus(); }
-  function close() { if (!pop) return; pop.remove(); pop = null; btn.setAttribute('aria-expanded', 'false'); btn.focus(); }
-  btn.addEventListener('click', function () { if (pop) close(); else open(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pop) close(); });
-  document.addEventListener('click', function (e) { if (pop && e.target.isConnected && !pop.contains(e.target) && !btn.contains(e.target)) close(); });
+  var talk = window.TravelerAiRovaChat(btn, function (pose) { act = { pose: pose, until: performance.now() + 6000 }; });
 })();
