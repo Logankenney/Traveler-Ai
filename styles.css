@@ -99,6 +99,7 @@ h3 { font-family: var(--display); font-weight: 600; font-variation-settings: "SO
 @media (max-width: 420px) { .wid-steps > li > button { padding: 1.9rem .6rem 1.2rem; } .wid-steps > li > button > i { width: 3.8rem; height: 3.8rem; font-size: 2.1rem; } }
 /* Go: the plane takes off from the card's bottom left corner and lands in its circle, on arrival and each time Go plays (Logan 10:41Z) */
 .wid-fly { display: block; --fx: -110px; --fy: 130px; }
+.wid-steps > li > button > i:has(.wid-fly) { position: relative; z-index: 2; }          /* flies over the caption, not under it */
 @media (max-width: 860px) { .wid-fly { --fx: -72px; --fy: 118px; } }
 @media (prefers-reduced-motion: no-preference) {
   .wid.active .wid-steps li { animation: wid-pop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
