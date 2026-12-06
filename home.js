@@ -13,7 +13,7 @@
   var first = demo ? 'map' : window.TA_HOOK ? 'app' : 'home', last = null;             // the Windows app (its sync is loaded) opens on the log
   function show() {
     var id = (location.hash || '#' + first).slice(1), asked = id;   // asked: the address as given, for the header's current link (#app/trips is Plan a Trip)
-    if (id === 'how') id = 'features';                                 // How it works is part of What it does now (09:54Z)
+    if (id === 'how' || /^features\/\d$/.test(id)) id = 'features';   // How it works is folded in (09:54Z); #features/<n> opens scene n (showcase.js)
     if (id === 'app/trips') { id = 'app'; if (window.TravelerAi && window.TravelerAi.tab) window.TravelerAi.tab('tab-trips'); }   // Plan a Trip in the header (Logan 03:07Z): the app, on its trips
     if (/^trip\//.test(id)) id = 'trip';                               // #trip/<id>: a trip's breakdown page (trip.js)
     if (/^journey\//.test(id)) id = 'journey';                         // #journey/<id>: a journey's page (journey.js)
