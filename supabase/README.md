@@ -13,6 +13,7 @@ expense splits. The site works the same without it; `account-config.js` names th
 | `20261206100400_votes_splits.sql` | Activity votes for everyone on a trip, paybacks (`settles`), `ta_trip_balances` |
 | `20261206100500_roster.sql` | The owner's traveller roster and full access log (Excel export from the Access report) |
 | `20261206121700_search.sql` | `ta_search_travelers`: find travellers by handle, name, home city, countries, cities, social handles or bio, only through the card the searcher may see |
+| `20261206122600_search_names_places.sql` | Search narrowed to name, handle or location, up to four words that must all match ("dana rome"); `ta_search_suggest` type-ahead of names, handles and places from the cards the searcher may see |
 
 Rules kept by the database, not the page:
 
