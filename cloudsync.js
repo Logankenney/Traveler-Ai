@@ -132,6 +132,11 @@
     shared: function () { return st.shared.slice(); }, assign: function (kind, id, who, role, on) { return rpc('ta_assign', { p_profile: pid(), p_kind: kind, p_id: id, who: who, p_role: role || 'traveler', p_on: on !== false }); },
     share: function (tripId, handle, role) { return syncNow().then(function () { return rpc('ta_trip_share', { p_profile: pid(), p_trip: tripId, h: String(handle).replace(/^@/, ''), p_role: role || 'viewer' }); }); },
     sharedWithMe: function () { return rpc('ta_shared_with_me', { p_profile: pid() }); },
+    // Rova's tip from the advanced profile (coordinator 13:32Z contract): at most one row {id, tip, places, made}, and how it went
+    tip: function () { return rpc('ta_my_tip', { p_profile: pid() }).then(function (r) { return Array.isArray(r) && r[0] && r[0].tip ? r[0] : null; }); },
+    tipMark: function (id, what) { if (!/^(shown|opened|planned|dismissed)$/.test(what) || !/^\d{1,18}$/.test(String(id))) return Promise.resolve(null);
+      var b = {}; b[what] = new Date().toISOString();
+      return A.fresh().then(function (s) { if (!s) return null; return A.call('/rest/v1/ta_profile_tips?id=eq.' + id, { method: 'PATCH', body: b, headers: { Prefer: 'return=minimal' } }, s.token); }); },
     // activity voting and expense splitting on a trip (mine, or one shared with me: o = {owner, profile} from shared())
     vote: function (tripId, itemId, vote, note, o) { o = o || {}; return rpc('ta_vote', { p_profile: o.profile || pid(), p_trip: tripId, p_item: itemId, p_vote: vote == null ? null : vote, p_note: note || '', p_as: pid(), p_owner: o.owner || null }); },
     votes: function (tripId, o) { o = o || {}; return rpc('ta_trip_votes', { p_profile: o.profile || pid(), p_trip: tripId, p_owner: o.owner || null }); },

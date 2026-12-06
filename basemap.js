@@ -54,6 +54,9 @@
     map.on('load', function () { ready = true; clearTimeout(timer); stage.classList.add('tm-globe'); TA.onFrame = frame; TA._engineAct.redraw(); layerKit(); lyr.t = setInterval(layerKit, 2000); });
     map.on('move', function (e) { if (e.originalEvent && !driving) manual(); });
     map.on('moveend', function () { if (ready) declutter(); });
+    // a press on the globe away from any pin or point tells maptools.js where (add a city, hotel or activity there; 13:30Z)
+    map.on('click', function (e) { if (!TA.onMapClick || map.queryRenderedFeatures(e.point).some(function (f) { return /^ly-/.test(f.layer.id); })) return;
+      manual(); TA.onMapClick(wrap(e.lngLat.lng), e.lngLat.lat, map.getZoom()); });                   // the camera holds still for it
     styleButton();
   }
   function styleButton() {                                       // Map / Light / Night, kept for next time
@@ -170,7 +173,7 @@
   // FeatureCollection of points, becomes a toggle beside the zoom buttons. On, its points are drawn on the globe (larger
   // the more weight `w` a point carries) and a press on one opens its card: name, label, place and detail. Entries pushed
   // later are picked up. Only on the globe: "device only" on the cookie note or the drawn map shows none.
-  var lyr = { btn: {}, on: {}, data: {}, defs: {}, wired: {}, pop: null, t: 0 }, LCOL = { michelin: '#c8102e', destinations: '#a0308f' };
+  var lyr = { btn: {}, on: {}, data: {}, defs: {}, wired: {}, pop: null, t: 0 }, LCOL = { michelin: '#c8102e', destinations: '#a0308f', stays: '#0f8a7e' };
   function layerKit() {
     var zoom = stage.querySelector('.tm-zoom'); if (!zoom || !map) return;
     (TA.mapLayers || []).forEach(function (L) {
@@ -179,7 +182,7 @@
       var b = document.createElement('button'); b.type = 'button'; b.className = 'tm-layer'; b.textContent = L.icon || '◎';
       b.title = L.label + ': show on the map'; b.setAttribute('aria-label', L.label); b.setAttribute('aria-pressed', 'false');
       b.addEventListener('click', function () { var on = lyr.on[L.id] = !lyr.on[L.id]; b.setAttribute('aria-pressed', String(on)); if (on) showLayer(L.id); else hideLayer(L.id); });
-      zoom.appendChild(b); lyr.btn[L.id] = b;
+      zoom.appendChild(b); lyr.btn[L.id] = b; if (L.on) b.click();                                   // a layer that starts on
     });
   }
   function showLayer(id) {
@@ -226,6 +229,15 @@
     if (p.place && TA._place) { var go = el('button', 'link', 'Trip plan details'); go.type = 'button'; go.addEventListener('click', function () { TA._place(p.place); }); d.appendChild(go); }
     if (lyr.pop) lyr.pop.remove(); lyr.pop = new ml.Popup({ closeButton: true, maxWidth: '260px', offset: 8 }).setLngLat(at).setDOMContent(d).addTo(map);
   }
+  // what maptools.js asks of the globe: is it up, fly to a place (Follow turns off), a card at a point, a layer drawn again
+  TA._gl = { ready: function () { return !!(map && ready); },
+    fly: function (lon, lat, z) { if (!map || !ready) return false; manual(); map.flyTo({ center: [wrap(lon), lat], zoom: z || 6, pitch: 30, duration: 1600 });
+      map.once('moveend', manual); return true; },
+    popup: function (lon, lat, node) { if (!map || !ready) return null; if (lyr.pop) lyr.pop.remove(); stage.classList.add('tm-popped');
+      lyr.pop = new ml.Popup({ closeButton: true, maxWidth: '280px', offset: 8 }).setLngLat([wrap(lon), lat]).setDOMContent(node).addTo(map);
+      lyr.pop.on('close', function () { stage.classList.remove('tm-popped'); }); return lyr.pop; },
+    close: function () { if (lyr.pop) lyr.pop.remove(); },
+    refresh: function (id) { if (lyr.on[id]) showLayer(id); } };
   TA._basemap = function () { return { open: function (id) { var f = map && map.getLayer('ly-' + id + '-dot') && map.queryRenderedFeatures({ layers: ['ly-' + id + '-dot'] })[0];   // a check opens a card
       if (f) card(f.geometry.coordinates, f.properties || {}); return f ? f.properties.name : null; }, layers: Object.keys(lyr.btn), shown: Object.keys(lyr.on).filter(function (k) { return lyr.on[k]; }), drawn: Object.keys(lyr.data).reduce(function (o, k) { o[k] = map && map.getLayer('ly-' + k + '-dot') ? map.queryRenderedFeatures({ layers: LPARTS.map(function (x) { return 'ly-' + k + x; }).filter(function (x) { return map.getLayer(x); }) }).length : 0; return o; }, {}), on: ready && !!map, look: LOOKS[look][1], projection: map && map.getProjection ? (map.getProjection() || {}).type : null }; };
 })();

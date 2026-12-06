@@ -51,26 +51,10 @@ h3 { font-family: var(--display); font-weight: 600; font-variation-settings: "SO
 /* Pages: one at a time, chosen by the address */
 .page { display: none; }
 .page.active { display: block; animation: pagein .35s ease; }
-.page.logo-stage.active { display: grid; }
 @keyframes pagein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.page:not(.logo-stage):not(.app) > .wrap { align-items: center; text-align: center; }
+.page:not(.app) > .wrap { align-items: center; text-align: center; }
 .page:not(.app) .actions { justify-content: center; }
 
-/* Home: the animated globe fills the first screen, then the line, the headline, the tagline and the way in */
-.logo-stage { min-height: calc(100svh - 82px - env(safe-area-inset-top, 0px)); place-items: center; margin-top: -2.5rem; }
-.home-intro { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1.5rem; padding: 1rem 20px 2rem; }
-.home-logo { position: relative; display: grid; place-items: center; }
-.logo { width: min(62vw, 300px); height: auto; aspect-ratio: 1; display: block; position: relative; z-index: 1; }
-.home-logo::before { content: ""; position: absolute; left: 50%; top: 50%; width: min(96vw, 540px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
-  display: none; }   /* no glow behind the logo (Logan 11:53Z) */
-.home-text { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
-.home-text .tagline { font-size: 1.25rem; font-weight: 600; line-height: 1.35; }
-@media (prefers-reduced-motion: no-preference) {
-  .logo { animation: float 7s ease-in-out 1s infinite; }
-  .home-text { animation: fadein .8s ease .4s both; }
-  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
-}
 @media (prefers-reduced-motion: reduce) { .page.active { animation: none; } }
 
 /* Buttons: bare text with no fill or frame; hovered or focused they lift and darken, with no glow */
@@ -494,7 +478,7 @@ fieldset.receipt legend { font-weight: 700; font-size: 14px; padding: 0 6px; } f
 .ico.mich { color: #c8102e; font-size: 13px; letter-spacing: -1px; }
 
 /* legal pages and the cookie note (64h edit 24): quiet, small, left-aligned; the note is Claire-Tian's, in these colours */
-.page.legal:not(.logo-stage):not(.app) > .wrap { align-items: flex-start; text-align: left; max-width: 40rem; gap: .2rem; font-size: .88rem; line-height: 1.7; color: var(--fg-2); }
+.page.legal > .wrap { align-items: flex-start; text-align: left; max-width: 40rem; gap: .2rem; font-size: .88rem; line-height: 1.7; color: var(--fg-2); }
 .page.legal h2 { font-size: 1.25rem; margin: 0 0 .2rem; color: var(--fg); }
 .page.legal p { margin: 0 0 .7rem; } .page.legal .legal-date { font-size: .78rem; opacity: .8; }
 .legal-list { margin: 0 0 .7rem; padding-left: 1.1rem; } .legal-list b { font-weight: 600; color: var(--fg); }
@@ -519,11 +503,6 @@ fieldset.receipt legend { font-weight: 700; font-size: 14px; padding: 0 6px; } f
 @media (max-width: 720px) { .ta-cookie-note { right: 14px; left: 14px; bottom: 16px; width: auto; } }
 
 /* the sample Travel Map on the open page (64h edit 25): the real map in a frame (index.html?demo, demo.js) */
-.home-demo { width: min(1100px, calc(100% - 40px)); margin: 0 auto 3rem; display: grid; gap: .6rem; }
-.home-demo iframe { width: 100%; height: 640px; border: 0; border-radius: 18px; background: var(--bg-2); box-shadow: 0 18px 50px -24px rgba(29,22,34,.45); }
-.home-demo figcaption { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; font-size: .85rem; color: var(--fg-2); }
-.home-demo figcaption a { color: var(--fg); font-weight: 600; }
-@media (max-width: 720px) { .home-demo iframe { border-radius: 14px; } }
 html.ta-demo, html.ta-demo body { background: transparent; overflow: hidden; }
 html.ta-demo body > header, html.ta-demo body > footer, html.ta-demo .skip, html.ta-demo .page:not(#map),
 html.ta-demo #map .tm-head, html.ta-demo #map .travel-log, html.ta-demo #map .map-now, html.ta-demo #map .map-skipped { display: none !important; }
@@ -695,3 +674,30 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .rp-form button { width: 2.3rem; border: 0; border-radius: 50%; background: var(--accent); color: #fff; font-size: 1.05rem; cursor: pointer; }
 @media (max-width: 860px) { body > .rova-pop { position: fixed; left: 4vw; right: 4vw; width: auto; top: auto; bottom: 12px; } }
 @media (prefers-reduced-motion: reduce) { .rova-pop, .rp-msg.typing i { animation: none; } }
+
+/* Travel Map demo and adding from the map (maptools.js; Logan 2026-12-06 13:30Z) */
+.tm-add { color: var(--accent); }
+.tm-sample { position: absolute; z-index: 4; top: 12px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px;
+  background: rgba(255,255,255,.97); border-radius: 18px; padding: 9px 12px 9px 16px; box-shadow: 0 10px 30px rgba(29,22,34,.22); font-size: 13.5px; animation: tm-pop .45s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.tm-sample b { color: var(--accent); } .tm-sample span { color: var(--fg-2); max-width: 340px; }
+.tm-stage.is-sample .tm-dests { opacity: .9; }
+.tm-stage.tm-popped .tm-sample, .tm-stage:has(.tm-addp:not([hidden])) .tm-sample { opacity: 0; pointer-events: none; transition: opacity .2s; }   /* a card or the form in front of the bar */
+.tm-addp { position: absolute; z-index: 6; top: 12px; left: 12px; width: min(340px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; background: rgba(255,255,255,.98);
+  border-radius: 18px; padding: 14px 16px; box-shadow: 0 14px 40px rgba(29,22,34,.24); animation: tm-pop .4s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.tm-addp h3 { margin: 0 28px 10px 0; font: 600 1.25rem var(--display); }
+.tm-kinds { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.tm-kinds button { font: inherit; font-size: 13px; font-weight: 700; display: inline-flex; gap: 5px; align-items: center; border: 0; border-radius: 99px; padding: 6px 11px; cursor: pointer;
+  background: var(--accent-soft); color: var(--fg); transition: transform .25s cubic-bezier(.2, 1.4, .4, 1), background .2s; }
+.tm-kinds button[aria-checked="true"] { background: var(--accent); color: #fff; transform: scale(1.06); }
+.tm-addp form { display: grid; gap: 8px; } .tm-addp label { display: grid; gap: 3px; font-size: 12.5px; font-weight: 700; color: var(--fg-2); } .tm-addp label[hidden] { display: none; }
+.tm-addp input, .tm-addp select { font: inherit; font-size: 14px; font-weight: 400; color: var(--fg); padding: 7px 10px; border: 1px solid var(--rule); border-radius: 10px; background: #fff; }
+.tm-addp .tm-msg { margin: 0; min-height: 1em; font-size: 13px; color: var(--warn); } .tm-addp .tm-acts { display: flex; gap: 8px; }
+.tm-here { display: grid; gap: 3px; font: 13px/1.35 var(--body, system-ui); color: #1d1622; padding-right: 14px; } .tm-here b { font-size: 14px; } .tm-here span { color: #5a5060; } .tm-here .link { justify-self: start; }
+@keyframes tm-pop { from { opacity: 0; transform: translate(var(--tx, 0), 10px) scale(.9); } to { opacity: 1; transform: translate(var(--tx, 0), 0); } }
+.tm-sample { --tx: -50%; }
+@media (prefers-reduced-motion: reduce) { .tm-sample, .tm-addp { animation: none; } .tm-kinds button { transition: none; } }
+@media (max-width: 640px) { .tm-sample { top: 8px; font-size: 12.5px; } .tm-sample span { display: none; } .tm-addp { top: 8px; left: 8px; } }
+.tm-gmap .maplibregl-popup { z-index: 300; }   /* a card stays in front of the pins and the traveller */
+.tm-toast { position: absolute; z-index: 7; left: 50%; bottom: 18px; transform: translate(-50%, 16px) scale(.9); opacity: 0; pointer-events: none; max-width: calc(100% - 120px);
+  background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; border-radius: 99px; padding: 9px 18px; box-shadow: 0 10px 26px rgba(160, 48, 143, .35); transition: opacity .25s, transform .35s cubic-bezier(.2, 1.4, .4, 1); }
+.tm-toast.on { opacity: 1; transform: translate(-50%, 0); }

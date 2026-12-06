@@ -24,7 +24,7 @@
       if (a != null && rt != null) tot += map[c] * a / rt; else missing.push(c); }); return { total: tot, missing: missing }; }
   function tripOf(id) { return X().db.trips.filter(function (t) { return t.id === id; })[0]; }
   function legsOf(id) { return X().db.legs.filter(function (l) { return l.tripId === id; }).sort(function (a, b) { return ((a.depart || '') + (a.departTime || '')).localeCompare((b.depart || '') + (b.departTime || '')); }); }
-  function itemsOf(id) { return X().db.items.filter(function (i) { return i.tripId === id; }); }
+  function itemsOf(id) { return X().db.items.filter(function (i) { return i.tripId === id && i.plan !== 'idea' && !i.archived; }); }
   function addDays(d, n) { var t = new Date(d + 'T12:00:00'); t.setDate(t.getDate() + n); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
   function span(t) { var ds = [t.start, t.end].concat(legsOf(t.id).map(function (l) { return l.depart; })).concat(itemsOf(t.id).map(function (i) { return i.date; })).filter(Boolean).sort();
     return ds.length ? { from: t.start || ds[0], to: t.end || ds[ds.length - 1] } : null; }

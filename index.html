@@ -20,6 +20,7 @@
 <script src="consent.js"></script>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="traveler.css">
+<link rel="stylesheet" href="spots.css">
 </head>
 <body>
 <a class="skip" href="#app">Skip to the app</a>
@@ -43,34 +44,11 @@
 
 <main id="top">
 
-  <section id="home" class="page logo-stage" aria-label="Traveler Ai">
-    <!-- Home (Logan 2026-12-04, "model the site after noodle ai"): an animated globe where a traveller goes round a route in
-         each mode of travel, then the headline and one way in. Drawn by home.js; a still frame under reduced motion. -->
-    <div class="home-intro">
-      <div class="home-logo">
-        <canvas class="logo" id="home-globe" width="600" height="600" role="img" aria-label="A traveller going round a route on a globe by plane, train, boat, car, bicycle and on foot"></canvas>
-      </div>
-      <div class="home-text">
-        <p class="eyebrow">Trip Planner, Travel Tracker, Trip Recorder and Live Ai Trip Assistant Agent – your Travel Hacker</p>
-        <h1>Every trip. Every leg. <em>On record.</em></h1>
-        <p class="tagline">Plan the trip. Track every leg. Keep it all on record.</p>
-        <div class="actions"><a class="btn primary" href="#app">Start a trip log</a> <a class="btn" href="#features">See what it does</a></div>
-      </div>
-    </div>
-    <!-- The sample Travel Map (64h edit 25; Logan 11:20Z "on the open page, show a sample travel project travel map that
-         displays the robustness of the app"): the real map, opened with ?demo (demo.js) on four sample trips in every
-         mode of travel, playing round and round. Every control works; the visitor's own log is never read or changed. -->
-    <figure class="home-demo">
-      <iframe src="?demo#map" title="A sample Travel Map: four trips by plane, train, boat, car, bicycle and on foot, playing" loading="lazy"></iframe>
-      <figcaption><span>A sample year: four trips, six ways to travel, 22 journeys. Pause, step, zoom, follow, open a place or save a picture.</span> <a href="#map">Your Travel Map</a></figcaption>
-    </figure>
-  </section>
-
   <section id="features" class="page wid" aria-labelledby="features-h">
   <!-- What it does, with How it works folded in (Logan 2026-12-06 09:54Z: "remove how it works, combine into what it
        does, give it a full overhual with minimal info"): four steps that pop, no numbers (10:32Z), a short trip with Rova playing under them (showcase.js, 10:01Z), one way in (the ways-to-travel chips left, 09:59Z). -->
     <div class="wrap-wide">
-      <h2 id="features-h">Travel made easy. <span>Trip support at every step.</span></h2>   <!-- Logan 11:27Z -->
+      <h2 id="features-h">Travel made easy, <span>with support at every step.</span></h2>   <!-- Logan 12:57Z -->
       <ol class="wid-steps">
         <li><button type="button" data-scene="0" style="--t:var(--accent-soft)"><i aria-hidden="true">🗺️</i><b>Plan</b><span>Collaboratively Planning</span></button></li>
         <li><button type="button" data-scene="1" style="--t:#e2eefa"><i aria-hidden="true"><span class="wid-fly">✈️</span></i><b>Go</b><span>Trip Support and Memory Building</span></button></li>
@@ -78,11 +56,12 @@
       </ol>
       <div class="wid-play">
         <div class="wid-stage" id="wid-stage" aria-label="A trip with Rova, step by step"></div>
-        <!-- Rova walks in from the right of the screen and stays in the panel beside the walkthrough (Logan 11:17Z); a click opens her chat -->
+        <!-- Rova walks in from the right of the screen once and stays in the panel beside the walkthrough (Logan 11:17Z), acting out each scene; a click opens her chat -->
         <div class="wid-rova"><button type="button" data-rova-ask aria-label="Ask Rova" aria-haspopup="dialog" aria-expanded="false"><canvas id="rova-card" width="220" height="250" aria-hidden="true"></canvas></button></div>
       </div>
-      <div class="actions"><a class="btn primary" href="#app/trips">Plan a Trip</a><a class="btn" href="#map" data-example>See the Travel Map</a></div>
     </div>
+    <!-- The home page ends with the walkthrough (Logan 2026-12-06 13:25Z: "remove all that and below from the homepage, including
+         the plan a trip and see the travel map link"): no links under it and no sample map; Plan a Trip and Travel Map are in the header. -->
   </section>
 
   <section id="map" class="page travel" aria-labelledby="map-h">
@@ -108,6 +87,7 @@
       <div class="tm-bar tm-top">
         <label for="map-trip" class="sr">Trip to play</label><select id="map-trip"><option value="all">All journeys</option></select>
         <label for="map-year" class="sr">Year to play</label><select id="map-year"><option value="all">Every year</option></select>
+        <button type="button" class="tm-icon tm-add" id="map-add" aria-controls="map-addp" title="Add a city, a hotel or an activity to your map (or press the map)">+ Add</button>
         <span class="tm-grow"></span>
         <button type="button" class="tm-icon" id="map-key" aria-expanded="false" aria-controls="map-notes" title="Key: what the lines and dots mean, and the keyboard shortcuts">Key</button>
         <button type="button" class="tm-icon" id="map-poster" aria-expanded="false" aria-controls="map-out" title="Share and save: pictures for a story, a post, a poster or print, a summary, the route for Google Earth. Made on this device.">Share &amp; save</button>
@@ -115,6 +95,8 @@
       </div>
       <div id="map-dests" class="tm-dests" aria-label="Destinations: choose one to zoom to it" hidden></div>
       <div class="tm-canvas">
+        <!-- the Travel Map's demo (maptools.js, Logan 13:30Z): signed out on every visit, signed in once for each profile -->
+        <div id="map-sample" class="tm-sample" role="status" hidden><b>Sample travel map</b><span>Four trips, prices in USD. Press the map to add a city, a hotel or an activity.</span><button type="button" class="btn small" data-s="add">Add to my map</button><button type="button" class="btn small ghost" data-s="mine">Show my map</button></div>
         <canvas id="route-map" class="route-map" width="900" height="500" role="img" aria-label="Map of the route, travelled journey by journey in date order"></canvas>
         <div class="tm-zoom" role="group" aria-label="Zoom">
           <button type="button" id="map-zin" title="Zoom in (+)" aria-label="Zoom in">+</button>
@@ -123,6 +105,7 @@
           <button type="button" id="map-follow" class="tm-follow" aria-pressed="true" title="Following each journey up close (Z). Press to stop.">Follow</button>
         </div>
         <div id="map-card" class="tm-card" hidden></div>
+        <div id="map-addp" class="tm-addp" role="dialog" aria-label="Add to my map" hidden></div>
         <div id="map-out" class="tm-out" role="dialog" aria-label="Share and save" hidden>
           <button type="button" class="tm-x" data-out="close" aria-label="Close">&times;</button>
           <h4>Share and save</h4>
@@ -379,12 +362,14 @@
 <script src="world.js"></script>
 <script src="map.js"></script>
 <script src="basemap.js"></script>
+<script src="maptools.js"></script>
 <script src="tripdetail.js"></script>
 <script src="account-config.js"></script>
 <script src="calendar-config.js"></script>
 <script src="account.js"></script>
 <script src="cloudsync.js"></script>
 <script src="trip.js"></script>
+<script src="spots.js"></script>
 <script src="journey.js"></script>
 <script src="home.js"></script>
 <script src="showcase.js"></script>
