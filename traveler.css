@@ -110,3 +110,12 @@
 #dlg .export-opt:hover, #dlg .export-opt:focus-visible { border-color: var(--accent, #a0308f); }
 #dlg .export-opt span { font-size: 14px; color: var(--muted, #6b6470); }
 #dlg .export-opt.done b::after { content: '  ✓ saved'; font-weight: 400; color: var(--accent, #a0308f); }
+
+/* Sync calendars (calsync.js) */
+#dlg .cal-list { display: grid; gap: 10px; margin: 10px 0; }
+#dlg .cal-card { border: 1px solid var(--line, #e3dde6); border-radius: 12px; padding: 12px 14px; background: var(--card, #fff); }
+#dlg .cal-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+#dlg .cal-head .hint { margin: 0; font-size: 13px; }
+#dlg .cal-status { margin: 4px 0 8px; font-size: 14px; color: var(--muted, #6b6470); }
+#dlg .cal-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+#dlg .cal-acts .btn:disabled { opacity: .45; cursor: default; }

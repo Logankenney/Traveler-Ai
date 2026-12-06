@@ -206,7 +206,7 @@
       <div class="toolbar">
         <button type="button" class="btn" id="new-trip">Plan a New Trip</button>
         <button type="button" class="btn ghost" id="smart-paste" title="Paste the text of a flight, train, ferry or hotel confirmation email">Paste a booking</button>
-        <label class="btn ghost file" title="A calendar file (.ics) from Google, Apple or Outlook calendar, or a trip organiser">Import a calendar<input type="file" id="import-ics" accept=".ics,text/calendar"></label>
+        <button type="button" class="btn ghost" id="cal-sync" aria-haspopup="dialog" title="Google Calendar and Outlook sync both ways; Apple Calendar and other apps by calendar file">🔄 Sync calendars</button><input type="file" id="import-ics" accept=".ics,text/calendar" hidden>
         <label class="inline">Show <select id="trip-filter"><option value="all">all trips</option><option value="upcoming">upcoming</option><option value="current">on now</option><option value="past">past</option></select></label>
       </div>
       <div id="trip-list" class="list"></div>
@@ -294,7 +294,7 @@
         <details><summary>Does Rova book or pay for anything?</summary><p>No. Rova logs, sums up and reminds. It never books, pays, messages anyone or shares your data. You do the booking.</p></details>
         <details><summary>How are distances worked out?</summary><p>As a straight-line estimate between known cities, marked "est." Type your own distance for an exact figure.</p></details>
         <details><summary>Does it work offline, and on my phone?</summary><p>Yes. Open the site once and it keeps working with no connection. Use "Install app" (or your browser's Add to Home Screen) to keep it on your phone or desktop like an app.</p></details>
-        <details><summary>Can it read my bookings?</summary><p>Paste the text of a flight, train, ferry or hotel confirmation, or import a calendar file (.ics), and Traveler Ai turns it into journeys and stays after showing you a preview. It is read on your device and only the route, dates, times, booking reference and total are kept.</p></details>
+        <details><summary>Can it read my bookings?</summary><p>Paste the text of a flight, train, ferry or hotel confirmation, or sync your Google or Outlook calendar (or read a calendar file, .ics, from Apple Calendar or any other app), and Traveler Ai turns it into journeys and stays after showing you a preview. It is read on your device and only the route, dates, times, booking reference and total are kept.</p></details>
         <details><summary>Can it plan my trip and keep me on budget?</summary><p>The Plan tab lays out each trip day by day, checks for gaps (a night with no stay, a route that does not join up, the passport six-month rule), tracks the budget with your own exchange rates, splits costs between travel companions, builds a packing list from the trip and gives a jet lag plan. Add it all to your calendar with alarms in one click.</p></details>
         <details><summary>Is it travel advice?</summary><p>No. Traveler Ai is not travel, visa, health or legal advice. Check those with the official sources for your trip.</p></details>
       </div>
@@ -329,6 +329,7 @@
         <li><b>ta.traveler</b>: your Traveler Profile (handle, bio, social links, privacy choices, saved friends' cards and the trip invites you sent).</li>
         <li><b>ta.maplook</b>: the map look you chose (Map, Light or Night).</li>
         <li><b>ta-consent</b>: your answer to the cookie note.</li>
+        <li><b>ta.calsync</b>: which calendars you synced, which of their events are Traveler Ai's, and which travel events were already offered to you, only if you connect a calendar. Your calendar sign-in itself is never saved.</li>
         <li><b>ta.units</b>: miles or kilometres, only once you choose kilometres.</li>
         <li><b>ta.country</b> (for this visit only, in session storage): the country of your connection, after "allow", so a new trip starts in your currency.</li>
         <li><b>traveler-ai.notified</b>: the day reminders were last shown, only if you turn on notifications.</li>
@@ -393,6 +394,7 @@
 <script src="basemap.js"></script>
 <script src="tripdetail.js"></script>
 <script src="account-config.js"></script>
+<script src="calendar-config.js"></script>
 <script src="account.js"></script>
 <script src="trip.js"></script>
 <script src="journey.js"></script>
@@ -409,6 +411,7 @@
 <script src="rova-plus.js"></script>
 <script src="traveler.js"></script>
 <script src="passport.js"></script>
+<script src="calsync.js"></script>
 <script src="pwa.js"></script>
 </body>
 </html>
