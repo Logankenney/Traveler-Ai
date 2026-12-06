@@ -3,13 +3,13 @@
 // in Kyoto with Ana and Sam, built as a real trip in the log of the profile in use, through the same save() as any entry
 // (so it is credited to that profile, kept on this device, and synced like the rest when signed in). It touches every
 // part: transiting cities, two invitees, six ways to travel, every kind of entry, costs in two currencies, who paid and
-// who shares, votes on the activities, a settled share, reminders and a packing list. Rova's adds from the walkthrough are
+// who shares, a settled share, reminders and a packing list. No votes: it is a past trip, and votes live on upcoming trips only. Rova's adds from the walkthrough are
 // in it, each noted "Rova's pick". Loaded once: the ids are fixed, so a second click opens the map and adds nothing.
 // Deleting the trip removes it like any trip. Nothing here is sent anywhere by this file.
 (function () {
   'use strict';
   var TA = window.TravelerAi; if (!TA || !TA.ext || /[?&]demo(?:[=&]|$)/.test(location.search)) return;
-  var ID = 'ex-kyoto', NAME = 'Example_Trip', VKEY = 'ta.votes';
+  var ID = 'ex-kyoto', NAME = 'Example_Trip';
 
   function has() { return TA.ext().db.trips.some(function (t) { return t.id === ID; }); }
   function load() {
@@ -33,36 +33,29 @@
     leg('car', 'Kyoto', 'Kyoto', 8, '22:10', 'Taxi to the hotel', 6, 1800, 'JPY');
     leg('train', 'Kyoto', 'Tokyo', 9, '08:30', 'Shinkansen Nozomi', 0, 14170, 'JPY');
     leg('flight', 'Tokyo', 'San Francisco', 9, '17:00', 'Pacific flight', 0, 0, 'USD');
-    var tea, inari, nara, arash, gion;
     function item(cat, name, place, day, end, cost, cur, rating, notes, paidBy, split) {
       var r = { id: id(cat), tripId: ID, category: cat, name: name, place: place, date: d(day), endDate: end ? d(end) : '', cost: String(cost || ''), currency: cur || 'JPY',
         rating: rating ? String(rating) : '', notes: notes || '' };
       if (paidBy) r.paidBy = paidBy; if (split) r.split = split; db.items.push(r); return r.id; }
     item('hotel', 'Hotel by the station', 'Osaka', 2, 3, 24000, 'JPY', 4);
     item('hotel', 'Ryokan in Gion', 'Kyoto', 3, 9, 180000, 'JPY', 5, '', me);   // shared by all three
-    inari = item('landmark', 'Fushimi Inari', 'Kyoto', 3, 0, 0, 'JPY', 5, "Rova's pick: go at 7, before the crowds");
-    tea = item('activity', 'Tea ceremony', 'Kyoto', 4, 0, 18000, 'JPY', 5, '', 'ana');
+    item('landmark', 'Fushimi Inari', 'Kyoto', 3, 0, 0, 'JPY', 5, "Rova's pick: go at 7, before the crowds");
+    item('activity', 'Tea ceremony', 'Kyoto', 4, 0, 18000, 'JPY', 5, '', 'ana');
     item('food', 'Dango stall on the walk', 'Kyoto', 4, 0, 900, 'JPY', 4, "Rova's pick");
-    nara = item('daytrip', 'Nara Park and Todai-ji', 'Nara', 5, 0, 1200, 'JPY', 5);
+    item('daytrip', 'Nara Park and Todai-ji', 'Nara', 5, 0, 1200, 'JPY', 5);
     item('expense', 'Rail day pass', 'Kyoto', 5, 0, 5400, 'JPY', 0, "Rova's pick: a rail day pass covers it", 'sam');
-    arash = item('landmark', 'Arashiyama bamboo grove', 'Kyoto', 6, 0, 0, 'JPY', 5, 'Moved to Friday for the rain (Rova)');
+    item('landmark', 'Arashiyama bamboo grove', 'Kyoto', 6, 0, 0, 'JPY', 5, 'Moved to Friday for the rain (Rova)');
     item('restaurant', 'Nishiki Market lunch', 'Kyoto', 7, 0, 7200, 'JPY', 4, '', 'sam', [{ who: 'sam', share: 1 }, { who: 'ana', share: 1 }]);
     item('landmark', 'Nijo Castle', 'Kyoto', 8, 0, 3000, 'JPY', 4);
-    gion = item('bar', 'Gion at dusk', 'Kyoto', 8, 0, 9600, 'JPY', 5, "Rova's pick", me);
+    item('bar', 'Gion at dusk', 'Kyoto', 8, 0, 9600, 'JPY', 5, "Rova's pick", me);
     item('restaurant', 'Ramen, Gion', 'Kyoto', 3, 0, 2400, 'JPY', 4);
     item('transport', 'Taxi to the station', 'Kyoto', 9, 0, 1800, 'JPY', 0);
-    item('activity', 'Sumo night', 'Osaka', 2, 0, 0, 'JPY', 0, 'Voted out: 1 of 3');
+    item('activity', 'Sumo night', 'Osaka', 2, 0, 0, 'JPY', 0, 'Skipped this time');
     db.settles = db.settles || [];
     db.settles.push({ id: id('settle'), tripId: ID, from: 'ana', to: me, amount: 7400, currency: 'JPY', date: d(9) });
     db.reminders.push({ id: id('rem'), kind: 'custom', title: 'Passport valid 6 months past the trip', date: d(1), tripId: ID, notes: '', done: true });
     ['Passport or ID', 'Rail pass on your phone', 'Comfortable shoes', 'Rain layer'].forEach(function (t, i) {
       db.checks.push({ id: id('check'), tripId: ID, text: t, group: 'My own', done: i < 3 }); });
-    try {                                                                                    // the group's votes (group.js keeps them per device)
-      var v = JSON.parse(localStorage.getItem(VKEY) || '{}'), m = v[ID] = v[ID] || {}, sumo = db.items[db.items.length - 1].id;
-      [[tea, 1, 1], [inari, 1, 1], [nara, 1, 0], [arash, 1, 1], [gion, 0, 1], [sumo, -1, -1]].forEach(function (r) {
-        m[r[0]] = {}; m[r[0]][me] = 1; m[r[0]].ana = r[1]; m[r[0]].sam = r[2]; });
-      localStorage.setItem(VKEY, JSON.stringify(v));
-    } catch (e) { /* private mode: the trip is there, the votes are not */ }
     x.save(); x.render(); return true;
   }
   TA.example = { id: ID, name: NAME, has: has, load: load };

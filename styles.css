@@ -647,6 +647,7 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .group .g-ppl { display: flex; flex-wrap: wrap; gap: 4px; } .g-who { padding: .15rem .6rem; border-radius: 999px; background: var(--bg-2); font-size: .82rem; } .g-who.me { background: var(--accent-soft); }
 .g-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; } @media (max-width: 720px) { .g-cols { grid-template-columns: 1fr; } }
 .g-cols h4 { margin: .2rem 0 .5rem; }
+.g-cols > :only-child { grid-column: 1 / -1; }          /* a trip on now or past: no votes, the split takes the row */
 .g-picks { margin: .6rem 0 0; padding-left: 1.2rem; } .g-picks li { margin: .2rem 0; }
 .g-bal, .g-pay { list-style: none; margin: 0 0 .6rem; padding: 0; display: grid; gap: 4px; }
 .g-bal li { display: grid; grid-template-columns: 1fr auto auto; gap: .6rem; align-items: baseline; }

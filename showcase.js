@@ -19,7 +19,7 @@
         ['3', '🦌 Nara'], ['', '🎫 A rail day pass covers it'], ['4', '🎋 Arashiyama'], ['', '🚣 River boat back'], ['5', '🍜 Nishiki'], ['6', '🏯 Nijo'],
         ['', '🏮 Gion at dusk'], ['7', '🚄 Home']].map(function (d, i) { return d[0] ? '<li style="--i:' + i + '"><b>Day ' + d[0] + '</b>' + d[1] + '</li>'
           : '<li class="ws-add" style="--i:' + i + '"><b>✦ Rova</b>' + d[1] + '</li>'; }).join('') + '</ol>'],   // holds 7s (run)
-    [0, 'Everyone votes on the activities. The group’s picks go in first.',
+    [0, 'Before you go, everyone votes on the places, activities, restaurants and hotels. The group’s picks go in first.',
       '<ul class="ws-votes">' + bar('🍵 Tea ceremony', 3, 3, 'in') + bar('🦌 Nara day trip', 2, 3, 'in') + bar('🤼 Sumo night', 1, 3) + '</ul><p class="ws-note">👍 Ana · 👍 Sam · 🤔 You</p>'],
     [0, 'Rain on Thursday. Swap Arashiyama for Nishiki Market and keep the bamboo grove for Friday?',
       '<div class="ws-swap"><span class="ws-chip">🌧️ Thu · Arashiyama</span><span class="ws-arrow">⇄</span><span class="ws-chip on">☀️ Fri · Arashiyama</span></div><div class="ws-btns"><span class="on">Swap</span><span>Keep</span></div>'],
