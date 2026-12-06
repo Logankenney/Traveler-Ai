@@ -126,3 +126,6 @@
 /* the reminders badge: due in the next 7 days; red when one has passed */
 .rem-badge.late { background: #c62f3b; }
 nav.primary a .rem-badge { margin-left: 2px; line-height: 18px; vertical-align: 1px; }
+
+/* the profile switcher pill ("My travels") is off the app header (Logan 2026-12-06 04:03Z "remove"); profiles and their logs are kept */
+#profile-chip { display: none !important; }
