@@ -17,9 +17,11 @@
   function X() { return TA.ext(); }
   var VKEY = 'ta.votes', VOTES = [[1, '👍', 'Yes'], [0, '🤔', 'Maybe'], [-1, '👎', 'No']];
   var VOTE_CATS = ['landmark', 'activity', 'daytrip', 'restaurant', 'food', 'drink', 'bar', 'hotel'];
-  // votes live on upcoming trips only, on their places, activities, restaurants, hotels and the like
+  // votes live on upcoming trips only, on their places, activities, restaurants, hotels and the like, and only where the
+  // one who proposed it asked the group to vote (i.voteAsk; Logan 2026-12-06 14:28Z "voting (if requested by creator of
+  // proposed activity)"; set in Plan the days, spots.js)
   function votable(t) { var x = X(); return !!t && (x.tripStatus ? x.tripStatus(t) === 'upcoming' : true); }
-  function voteItems(t) { var x = X(); return votable(t) ? x.db.items.filter(function (i) { return i.tripId === t.id && VOTE_CATS.indexOf(i.category) >= 0; }) : []; }
+  function voteItems(t) { var x = X(); return votable(t) ? x.db.items.filter(function (i) { return i.tripId === t.id && VOTE_CATS.indexOf(i.category) >= 0 && i.voteAsk && !i.archived; }) : []; }
 
   function meId() { return TA.profiles ? TA.profiles.active() : 'me'; }
   function meName() { var p = TA.profiles ? TA.profiles.current() : null; return p && p.name && p.name !== 'My travels' ? p.name : 'You'; }
@@ -88,7 +90,7 @@
     sec.innerHTML = '<div class="detail-head"><h3>Together</h3><span class="g-ppl">' + ppl.map(function (p) { return '<span class="g-who' + (p.me ? ' me' : '') + '">' + e(p.name) + '</span>'; }).join('') + '</span></div>' +
       '<div class="g-cols">' + (up ? '<div><h4>Votes</h4><label class="inline">Voting as <select id="g-voter">' + ppl.map(function (p) { return '<option value="' + e(p.who) + '"' + (p.who === v ? ' selected' : '') + '>' + e(p.name) + '</option>'; }).join('') + '</select></label>' +
       (acts.length ? '<ol class="g-picks">' + acts.map(function (o) { return '<li><b>' + e(o.i.name) + '</b> <span class="meta">👍 ' + o.n.up + ' · 🤔 ' + o.n.maybe + ' · 👎 ' + o.n.down + '</span></li>'; }).join('') + '</ol>'
-        : '<p class="small">Vote 👍 🤔 👎 on each place, activity, restaurant and hotel. The group’s picks show here.</p>') + '</div>' : '') +
+        : '<p class="small">When whoever proposed a place asks the group to vote (in Plan the days), vote 👍 🤔 👎 on it. The group’s picks show here.</p>') + '</div>' : '') +
       '<div><h4>Split costs</h4>' + (bal.length ? '<ul class="g-bal">' + bal.filter(function (b) { return Math.abs(b.net) >= 0.01 || b.paid; }).map(function (b) {
           return '<li><span>' + e(nameOf(t, b.who)) + '</span><span class="meta">paid ' + e(money(b.paid, b.currency)) + '</span><b class="' + (b.net >= 0 ? 'pos' : 'neg') + '">' + (b.net >= 0 ? '+' : '−') + e(money(Math.abs(b.net), b.currency)) + '</b></li>'; }).join('') + '</ul>' +
         (pay.length ? '<ul class="g-pay">' + pay.map(function (p, k) { return '<li>' + e(nameOf(t, p.from)) + (p.from === meId() ? ' pay ' : ' pays ') + e(p.to === meId() ? 'you' : nameOf(t, p.to)) + ' <b>' + e(money(p.amount, p.currency)) + '</b> <button type="button" class="btn small ghost" data-g-settle="' + k + '">Mark paid</button></li>'; }).join('') + '</ul>'
@@ -118,5 +120,5 @@
         r.split = on.length === ppl.length ? [] : on.map(function (p) { return { who: p.who, share: 1 }; }); if (!r.split.length) delete r.split; }); }); }
 
   TA.tripHooks.push(draw);
-  TA.group = { votable: votable, VOTE_CATS: VOTE_CATS, vote: vote,  travellers: travellers, balances: balances, settle: settle, tally: tally };
+  TA.group = { votable: votable, VOTE_CATS: VOTE_CATS, vote: vote, votesOf: votesOf,  travellers: travellers, balances: balances, settle: settle, tally: tally };
 })();

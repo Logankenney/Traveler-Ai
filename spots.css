@@ -1,0 +1,44 @@
+/* Plan the days (spots.js, Logan 2026-12-06 14:28Z): spots by category, votes when asked, the days in order, bookings.
+   Flat: no glow, no shadows (Logan 2026-12-04 11:53Z). Uses the site's colours from styles.css. */
+.sp-stats { margin: 12px 0; display: flex; gap: 28px; flex-wrap: wrap; }
+.sp-stats > div { display: flex; flex-direction: column; }
+.sp-stats b { font-size: 1.6rem; line-height: 1.1; }
+.sp-stats span { font-size: 14px; color: var(--fg-2); }
+.sp-views { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 18px; }
+.sp-lane { margin: 0 0 22px; }
+.sp-lane > h3 { font-size: 1rem; text-transform: uppercase; letter-spacing: .06em; color: var(--fg-2); margin: 0 0 8px; }
+.sp-cats { display: grid; gap: 10px; }
+.sp-cat { border: 1px solid var(--rule); border-radius: 14px; background: #fff; }
+.sp-cat-h { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.sp-cat-h b { flex: 1; }
+.sp-ic { font-size: 1.25rem; width: 1.6rem; text-align: center; }
+.sp-cat.open .sp-cat-h { border-bottom: 1px solid var(--rule); }
+.sp-body { padding: 8px 14px 14px; display: grid; gap: 10px; }
+.sp-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: start; padding: 10px 0; border-bottom: 1px dashed var(--rule); }
+.sp-row.idea .title { color: var(--fg-2); }
+.sp-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; max-width: 28rem; }
+.sp-ctl select { font: inherit; font-size: 14px; padding: 4px 6px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; }
+.sp-hint { color: var(--warn); }
+.sp-votes { display: flex; gap: 6px; margin-top: 6px; }
+.sp-sug { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sp-sug .pill { cursor: pointer; border: 1px dashed var(--accent); background: var(--accent-soft); }
+.sp-add { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sp-add input[type=text], .sp-add input:not([type]) { flex: 1 1 10rem; font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid var(--rule); border-radius: 8px; }
+.sp-arr { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 0 0 14px; }
+.sp-days { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); }
+.sp-day { border: 1px solid var(--rule); border-radius: 14px; background: #fff; padding: 12px 14px; }
+.sp-day h4 { margin: 0 0 8px; font-size: 1rem; }
+.sp-slots { display: grid; gap: 4px; }
+.sp-slot { display: grid; grid-template-columns: 3.2rem 5.6rem 1fr; gap: 6px; align-items: baseline; font-size: 14px; padding: 3px 0; }
+.sp-slot.none .sp-l { color: var(--fg-2); opacity: .7; }
+.sp-slot.shut { opacity: .5; }
+.sp-t { color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.sp-chip { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--bg-2); margin: 1px 0; }
+.sp-chip.idea { background: none; border: 1px dashed var(--rule); color: var(--fg-2); }
+.sp-ok { color: var(--good); font-weight: 700; }
+.sp-warn { color: var(--warn); font-weight: 700; }
+.sp-flags { margin: 8px 0 0; padding-left: 1.1rem; font-size: 14px; }
+.sp-flags .gap { color: var(--fg-2); }
+.sp-flags .clash, .sp-flags .full, .sp-flags .book { color: var(--warn); }
+.sp-book.late .title { color: var(--warn); }
+@media (max-width: 640px) { .sp-row { grid-template-columns: 1fr; } .sp-ctl { justify-content: flex-start; } }
