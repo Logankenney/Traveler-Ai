@@ -36,7 +36,7 @@
     var food = x.db.items.filter(function (i) { return /restaurant|food|drink|bar/.test(i.category); }).length, nc = Object.keys(all.countries).length, nct = Object.keys(all.continents).length;
     return [['🛫', 'First journey', all.legs.length, 1], ['🧭', 'Explorer: 5 countries', nc, 5], ['🌍', 'Globetrotter: 10 countries', nc, 10], ['🏆', 'World citizen: 25 countries', nc, 25],
       ['🗺', 'Three continents', nct, 3], ['🌐', 'Five continents', nct, 5], ['🎛', 'Every way to travel', Object.keys(m).length, 6], (UN() === 'km' ? ['📏', '10,000 km', Math.round(all.km), 10000] : ['📏', '6,000 miles', UV(all.km), 6000]),
-      ['🌎', 'Around the world', Math.round(all.km), EARTH], ['🌙', 'To the Moon', Math.round(all.km), MOON], ['🚆', 'Rail fan: 10 train journeys', m.train || 0, 10],
+      ['🌎', 'Around the world', UV(all.km), UV(EARTH)], ['🌙', 'To the Moon', UV(all.km), UV(MOON)],   // in the chosen unit, like the rest ['🚆', 'Rail fan: 10 train journeys', m.train || 0, 10],
       ['⛴', 'Island hopper: 5 boat trips', m.boat || 0, 5], (UN() === 'km' ? ['🚲', 'Pedal power: 100 km', Math.round(n('bicycle')), 100] : ['🚲', 'Pedal power: 60 miles', UV(n('bicycle')), 60]), (UN() === 'km' ? ['🥾', 'Long walker: 50 km', Math.round(n('walk')), 50] : ['🥾', 'Long walker: 30 miles', UV(n('walk')), 30]),
       ['🍜', 'Foodie: 20 places to eat and drink', food, 20], ['🧳', 'Ten trips', x.db.trips.length, 10]]; }
 

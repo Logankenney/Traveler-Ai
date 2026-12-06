@@ -27,7 +27,7 @@
     links.forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('href') === '#' + cur ? 'true' : 'false'); });
     var nav = document.querySelector('nav.primary a[href="#' + cur + '"]');
     var h2 = !nav && el && el.classList && el.classList.contains('legal') ? el.querySelector('h2') : null;      // the legal pages, linked from the footer
-    if (id !== 'trip' && id !== 'journey') document.title = h2 ? 'Traveler Ai · ' + h2.textContent : id === 'home' || !nav ? 'Traveler Ai · every trip, every leg, on record' : 'Traveler Ai · ' + nav.textContent.trim();
+    if (id !== 'trip' && id !== 'journey') document.title = h2 ? 'Traveler Ai · ' + h2.textContent : id === 'home' || !nav ? 'Traveler Ai · every trip, every leg, on record' : 'Traveler Ai · ' + label(nav);
     if (el && el.tagName === 'DETAILS') el.open = true;
     window.scrollTo(0, 0);
     try { window.dispatchEvent(new Event('resize')); } catch (e) { /* old browsers: the map sizes itself on its next draw */ }
@@ -124,5 +124,13 @@
   })();
 
   window.addEventListener('hashchange', show);
+  function label(a) { return (a.firstChild ? a.firstChild.textContent : a.textContent).trim(); }   // a header link's words, not its reminders badge
+  // another app tab chosen while on Plan a Trip (#app/trips): the address and the header's current link go back to Open the app
+  function leftTrips() { var t = document.querySelector('#app [role="tab"][aria-selected="true"]');
+    if (location.hash !== '#app/trips' || !t || t.id === 'tab-trips') return;
+    try { history.replaceState(null, '', '#app'); } catch (e) { return; }
+    links.forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('href') === '#app' ? 'true' : 'false'); });
+    var n = document.querySelector('nav.primary a[href="#app"]'); if (n) document.title = 'Traveler Ai · ' + label(n); }
+  ['click', 'keyup'].forEach(function (ev) { document.addEventListener(ev, function () { setTimeout(leftTrips, 0); }); });
   show();
 })();
