@@ -38,7 +38,7 @@
     return Object.keys(c).sort(function (a, b) { return c[b] - c[a]; })[0] || ''; }
   function homeCountry() { var h = PL.of(homeGuess()); return h ? h.code : ''; }
   function countriesOf(t) { var seen = {}, out = [];
-    [t.destination].concat([].concat.apply([], legsOf(t.id).map(function (l) { return [l.from, l.to]; }))).forEach(function (n) { var p = PL.of(canon(n)); if (p && !seen[p.code]) { seen[p.code] = 1; out.push(p); } });
+    [t.destination].concat(t.stops || [], [].concat.apply([], legsOf(t.id).map(function (l) { return [l.from, l.to]; }))).forEach(function (n) { var p = PL.of(canon(n)); if (p && !seen[p.code]) { seen[p.code] = 1; out.push(p); } });
     return out; }
   function international(t) { var h = homeCountry(); return countriesOf(t).some(function (p) { return h && p.code !== h; }); }
 

@@ -80,7 +80,7 @@
         '<span class="ico"><canvas class="mi" data-mode="' + esc(l.mode) + '" width="34" height="34" aria-hidden="true"></canvas></span><div class="td-legbody">' +
         '<b>' + esc(m.label) + ' &middot; ' + esc(loop ? from + ' (round trip)' : from + ' to ' + canon(x, l.to)) + '</b> <span class="td-tag">' + tag + '</span>' + (x.isNew && x.isNew(l) ? ' <span class="td-tag td-new">New</span>' : '') + '<br><span class="small">' +
         [esc(x.fmtDate(l.depart)) + (l.departTime ? ' ' + esc(l.departTime) : ''), [l.carrier, l.ref].filter(Boolean).map(esc).join(' '),
-         k ? Math.round(k).toLocaleString() + ' km' + (l.distanceEstimated || !parseFloat(l.distanceKm) ? ' est.' : '') : '', h ? 'about ' + hm(h) : '',
+         k ? x.dist(k) + (l.distanceEstimated || !parseFloat(l.distanceKm) ? ' est.' : '') : '', h ? 'about ' + hm(h) : '',
          l.cost ? esc(x.money(parseFloat(l.cost) || 0, l.currency)) + (l.costKind === 'booked' ? ' booked' : l.costKind === 'actual' ? ' paid' : '') : ''].filter(Boolean).join(' &middot; ') +
         '</span> ' + stars(l.rating) +
         (lr.length ? '<span class="td-rem">' + lr.map(function (r) { return '⏰ ' + esc(r.title || 'Reminder') + ' ' + esc(x.fmtDate(r.date)); }).join(' &middot; ') + '</span>' : '') +
@@ -91,7 +91,7 @@
       return '<button type="button" class="td-chip" data-td-pick="' + esc(k) + '">' + esc(t ? t.name : 'Journeys without a trip') + '</button>'; }).join('');
     box.innerHTML = '<header class="td-head"><div><p class="td-eyebrow">Trip plan &middot; <span class="td-ph ph-' + phase + '">' + PH[phase] + '</span></p>' +
       '<h3>' + esc(trip.name) + '</h3><p class="small">' + [esc(dates), legs.length + ' journey' + (legs.length === 1 ? '' : 's'), stops.length + ' stop' + (stops.length === 1 ? '' : 's'),
-        km ? Math.round(km).toLocaleString() + ' km' : '', hours ? 'about ' + hm(hours) + ' on the move' : '', Object.keys(costs).length ? esc(x.moneyList(costs)) : ''].filter(Boolean).join(' &middot; ') + '</p></div>' +
+        km ? x.dist(km) : '', hours ? 'about ' + hm(hours) + ' on the move' : '', Object.keys(costs).length ? esc(x.moneyList(costs)) : ''].filter(Boolean).join(' &middot; ') + '</p></div>' +
       '<div class="td-acts">' + (trip.id ? '<a class="btn small" href="#trip/' + encodeURIComponent(trip.id) + '">Trip page</a>' : '') +
       '<button type="button" class="tm-x" data-td-close aria-label="Close trip details">&times;</button></div></header>' +
       (others ? '<p class="td-also small">' + esc(name) + ' is also in: ' + others + '</p>' : '') +

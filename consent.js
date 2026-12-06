@@ -15,7 +15,7 @@
     var old = document.querySelector('.ta-cookie-note'); if (old) old.remove();
     var note = document.createElement('section'); note.className = 'ta-cookie-note'; note.setAttribute('role', 'region'); note.setAttribute('aria-label', 'cookie choice');
     var p = document.createElement('p');
-    p.append('no cookies here, and your travel log stays in this browser. the map tiles come from an outside service, which sees your ip address. ');
+    p.append('no cookies here, and your travel log stays in this browser. the map tiles and a country check that sets the currency of a new trip come from outside services, which see your ip address. ');
     var a = document.createElement('a'); a.href = '#cookies'; a.textContent = 'cookies'; p.append(a, '.');
     var pick = document.createElement('p'); pick.className = 'pick';
     [['yes', 'allow'], ['no', 'device only']].forEach(function (b) {

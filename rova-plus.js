@@ -58,9 +58,9 @@
       if (!p) return ['Tell me the country or a known city, for example "plugs in Japan".', 'point'];
       return [p.flag + ' ' + p.country + ' (general facts, check official sources): local time ' + (PL.localTime ? PL.localTime(p.tz) : '') + ' in ' + p.city + '; currency ' + p.currency + '; plugs type ' + p.plugs + '; drives on the ' + p.drives + '; emergency ' + p.emergency + '.', 'compass']; }
     if (/where (should i|to) go|where next|suggest|recommend|inspir|idea/.test(s) && I) { var wn = I.whereNext(); if (!wn.length) return ['Log a few journeys from home first and I will suggest places you have not been.', 'compass'];
-      return ['Some ideas from places you have not been:\n' + wn.map(function (w) { return w.p.flag + ' ' + w.city + ', ' + w.p.country + ': ' + w.why + ' (' + w.km.toLocaleString() + ' km from home)'; }).join('\n') + '\nI suggest, you decide: I never book anything.', 'point']; }
+      return ['Some ideas from places you have not been:\n' + wn.map(function (w) { return w.p.flag + ' ' + w.city + ', ' + w.p.country + ': ' + w.why + ' (' + x.dist(w.km) + ' from home)'; }).join('\n') + '\nI suggest, you decide: I never book anything.', 'point']; }
     var y = s.match(/\b(in|during|of) (20\d\d|19\d\d)\b/) || (/(summary|review|wrapped|recap)/.test(s) ? [0, 0, 'all'] : null);
-    if (y && I) { var w = I.compute(y[2]); return [(y[2] === 'all' ? 'All time' : y[2]) + ': ' + w.legs.length + ' journeys, ' + Math.round(w.km).toLocaleString() + ' km, ' + Object.keys(w.countries).length + ' countries, ' + Object.keys(w.days).length + ' days away.' +
+    if (y && I) { var w = I.compute(y[2]); return [(y[2] === 'all' ? 'All time' : y[2]) + ': ' + w.legs.length + ' journeys, ' + x.dist(w.km) + ', ' + Object.keys(w.countries).length + ' countries, ' + Object.keys(w.days).length + ' days away.' +
       (w.longest ? ' Longest: ' + w.longest.from + ' → ' + w.longest.to + '.' : '') + ' Make your Travel Wrapped picture on the Insights tab.', 'thumb']; }
     return null; });
 

@@ -119,7 +119,7 @@
   function details(r) { var x = X(), c = r.currency || 'USD', bits = [];
     if (r.kind === 'ride' && (r.pickup || r.dropoff)) bits.push((r.pickup || '?') + ' → ' + (r.dropoff || '?'));
     if (r.nights) bits.push(r.nights + ' night' + (r.nights === '1' ? '' : 's')); if (r.guests) bits.push(r.guests + ' guest' + (r.guests === '1' ? '' : 's'));
-    if (r.distance) bits.push(r.distance + ' km'); if (r.duration) bits.push(r.duration + ' min'); if (r.time) bits.push('at ' + r.time);
+    if (r.distance) bits.push(X().dist(+r.distance)); if (r.duration) bits.push(r.duration + ' min'); if (r.time) bits.push('at ' + r.time);
     if (r.subtotal) bits.push('subtotal ' + x.money(+r.subtotal, c)); if (r.tax) bits.push('tax ' + x.money(+r.tax, c)); if (r.tip) bits.push('tip ' + x.money(+r.tip, c)); if (r.fees) bits.push('fees ' + x.money(+r.fees, c));
     if (r.confirmation) bits.push('no. ' + r.confirmation); if (r.items) bits.push(r.items + ' line' + (r.items === 1 ? '' : 's'));
     return bits.join(' · '); }

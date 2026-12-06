@@ -29,12 +29,15 @@
     Object.keys(s.days).forEach(function (d) { var y = d.slice(0, 4); if (s.years[y]) s.years[y].days++; });
     return s; }
 
+  function D(k) { var u = window.TravelerAi && window.TravelerAi.units; return u ? u.fmt(k) : Math.round(k).toLocaleString() + ' km'; }   // a distance, in mi or km
+  function UN() { var u = window.TravelerAi && window.TravelerAi.units; return u ? u.get() : 'km'; }
+  function UV(k) { return Math.round(UN() === 'km' ? k : k * 0.621371); }   // a km figure as a number in the chosen unit
   function badges(s, all) { var x = X(), m = all.modes, n = function (mode) { return all.legs.filter(function (l) { return l.mode === mode; }).reduce(function (a, l) { return a + x.num(l.distanceKm); }, 0); };
     var food = x.db.items.filter(function (i) { return /restaurant|food|drink|bar/.test(i.category); }).length, nc = Object.keys(all.countries).length, nct = Object.keys(all.continents).length;
     return [['🛫', 'First journey', all.legs.length, 1], ['🧭', 'Explorer: 5 countries', nc, 5], ['🌍', 'Globetrotter: 10 countries', nc, 10], ['🏆', 'World citizen: 25 countries', nc, 25],
-      ['🗺', 'Three continents', nct, 3], ['🌐', 'Five continents', nct, 5], ['🎛', 'Every way to travel', Object.keys(m).length, 6], ['📏', '10,000 km', Math.round(all.km), 10000],
+      ['🗺', 'Three continents', nct, 3], ['🌐', 'Five continents', nct, 5], ['🎛', 'Every way to travel', Object.keys(m).length, 6], (UN() === 'km' ? ['📏', '10,000 km', Math.round(all.km), 10000] : ['📏', '6,000 miles', UV(all.km), 6000]),
       ['🌎', 'Around the world', Math.round(all.km), EARTH], ['🌙', 'To the Moon', Math.round(all.km), MOON], ['🚆', 'Rail fan: 10 train journeys', m.train || 0, 10],
-      ['⛴', 'Island hopper: 5 boat trips', m.boat || 0, 5], ['🚲', 'Pedal power: 100 km', Math.round(n('bicycle')), 100], ['🥾', 'Long walker: 50 km', Math.round(n('walk')), 50],
+      ['⛴', 'Island hopper: 5 boat trips', m.boat || 0, 5], (UN() === 'km' ? ['🚲', 'Pedal power: 100 km', Math.round(n('bicycle')), 100] : ['🚲', 'Pedal power: 60 miles', UV(n('bicycle')), 60]), (UN() === 'km' ? ['🥾', 'Long walker: 50 km', Math.round(n('walk')), 50] : ['🥾', 'Long walker: 30 miles', UV(n('walk')), 30]),
       ['🍜', 'Foodie: 20 places to eat and drink', food, 20], ['🧳', 'Ten trips', x.db.trips.length, 10]]; }
 
   function heat(s) { // a calendar of the last 53 weeks (or the chosen year), a square per day, filled on days away
@@ -76,12 +79,12 @@
     var topMode = Object.keys(s.modes).sort(function (a, b) { return s.modes[b] - s.modes[a]; })[0];
     var html = '<div class="toolbar"><label class="inline">Show <select id="ins-year"><option value="all">all time</option>' + Object.keys(ys).sort().reverse().map(function (y) { return '<option' + (y === year ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></label>' +
       '<button class="btn small" data-act="wrapped">Make my Travel Wrapped</button></div>';
-    html += '<div class="stat-grid">' + [[s.legs.length, 'journeys'], [Math.round(s.km).toLocaleString() + ' km', 'travelled'], [nc, 'countries'], [Object.keys(s.continents).length, 'continents'],
+    html += '<div class="stat-grid">' + [[s.legs.length, 'journeys'], [D(s.km), 'travelled'], [nc, 'countries'], [Object.keys(s.continents).length, 'continents'],
       [Object.keys(s.days).length, 'days away'], [(s.km / EARTH).toFixed(2) + '×', 'around the world']].map(function (p) { return '<div class="stat"><div class="n">' + esc(p[0]) + '</div><div class="l">' + esc(p[1]) + '</div></div>'; }).join('') + '</div>';
     html += '<h3>Countries</h3>' + (nc ? '<p class="flags">' + Object.keys(s.countries).map(function (k) { var p = s.countries[k]; return '<span class="flag" title="' + esc(p.country + ', ' + p.continent) + '"><span aria-hidden="true">' + p.flag + '</span> ' + esc(p.country) + '</span>'; }).join('') + '</p>' : '<p class="small">Countries show for journeys between known cities.</p>');
     html += '<h3>Days away</h3>' + heat(s);
     var yk = Object.keys(all.years).sort(); if (yk.length > 1 && year === 'all') { var mx = Math.max.apply(null, yk.map(function (y) { return all.years[y].km; }).concat([1]));
-      html += '<h3>Year by year</h3><div class="bars">' + yk.map(function (y) { var v = all.years[y]; return '<div class="bar"><span>' + esc(y) + '</span><span class="track"><span class="fill" style="width:' + (100 * v.km / mx).toFixed(1) + '%"></span></span><span class="v">' + Math.round(v.km).toLocaleString() + ' km · ' + v.legs + ' journeys · ' + Object.keys(v.countries).length + ' countries · ' + v.days + ' days away</span></div>'; }).join('') + '</div>'; }
+      html += '<h3>Year by year</h3><div class="bars">' + yk.map(function (y) { var v = all.years[y]; return '<div class="bar"><span>' + esc(y) + '</span><span class="track"><span class="fill" style="width:' + (100 * v.km / mx).toFixed(1) + '%"></span></span><span class="v">' + D(v.km) + ' · ' + v.legs + ' journeys · ' + Object.keys(v.countries).length + ' countries · ' + v.days + ' days away</span></div>'; }).join('') + '</div>'; }
     var bm = Object.keys(s.months).sort(function (a, b) { return s.months[b] - s.months[a]; })[0];
     html += '<h3>Records</h3><ul class="records">' + [s.longest ? ['Longest journey', s.longest.from + ' → ' + s.longest.to + ', ' + x.km(x.num(s.longest.distanceKm))] : null, top ? ['Most visited', top + ' (' + s.places[top] + ' times)'] : null,
       topMode ? ['Favourite way to travel', x.modeOf(topMode).icon + ' ' + x.modeOf(topMode).label + ' (' + s.modes[topMode] + ' journey' + (s.modes[topMode] === 1 ? '' : 's') + ')'] : null, bm ? ['Busiest month', new Date('2000-' + bm + '-15').toLocaleDateString(undefined, { month: 'long' })] : null,
@@ -92,7 +95,7 @@
     var fav = x.db.items.filter(function (i) { return +i.rating >= 5; }).slice(-8).reverse();
     if (fav.length) html += '<h3>Your five-star places</h3><ul class="records">' + fav.map(function (i) { return '<li><span>' + x.catOf(i.category).icon + ' ' + esc(i.name) + '</span><b>' + esc(i.place || '') + '</b></li>'; }).join('') + '</ul>';
     html += wishBlock(x, esc);
-    var wn = whereNext(all); if (wn.length) html += '<h3>Where next?</h3><div class="facts">' + wn.map(function (w) { return '<div class="fact"><h5><span aria-hidden="true">' + w.p.flag + '</span> ' + esc(w.city) + '</h5><p class="small">' + esc(w.p.country) + ' · ' + w.km.toLocaleString() + ' km from home</p><p>' + esc(w.why[0].toUpperCase() + w.why.slice(1)) + '.</p><button class="btn small ghost" data-plan-city="' + esc(w.city) + '">Plan a trip there</button></div>'; }).join('') + '</div>' +
+    var wn = whereNext(all); if (wn.length) html += '<h3>Where next?</h3><div class="facts">' + wn.map(function (w) { return '<div class="fact"><h5><span aria-hidden="true">' + w.p.flag + '</span> ' + esc(w.city) + '</h5><p class="small">' + esc(w.p.country) + ' · ' + D(w.km) + ' from home</p><p>' + esc(w.why[0].toUpperCase() + w.why.slice(1)) + '.</p><button class="btn small ghost" data-plan-city="' + esc(w.city) + '">Plan a trip there</button></div>'; }).join('') + '</div>' +
       '<p class="small">From home in ' + esc(TA.plan ? TA.plan.homeGuess() : '') + (TA.plan && TA.plan.homeCity() ? '' : ' (worked out from where your trips start)') + '; set it in Plan, Budget, Your exchange rates.</p>';
     root.innerHTML = html; }
 
@@ -106,7 +109,7 @@
     g.fillStyle = '#fff'; g.font = '600 44px Fraunces, Georgia, serif'; g.fillText('Traveler Ai', 80, 120); g.font = '700 30px Nunito, Arial, sans-serif'; g.globalAlpha = .8;
     g.fillText(year === 'all' ? 'MY TRAVELS, ALL TIME' : 'MY ' + year + ' IN TRAVEL', 80, 175); g.globalAlpha = 1;
     var topMode = Object.keys(s.modes).sort(function (a, b) { return s.modes[b] - s.modes[a]; })[0], top = Object.keys(s.places).sort(function (a, b) { return s.places[b] - s.places[a]; })[0];
-    var rows = [[Math.round(s.km).toLocaleString() + ' km', 'travelled, ' + (s.km / EARTH).toFixed(2) + '× around the world'], [String(s.legs.length), 'journeys'], [String(Object.keys(s.countries).length), 'countries on ' + Object.keys(s.continents).length + ' continent' + (Object.keys(s.continents).length === 1 ? '' : 's')],
+    var rows = [[D(s.km), 'travelled, ' + (s.km / EARTH).toFixed(2) + '× around the world'], [String(s.legs.length), 'journeys'], [String(Object.keys(s.countries).length), 'countries on ' + Object.keys(s.continents).length + ' continent' + (Object.keys(s.continents).length === 1 ? '' : 's')],
       [String(Object.keys(s.days).length), 'days away'], topMode ? [x.modeOf(topMode).label, 'my favourite way to travel'] : null, top ? [top, 'the place I went most'] : null].filter(Boolean);
     rows.forEach(function (r, i) { var y = 960 + i * 62 - (rows.length > 5 ? 60 : 0); g.font = '700 46px Nunito, Arial, sans-serif'; g.fillText(r[0], 80, y); var w = g.measureText(r[0]).width; g.font = '400 30px Nunito, Arial, sans-serif'; g.globalAlpha = .85; g.fillText(r[1], 100 + w, y); g.globalAlpha = 1; });
     g.font = '400 24px Nunito, Arial, sans-serif'; g.globalAlpha = .7; g.fillText('Trip Planner · Travel Tracker · Trip Recorder · your Travel Hacker', 80, H - 60); g.globalAlpha = 1;
