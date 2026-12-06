@@ -1,12 +1,12 @@
 {
   "Rova": {
     "agent": "Rova",
-    "bytes": 30619,
-    "control": "Jarvis Mee Agents",
+    "bytes": 30609,
+    "control": "Mee Agents",
     "global": "MeeRova",
-    "mee_rev": 15,
+    "mee_rev": 16,
     "path": "mee/rova.js",
-    "sha256": "ed65ca4b6a7d6eed85f1e7e4b3693db4e01bdb14988b4e4fcd6446d12991e2fa",
+    "sha256": "f37765b8e697c3af3869e6856a963c1eebbb83d9c1e6d592d1591dd2dd8ea06b",
     "source": "docs/Mee Agents/Rova/rova.js"
   }
 }

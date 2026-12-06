@@ -13,100 +13,188 @@
 <meta name="theme-color" content="#f7f4f6">
 <title>Traveler Ai · every trip, every leg, on record</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<script src="consent.js"></script>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="traveler.css">
 </head>
 <body>
 <a class="skip" href="#app">Skip to the app</a>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="#top" aria-label="Traveler Ai home">
-      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="15" cy="17" r="10" fill="none" stroke="currentColor" stroke-width="2.2"/><ellipse cx="15" cy="17" rx="4.5" ry="10" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".7"/><path d="M3 22 Q15 -2 28 13" fill="none" stroke="#a0308f" stroke-width="2.4" stroke-dasharray="3 2.5" stroke-linecap="round"/><circle cx="28" cy="13" r="2.6" fill="#a0308f"/></svg>
-      <span class="brand-text">Traveler Ai</span>
+    <a class="brand" href="#home" aria-label="Traveler Ai home">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#eaf3fb"/><circle cx="16" cy="16" r="10" fill="none" stroke="#0b3d91" stroke-width="2"/><ellipse cx="16" cy="16" rx="4.5" ry="10" fill="none" stroke="#0b3d91" stroke-width="1.3" opacity=".6"/><path d="M5 21 Q16 0 27 12" fill="none" stroke="#a0308f" stroke-width="2.4" stroke-dasharray="3 2.5" stroke-linecap="round"/><circle cx="27" cy="12" r="2.6" fill="#a0308f"/></svg>
+      <span class="brand-name">Traveler Ai</span>
     </a>
-    <nav class="primary" aria-label="Sections">
-      <a href="#how">How it works</a>
-      <a href="#app">Open the app</a>
+    <nav class="primary" id="primary-nav" aria-label="Sections">
+      <a href="#features">What it does</a>
+      <a href="#map">Travel Map</a>
+      <a href="#app/trips">Plan a Trip</a>
+      <a href="#traveler">Profile</a>
       <a href="#rova">Rova</a>
-      <a href="#privacy">Privacy</a>
+      <a href="#faq">FAQ</a>
     </nav>
+    <span class="hdr-spacer" aria-hidden="true"></span>
   </div>
 </header>
 
 <main id="top">
-  <section class="hero wrap">
-    <div class="hero-copy">
-      <p class="eyebrow">Traveler Ai · travel tracker and assistant</p>
-      <h1>Every trip. Every leg. <em>On record.</em></h1>
-      <p class="lede">Log where you have been and where you are going: flights, trains, boats, bike rides, drives and walks. Keep each trip's hotels, transport, activities, day trips, restaurants, food, drinks, bars, landmarks and spend in one place. Rova, its AI agent, keeps an eye on what is next.</p>
-      <p class="cta"><a class="btn" href="#app">Start a trip log</a> <a class="btn ghost" href="#how">See how it works</a></p>
+
+  <section id="home" class="page logo-stage" aria-label="Traveler Ai">
+    <!-- Home (Logan 2026-12-04, "model the site after noodle ai"): an animated globe where a traveller goes round a route in
+         each mode of travel, then the headline and one way in. Drawn by home.js; a still frame under reduced motion. -->
+    <div class="home-intro">
+      <div class="home-logo">
+        <canvas class="logo" id="home-globe" width="600" height="600" role="img" aria-label="A traveller going round a route on a globe by plane, train, boat, car, bicycle and on foot"></canvas>
+      </div>
+      <div class="home-text">
+        <p class="eyebrow">Trip Planner, Travel Tracker, Trip Recorder and Live Ai Trip Assistant Agent – your Travel Hacker</p>
+        <h1>Every trip. Every leg. <em>On record.</em></h1>
+        <p class="tagline">Plan the trip. Track every leg. Keep it all on record.</p>
+        <div class="actions"><a class="btn primary" href="#app">Start a trip log</a> <a class="btn" href="#features">See what it does</a></div>
+      </div>
     </div>
-    <figure class="hero-mee">
-      <canvas id="rova-hero" width="360" height="420" role="img" aria-label="Rova, the Traveler Ai agent, waving and holding a boarding pass"></canvas>
-      <figcaption>Rova · AI agent <button type="button" class="pause" data-pause="hero" aria-pressed="false">Pause animation</button></figcaption>
+    <!-- The sample Travel Map (64h edit 25; Logan 11:20Z "on the open page, show a sample travel project travel map that
+         displays the robustness of the app"): the real map, opened with ?demo (demo.js) on four sample trips in every
+         mode of travel, playing round and round. Every control works; the visitor's own log is never read or changed. -->
+    <figure class="home-demo">
+      <iframe src="?demo#map" title="A sample Travel Map: four trips by plane, train, boat, car, bicycle and on foot, playing" loading="lazy"></iframe>
+      <figcaption><span>A sample year: four trips, six ways to travel, 22 journeys. Pause, step, zoom, follow, open a place or save a picture.</span> <a href="#map">Your Travel Map</a></figcaption>
     </figure>
   </section>
 
-  <section id="how" class="wrap band">
-    <h2>How it works</h2>
-    <ol class="steps">
-      <li><strong>Make a trip.</strong> Give it a name, a destination and dates. Past, current and upcoming trips sort themselves.</li>
-      <li><strong>Add the legs.</strong> Flight, train, boat, bicycle, car or walking, past or planned. Pick known cities and Traveler Ai estimates the distance.</li>
-      <li><strong>Track the trip.</strong> Hotels, transportation, activities, day trips, restaurants, food, drinks, bars, landmarks and other expenses, each with its date, place, cost and a rating.</li>
-      <li><strong>Ask Rova.</strong> What is next, what it costs so far, how far you have gone by train, what to pack for a ferry day.</li>
-    </ol>
-    <ul class="modes" aria-label="Ways to travel">
-      <li><span aria-hidden="true">✈</span> Flights</li><li><span aria-hidden="true">🚆</span> Trains</li><li><span aria-hidden="true">⛴</span> Boats</li>
-      <li><span aria-hidden="true">🚲</span> Bicycles</li><li><span aria-hidden="true">🚗</span> Cars</li><li><span aria-hidden="true">🚶</span> Walking</li>
-    </ul>
+  <section id="features" class="page wid" aria-labelledby="features-h">
+  <!-- What it does, with How it works folded in (Logan 2026-12-06 09:54Z: "remove how it works, combine into what it
+       does, give it a full overhual with minimal info"): four numbered steps that pop, a short trip with Rova playing under them (showcase.js, 10:01Z), one way in (the ways-to-travel chips left, 09:59Z). -->
+    <div class="wrap-wide">
+      <h2 id="features-h">Every trip. <span>Planned, tracked, on record.</span></h2>
+      <ol class="wid-steps">
+        <li><button type="button" data-scene="0" style="--t:var(--accent-soft)"><i aria-hidden="true">🗺️</i><b>Plan</b><span>Stops, dates, friends, votes.</span></button></li>
+        <li><button type="button" data-scene="1" style="--t:#e2eefa"><i aria-hidden="true">✈️</i><b>Go</b><span>Every journey, on the map.</span></button></li>
+        <li><button type="button" data-scene="2" style="--t:#e3f2e8"><i aria-hidden="true">🧾</i><b>Record</b><span>Costs, miles, splits.</span></button></li>
+        <li><button type="button" data-scene="3" style="--t:#fbeadb"><i aria-hidden="true">💬</i><b>Ask Rova</b><span>With you every step.</span></button></li>
+      </ol>
+      <div class="wid-stage" id="wid-stage" aria-label="A trip with Rova, step by step"></div>
+      <div class="actions"><a class="btn primary" href="#app/trips">Plan a Trip</a><a class="btn" href="#map">See the Travel Map</a></div>
+    </div>
   </section>
 
-  <section id="app" class="app wrap-wide" aria-label="Traveler Ai app">
+  <section id="map" class="page travel" aria-labelledby="map-h">
+  <!-- Travel Map (Logan 2026-12-04 03:00Z: "add Travel Map to the header and build out the travel log feature there"):
+       the route map and the travel log of every journey on one page. Rev 4 (08:32Z "next clean the travel map site and app
+       (to match) ... 1000x functionality and user experience"): one stage with the controls on it, a timeline to drag,
+       places to click, files to drop, one Add menu. The Windows app shows this same page. -->
+  <div class="wrap-wide">
+    <div class="tm-head">
+      <div><h2 id="map-h">Travel Map</h2><p class="small">Every journey you log, travelled on the map in date order.</p><div id="map-inbox" class="tm-inbox"></div></div>
+      <details class="add-menu" id="add-menu">
+        <summary class="btn">Add <span aria-hidden="true">+</span></summary>
+        <div class="menu-list log-actions" role="menu">
+          <button type="button" role="menuitem" id="new-leg"><b>A journey</b><span>Type it in: from, to, when, how</span></button>
+          <label role="menuitem" class="file" title="A screenshot or a photo of a boarding pass, or an Apple Wallet pass (.pkpass). Read on this device only."><b>Scan boarding pass</b><span>A screenshot, a photo or a Wallet pass</span><input type="file" id="scan-pass" accept="image/*,.pkpass,.pkpasses,application/vnd.apple.pkpass,application/vnd.apple.pkpasses" multiple></label>
+          <label role="menuitem" class="file" title="A CSV of past trips: a flight log, an airline or booking export, a spreadsheet, or a Traveler Ai export"><b>Import old trips (CSV)</b><span>A flight log, booking export or spreadsheet</span><input type="file" id="import-csv" accept=".csv,text/csv,text/plain"></label>
+          <p class="hint">Or drop files on the map, or paste a screenshot.</p>
+        </div>
+      </details>
+    </div>
+    <div id="map-stats" class="map-stats" aria-live="polite"></div>
+    <div id="view-map" class="map-view tm-stage">
+      <div class="tm-bar tm-top">
+        <label for="map-trip" class="sr">Trip to play</label><select id="map-trip"><option value="all">All journeys</option></select>
+        <label for="map-year" class="sr">Year to play</label><select id="map-year"><option value="all">Every year</option></select>
+        <span class="tm-grow"></span>
+        <button type="button" class="tm-icon" id="map-key" aria-expanded="false" aria-controls="map-notes" title="Key: what the lines and dots mean, and the keyboard shortcuts">Key</button>
+        <button type="button" class="tm-icon" id="map-poster" aria-expanded="false" aria-controls="map-out" title="Share and save: pictures for a story, a post, a poster or print, a summary, the route for Google Earth. Made on this device.">Share &amp; save</button>
+        <button type="button" class="tm-icon" id="map-full" title="Full screen (F)">Full screen</button>
+      </div>
+      <div id="map-dests" class="tm-dests" aria-label="Destinations: choose one to zoom to it" hidden></div>
+      <div class="tm-canvas">
+        <canvas id="route-map" class="route-map" width="900" height="500" role="img" aria-label="Map of the route, travelled journey by journey in date order"></canvas>
+        <div class="tm-zoom" role="group" aria-label="Zoom">
+          <button type="button" id="map-zin" title="Zoom in (+)" aria-label="Zoom in">+</button>
+          <button type="button" id="map-zout" title="Zoom out (-)" aria-label="Zoom out">&minus;</button>
+          <button type="button" id="map-fit" title="The whole route (0)" aria-label="Show the whole route">&#x2922;</button>
+          <button type="button" id="map-follow" class="tm-follow" aria-pressed="true" title="Following each journey up close (Z). Press to stop.">Follow</button>
+        </div>
+        <div id="map-card" class="tm-card" hidden></div>
+        <div id="map-out" class="tm-out" role="dialog" aria-label="Share and save" hidden>
+          <button type="button" class="tm-x" data-out="close" aria-label="Close">&times;</button>
+          <h4>Share and save</h4>
+          <div class="tm-fmts" role="radiogroup" aria-label="Picture format">
+            <button type="button" role="radio" data-fmt="story" aria-checked="true">Story</button><button type="button" role="radio" data-fmt="square" aria-checked="false">Square</button><button type="button" role="radio" data-fmt="poster" aria-checked="false">Landscape</button><button type="button" role="radio" data-fmt="print" aria-checked="false">Print A3</button>
+          </div>
+          <img id="map-out-preview" class="tm-preview" alt="Preview of the picture">
+          <div class="tm-acts tm-out-acts"><button type="button" class="btn small" data-out="save">Save picture</button><button type="button" class="btn small" data-out="share" hidden>Share</button><button type="button" class="btn small ghost" data-out="copy">Copy summary</button></div>
+          <p class="small tm-files">The route as a file: <button type="button" class="link" data-out="kml">Google Earth (KML)</button> &middot; <button type="button" class="link" data-out="geojson">GeoJSON</button></p>
+          <p id="map-out-msg" class="small tm-out-msg" aria-live="polite"></p>
+        </div>
+        <div id="map-empty" class="tm-empty" hidden></div>
+        <div id="map-drop" class="tm-drop" hidden><b>Drop to add</b><span>Boarding pass pictures, Wallet passes or a CSV of old trips. Read on this device.</span></div>
+        <div id="map-notes" class="map-notes tm-key small" hidden></div>
+      </div>
+      <div class="tm-bar tm-bottom">
+        <button type="button" class="tm-icon" id="map-prev" title="Previous journey (Left arrow)" aria-label="Previous journey">&#9664;&#9664;</button>
+        <button type="button" class="btn small tm-play" id="map-play" aria-pressed="false" title="Play or pause (Space)">Play</button>
+        <button type="button" class="tm-icon" id="map-next" title="Next journey (Right arrow)" aria-label="Next journey">&#9654;&#9654;</button>
+        <div class="tm-seek"><label for="map-seek" class="sr">Where in the route</label><input type="range" id="map-seek" min="0" max="1000" value="1000" step="1"><div id="map-ticks" class="tm-ticks"></div></div>
+        <label for="map-speed" class="sr">Speed</label><select id="map-speed" title="Speed"><option value="0.5">0.5&times;</option><option value="1" selected>1&times;</option><option value="2">2&times;</option><option value="4">4&times;</option></select>
+        <button type="button" class="tm-icon" id="map-restart" title="From the start (Home)" aria-label="From the start">&#8634;</button>
+      </div>
+      <p id="map-now" class="map-now" aria-live="polite"></p>
+      <p id="map-skipped" class="map-skipped small" hidden></p>
+    </div>
+    <!-- trip plan details: a place clicked on the map opens its trip here, at that place (tripdetail.js, edit 26) -->
+    <section id="map-detail" class="tm-detail" aria-label="Trip plan details" aria-live="polite" hidden></section>
+
+    <div id="view-legs" class="travel-log" aria-labelledby="log-h">
+      <div class="detail-head"><h3 id="log-h">Travel log</h3></div>
+      <div id="log-summary" class="log-summary"></div>
+      <div class="toolbar">
+        <label class="inline">Trip <select id="leg-trip-filter"><option value="all">all trips</option></select></label>
+        <label class="inline">Mode <select id="leg-mode-filter"><option value="all">all</option></select></label>
+        <label class="inline">When <select id="leg-when-filter"><option value="all">past and future</option><option value="future">upcoming</option><option value="past">past</option></select></label>
+      </div>
+      <div id="leg-list" class="list"></div>
+    </div>
+  </div>
+  </section>
+
+  <section id="app" class="page app" aria-labelledby="app-h">
+  <div class="wrap-wide">
     <div class="app-head">
-      <h2>Your travel log</h2>
+      <h2 id="app-h">Your travel log</h2>
       <div class="tabs" role="tablist" aria-label="Views">
         <button role="tab" id="tab-trips" aria-controls="view-trips" aria-selected="true">Trips</button>
-        <button role="tab" id="tab-legs" aria-controls="view-legs" aria-selected="false">Journeys</button>
-        <button role="tab" id="tab-map" aria-controls="view-map" aria-selected="false">Map</button>
-        <button role="tab" id="tab-stats" aria-controls="view-stats" aria-selected="false">Stats</button>
+        <button role="tab" id="tab-plan" aria-controls="view-plan" aria-selected="false" hidden>Plan</button>
+        <button role="tab" id="tab-reminders" aria-controls="view-reminders" aria-selected="false">Reminders</button>
+        <button role="tab" id="tab-insights" aria-controls="view-insights" aria-selected="false" hidden>Insights</button>
+        <button role="tab" id="tab-stats" aria-controls="view-stats" aria-selected="false">Travel Log</button>
         <button role="tab" id="tab-rova" aria-controls="view-rova" aria-selected="false">Ask Rova</button>
       </div>
     </div>
 
     <div role="tabpanel" id="view-trips" aria-labelledby="tab-trips">
       <div class="toolbar">
-        <button type="button" class="btn" id="new-trip">New trip</button>
+        <button type="button" class="btn" id="new-trip">Plan a New Trip</button>
+        <button type="button" class="btn ghost" id="smart-paste" title="Paste the text of a flight, train, ferry or hotel confirmation email">Paste a booking</button>
+        <button type="button" class="btn ghost" id="cal-sync" aria-haspopup="dialog" title="Google Calendar and Outlook sync both ways; Apple Calendar and other apps by calendar file">🔄 Sync calendars</button><input type="file" id="import-ics" accept=".ics,text/calendar" hidden>
         <label class="inline">Show <select id="trip-filter"><option value="all">all trips</option><option value="upcoming">upcoming</option><option value="current">on now</option><option value="past">past</option></select></label>
       </div>
       <div id="trip-list" class="list"></div>
       <div id="trip-detail" hidden></div>
     </div>
 
-    <div role="tabpanel" id="view-legs" aria-labelledby="tab-legs" hidden>
-      <div class="toolbar">
-        <button type="button" class="btn" id="new-leg">Add a journey</button>
-        <label class="inline">Mode <select id="leg-mode-filter"><option value="all">all</option></select></label>
-        <label class="inline">When <select id="leg-when-filter"><option value="all">past and future</option><option value="future">upcoming</option><option value="past">past</option></select></label>
-      </div>
-      <div id="leg-list" class="list"></div>
-    </div>
-
-    <div role="tabpanel" id="view-map" aria-labelledby="tab-map" hidden>
-      <div class="map-bar">
-        <label for="map-trip" class="sr">Trip to play</label><select id="map-trip"><option value="all">All journeys</option></select>
-        <button type="button" class="btn small" id="map-play" aria-pressed="false">Play</button>
-        <button type="button" class="btn small ghost" id="map-restart">Restart</button>
-        <label for="map-speed" class="small">Speed</label><select id="map-speed"><option value="0.5">Slow</option><option value="1" selected>Normal</option><option value="2">Fast</option></select>
-      </div>
-      <canvas id="route-map" class="route-map" width="900" height="500" role="img" aria-label="Map of the route, travelled journey by journey in date order"></canvas>
-      <p id="map-now" class="map-now" aria-live="polite"></p>
-      <p id="map-notes" class="map-notes small"></p>
-    </div>
+    <!-- Rev 3 (Logan 2026-12-04, "make this program 100x better, do not hold back"): the trip planner, reminders and insights -->
+    <div role="tabpanel" id="view-plan" aria-labelledby="tab-plan" hidden><div id="plan"></div></div>
+    <div role="tabpanel" id="view-reminders" aria-labelledby="tab-reminders" hidden><div id="reminders"></div></div>
+    <div role="tabpanel" id="view-insights" aria-labelledby="tab-insights" hidden></div>
 
     <div role="tabpanel" id="view-stats" aria-labelledby="tab-stats" hidden>
       <div id="stats"></div>
+      <div id="insights" class="log-insights"></div>   <!-- Insights live on the Travel Log page (Logan 2026-12-06 04:06Z) -->
     </div>
 
     <div role="tabpanel" id="view-rova" aria-labelledby="tab-rova" hidden>
@@ -122,29 +210,148 @@
 
     <div class="data-bar">
       <span id="saved-note">Saved on this device only.</span>
-      <button type="button" class="link" id="export-json">Export (JSON)</button>
-      <button type="button" class="link" id="export-csv">Export trip items (CSV)</button>
+      <span id="offline-note" class="pill" hidden>Offline: everything still works</span>
+      <button type="button" class="link" id="install-app" hidden>Install app</button>
+      <button type="button" class="link" id="export-open" aria-haspopup="dialog">Export</button>
+      <button type="button" class="link" id="export-json" hidden>Export (JSON)</button>
+      <button type="button" class="link" id="export-csv" hidden>Export trip items (CSV)</button>
       <label class="link file">Import (JSON)<input type="file" id="import-json" accept="application/json,.json"></label>
       <button type="button" class="link" id="load-sample">Load a sample trip</button>
       <button type="button" class="link danger" id="clear-all">Clear everything</button>
     </div>
+  </div>
   </section>
 
-  <section id="rova" class="wrap band">
-    <h2>Meet Rova</h2>
-    <p>Rova is the Traveler Ai agent: an AI character in an aviator cap with a compass in hand and a boarding pass at its shoulder. Rova answers from your own log and says so when it does not know. It logs, sums up and reminds. It never books, pays, messages anyone or shares your data: you do the booking.</p>
-    <p class="small">Rova is an AI agent, not a person. Answers come from the trips and journeys saved in this browser; nothing you type here is sent to a server.</p>
+  <section id="trip" class="page trip-page" aria-labelledby="trip-h">
+  <!-- Trip breakdown (Logan 2026-12-04 09:50Z: "add a travel breakdown trip page within each loaded project - show each step,
+       each action, each activity etc that has been appointed to the trip"): one page per trip, #trip/<id>, made by trip.js. -->
+    <div class="wrap-wide"><div id="trip-page"><div class="empty">Open a trip in <a href="#app">the app</a> and choose Trip breakdown.</div></div></div>
   </section>
 
-  <section id="privacy" class="wrap band">
-    <h2>Privacy</h2>
-    <p>Your log is kept in this browser's local storage on this device. Traveler Ai has no account, no server database, no tracking cookies and no analytics. Export a copy to keep it or move it to another device; clearing your browser data clears the log.</p>
+  <section id="traveler" class="page traveler-page" aria-labelledby="traveler-h">
+  <!-- Traveler Profile (Logan 2026-12-05): a handle, social links, confirmed travel, badges, friends and per-field privacy,
+       made by traveler.js. #traveler is your own; #traveler/@handle?card=... is a card someone shared. -->
+    <div class="wrap-wide"><div id="traveler-root"><h2 id="traveler-h">Traveler Profile</h2></div></div>
   </section>
+
+  <section id="journey" class="page trip-page" aria-labelledby="journey-h">
+  <!-- Journey pages (Logan 2026-12-06 02:18Z: "Create a page for every "Journey" / new trip made"): one page per journey,
+       #journey/<id>, made by journey.js, as every trip has #trip/<id>. -->
+    <div class="wrap-wide"><div id="journey-page"><div class="empty">Open a journey from <a href="#map">your journeys</a> and choose Page.</div></div></div>
+  </section>
+
+  <section id="rova" class="page hero" aria-labelledby="rova-h">
+    <div class="wrap">
+      <h2 id="rova-h" class="h1">Meet Rova.</h2>
+      <figure class="hero-mee">
+        <canvas id="rova-hero" width="360" height="420" role="img" aria-label="Rova, the Traveler Ai agent, waving and holding a boarding pass"></canvas>
+        <figcaption>Rova · AI agent <button type="button" class="pause" data-pause="hero" aria-pressed="false">Pause animation</button></figcaption>
+      </figure>
+      <p class="lede"><strong>Your trip assistant, in an aviator cap.</strong> Rova is the Traveler Ai agent, with a compass in hand and a boarding pass at its shoulder. It logs, sums up and reminds. You do the booking.</p>
+      <div class="grid">
+        <div class="card"><h3>Honest</h3><p>Answers come from your own log.</p></div>
+        <div class="card"><h3>Hands off</h3><p>It never books, pays or messages anyone.</p></div>
+        <div class="card"><h3>Private</h3><p>Nothing you type is sent to a server.</p></div>
+        <div class="card"><h3>An AI</h3><p>Rova is an AI agent, not a person.</p></div>
+      </div>
+      <div class="actions"><a class="btn primary" href="#app">Ask Rova in the app</a></div>
+    </div>
+  </section>
+
+  <section id="faq" class="page" aria-labelledby="faq-h">
+    <div class="wrap">
+      <h2 id="faq-h">What travellers ask first.</h2>
+      <div class="faq-list">
+        <details><summary>What is Traveler Ai?</summary><p>A trip planner, travel tracker and trip recorder in one, with Rova, an AI agent, to answer questions about your trips. It runs in your browser.</p></details>
+        <details id="faq-log"><summary>Where is my log kept?</summary><p>In this browser's local storage, on this device. Without signing in, there is no account and nothing is sent; there are no tracking cookies and no analytics. Clearing your browser data clears the log, so export a copy to keep it.</p><p>The Travel Map's globe asks OpenFreeMap for map pictures of the places on screen, as any web map does. Your journeys are drawn on top in this browser and are never sent. Offline, the drawn map is used instead. Map data &copy; OpenStreetMap contributors.</p><p>Signing in is optional. If you sign in, your travel profiles and their logs are also kept in your Traveler Ai account, so they follow you to any device and you can share a trip, and a count of the pages and features you open (for example Travel Map, Share &amp; save, Scan) is kept so we can see how Traveler Ai is used. Pictures stay on this device. Download it all, or archive the account, from Account at any time.</p><p>More in <a href="#privacy">Privacy</a> and <a href="#cookies">Cookies</a>.</p></details>
+        <details><summary>Can I move my log to another device?</summary><p>Yes. Sign in on both and it syncs by itself, or export it as a JSON file and import it on the other device. Trip items also export as a CSV for a spreadsheet.</p></details>
+        <details><summary>What is a Traveler Profile?</summary><p>Your traveller page: a handle, a picture, a bio, your social links, and the travel you have done, worked out from your log (countries, cities, distance, trips and badges). You choose who sees each part: Public, Friends or Only me. Under Add a friend, copy your card link to send, or paste the link a friend sent you. Distances show in miles unless you switch to km on your profile.</p></details>
+        <details><summary>Does Rova book or pay for anything?</summary><p>No. Rova logs, sums up and reminds. It never books, pays, messages anyone or shares your data. You do the booking.</p></details>
+        <details><summary>How are distances worked out?</summary><p>As a straight-line estimate between known cities, marked "est." Type your own distance for an exact figure.</p></details>
+        <details><summary>Does it work offline, and on my phone?</summary><p>Yes. Open the site once and it keeps working with no connection. Use "Install app" (or your browser's Add to Home Screen) to keep it on your phone or desktop like an app.</p></details>
+        <details><summary>Can it read my bookings?</summary><p>Paste the text of a flight, train, ferry or hotel confirmation, or sync your Google or Outlook calendar (or read a calendar file, .ics, from Apple Calendar or any other app), and Traveler Ai turns it into journeys and stays after showing you a preview. It is read on your device and only the route, dates, times, booking reference and total are kept.</p></details>
+        <details><summary>Can it plan my trip and keep me on budget?</summary><p>The Plan tab lays out each trip day by day, checks for gaps (a night with no stay, a route that does not join up, the passport six-month rule), tracks the budget with your own exchange rates, splits costs between travel companions, builds a packing list from the trip and gives a jet lag plan. Add it all to your calendar with alarms in one click.</p></details>
+        <details><summary>Is it travel advice?</summary><p>No. Traveler Ai is not travel, visa, health or legal advice. Check those with the official sources for your trip.</p></details>
+      </div>
+      <div class="actions"><a class="btn primary" href="#app">Start a trip log</a></div>
+    </div>
+  </section>
+
+  <section id="privacy" class="page legal" aria-labelledby="privacy-h">
+    <div class="wrap">
+      <h2 id="privacy-h">Privacy</h2>
+      <p class="legal-date">Last updated 4 December 2026. Draft for attorney review.</p>
+      <p>Traveler Ai keeps your travel log (trips, journeys, places, costs, ratings, notes, reminders and profiles) in this browser's storage on your device. It is not sent to us or to anyone else. You can export it as a file, import it, or clear it at any time; clearing your browser's site data deletes it.</p>
+      <p>Calendar sync, only if you connect a calendar: this page signs in to Google or Microsoft in a window of theirs and then talks to them directly, not through Traveler Ai. It writes your journeys, stays, plans and reminders (titles, dates, times, places and notes) to a calendar called "Traveler Ai" in your account, and reads the events in your main calendar from the last and next 12 months to find travel, keeping only the ones you tick. With Google it asks for two permissions: calendars it creates (calendar.app.created) and reading events (calendar.events.readonly). With Microsoft it asks for Calendars.ReadWrite. The sign-in is held only while the page is open. What Google or Microsoft does with your calendar is under their own privacy policies. Disconnect at any time in Sync calendars, and remove the access in your Google or Microsoft account settings.</p>
+      <p>Travelling together: votes on a trip’s activities stay on this device, and who paid and who shares a cost are part of the trip in your log. When you are signed in, your votes are also kept with your account so the trip’s other travellers see them. Nothing is sent to anyone else, and no money moves: “Mark paid” only records that a friend paid you back.</p>
+      <p>Your Traveler Profile (handle, bio, social links and privacy choices) is kept on this device too. When you share your card, the link itself carries only the parts you set to Public and Friends; we do not store it. Photos you add to your Passport stamps are kept in this browser only, saved again without the place, time and camera details hidden in them, and never go into a card link. Upcoming trips are kept to you unless you change that, and even then a card shows only the destination and month.</p>
+      <p>Boarding pass and receipt scanning reads the picture in your browser. Nothing is uploaded, and the passenger name and booking code are not kept.</p>
+      <p>Two outside services are reached, unless you choose "device only" on the cookie note: OpenFreeMap (the map tiles, from OpenStreetMap data) when the map loads, and country.is, asked once a visit for the country of your connection so a new trip starts in your local currency. Like any web request, each receives your IP address and browser details, under its own privacy terms. Neither receives anything from your travel log. With "device only", a new trip takes its currency from your browser's language and region instead. When you invite a friend to a trip while signed in, Traveler Ai sends them one email: their address and the trip's name, route and dates go to our account service and our email provider (useSend) for that, and are kept with your account so you can see what went out. The friend gets nothing more unless you invite them again. The typefaces are served by this site.</p>
+      <p>Rova, the assistant on the page, is automated and runs in your browser. There are no ads, no analytics and no selling or sharing of personal information.</p>
+      <p>Signing in is optional. Your email and password are kept by our sign-in provider (Supabase, in the United States). Signed in, your travel profiles and their logs (trips, journeys, items, reminders, packing lists, wishes, settings and paybacks) are kept in your account so they follow you to any device; each trip's list of invited email addresses stays on your device. Your Traveler Profile card is published under its handle with only the parts you set to Public and Friends, and the account shows the Friends parts and your past trips only to friends you accepted, by the levels you chose. Trips you share, and journeys or items you assign to someone, are seen by those people only; votes on a trip's activities are seen by the people on that trip. The account never keeps passport, ID or card numbers: a record holding one is refused. For signed-in people, the names of the pages and features opened, the travel profile in use and the time are also recorded for up to a year, so we can see how Traveler Ai is used. You can download everything your account holds from Account at any time, or archive the account: it and its profiles are hidden from everyone at once, and kept, so signing in again can restore them. Traveler Ai does not erase account records; to ask for that, open an issue on the project page.</p>
+      <p>Your rights: you can see, export, correct or delete everything Traveler Ai holds about you, because it is on your device. Where the law of your country (for example the GDPR in the EU and UK, or California's CCPA) gives you rights over data a service holds, you can use them by opening an issue on the <a href="https://github.com/Logankenney/Traveler-Ai/issues">project page</a>. Traveler Ai is not meant for children under 13 and does not knowingly collect their information. We do not respond to "Do Not Track" signals because nothing is tracked.</p>
+      <p>Traveler Ai is run from the United States. If this page changes, the date above changes with it. See also <a href="#cookies">cookies</a> and <a href="#disclosures">disclosures</a>.</p>
+    </div>
+  </section>
+
+  <section id="cookies" class="page legal" aria-labelledby="cookies-h">
+    <div class="wrap">
+      <h2 id="cookies-h">Cookies and tracking</h2>
+      <p class="legal-date">Last updated 4 December 2026. Draft for attorney review.</p>
+      <p>Traveler Ai sets no cookies and does no tracking. It uses your browser's own storage, on your device, for what it needs to work:</p>
+      <ul class="legal-list">
+        <li><b>traveler-ai.v1</b>, and one per extra profile: your travel log.</li>
+        <li><b>traveler-ai-profiles</b>: the list of travel profiles and which one is in use.</li>
+        <li><b>traveler-ai-passport</b> (this browser's IndexedDB): the photos you add to stamps in your Passport, only if you add them.</li>
+        <li><b>ta.traveler</b>: your Traveler Profile (handle, bio, social links, privacy choices, saved friends' cards and the trip invites you sent).</li>
+        <li><b>ta.maplook</b>: the map look you chose (Map, Light or Night).</li>
+        <li><b>ta-consent</b>: your answer to the cookie note.</li>
+        <li><b>ta.calsync</b>: which calendars you synced, which of their events are Traveler Ai's, and which travel events were already offered to you, only if you connect a calendar. Your calendar sign-in itself is never saved.</li>
+        <li><b>ta.units</b>: miles or kilometres, only once you choose kilometres.</li>
+        <li><b>ta.session</b>: keeps you signed in, only if you sign in.</li>
+        <li><b>ta.cloud</b>: when your log last synced with your account, which version of each record is already there, and the trips shared with you, only if you sign in.</li>
+        <li><b>ta.invite</b> (for this visit only, in session storage): a trip invite link you opened, until you join or close it.</li>
+        <li><b>ta.votes</b>: your votes on a trip’s activities (yes, maybe or no), on this device. Signed in, they are also kept with your account so the trip’s other travellers see them.</li>
+        <li><b>ta.country</b> (for this visit only, in session storage): the country of your connection, after "allow", so a new trip starts in your currency.</li>
+        <li><b>traveler-ai.notified</b>: the day reminders were last shown, only if you turn on notifications.</li>
+        <li>An offline copy of the site's own files (and, if allowed, its fonts) in the browser's cache, so it opens with no connection. It never holds your travel log.</li>
+      </ul>
+      <p>These stay until you clear them. Only when you sign in does your travel log go to your account (see <a href="#privacy">Privacy</a>).</p>
+      <p>Outside services: OpenFreeMap map tiles see your IP address when the map loads, and country.is sees it once a visit to say which country a new trip is made in. Choose "allow" to use them, or "device only" for the plain drawn map, with nothing leaving the browser. <button type="button" class="linkish" data-cookie-choice>Change your cookie choice</button>.</p>
+    </div>
+  </section>
+
+  <section id="disclosures" class="page legal" aria-labelledby="disclosures-h">
+    <div class="wrap">
+      <h2 id="disclosures-h">Disclosures</h2>
+      <p class="legal-date">Last updated 4 December 2026. Draft for attorney review.</p>
+      <p>Traveler Ai is an independent project. It is not affiliated with, endorsed by or sponsored by any airline, rail, ferry or bus company, Google, Apple or OpenStreetMap; their names and marks belong to them and appear only to describe journeys.</p>
+      <p>Distances are straight-line estimates between known places, marked "est.". Time zones, passport, visa and other reminders are general guidance. Traveler Ai is not travel, visa, health, legal or financial advice: check the official sources for your trip. Rova is an automated assistant, not a person, and can be wrong.</p>
+      <p>Traveler Ai is provided as is, without warranties, and is used at your own risk; your travel log is yours to back up.</p>
+      <p>Open-source parts, with thanks: MapLibre GL JS (BSD 3-Clause), zxing-wasm (MIT) and tesseract.js (Apache 2.0). Map data © OpenStreetMap contributors (ODbL), tiles by OpenFreeMap.</p>
+    </div>
+  </section>
+
 </main>
 
-<footer class="wrap foot">
-  <p>Traveler Ai · a project built and kept in Jarvis. Rova is drawn by <code>mee/rova.js</code>, published from Jarvis Mee Agents.</p>
-  <p class="small">Distances are straight-line estimates between known cities; enter your own for exact figures. Not travel, visa, health or legal advice.</p>
+<footer class="foot">
+  <div class="wrap">
+    <span>© 2026 Traveler Ai</span>
+    <nav aria-label="Footer">
+      <a href="#features">What it does</a>
+      <a href="#map">Travel Map</a>
+      <a href="#app">Open the app</a>
+      <a href="#traveler">Profile</a>
+      <a href="#rova">Rova</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <nav class="foot-legal" aria-label="Legal">
+      <a href="#privacy">Privacy</a>
+      <a href="#cookies">Cookies</a>
+      <a href="#disclosures">Disclosures</a>
+      <button type="button" class="linkish foot-cookie" data-cookie-choice>Cookie choice</button>
+    </nav>
+  </div>
 </footer>
 
 <dialog id="dlg">
@@ -159,8 +366,36 @@
 <datalist id="cities"></datalist>
 <script src="mee/rova.js"></script>
 <script src="cities.js"></script>
+<script src="places.js"></script>
+<script src="scan.js"></script>
+<script src="demo.js"></script>
 <script src="app.js"></script>
+<script src="group.js"></script>
 <script src="world.js"></script>
 <script src="map.js"></script>
+<script src="basemap.js"></script>
+<script src="tripdetail.js"></script>
+<script src="account-config.js"></script>
+<script src="calendar-config.js"></script>
+<script src="account.js"></script>
+<script src="cloudsync.js"></script>
+<script src="trip.js"></script>
+<script src="journey.js"></script>
+<script src="home.js"></script>
+<script src="showcase.js"></script>
+<script src="planner.js"></script>
+<script src="michelin-data.js"></script>
+<script src="michelin.js"></script>
+<script src="destinations.js"></script>
+<script src="country.js"></script>
+<script src="docs.js"></script>
+<script src="insights.js"></script>
+<script src="smartimport.js"></script>
+<script src="receipts.js"></script>
+<script src="rova-plus.js"></script>
+<script src="traveler.js"></script>
+<script src="passport.js"></script>
+<script src="calsync.js"></script>
+<script src="pwa.js"></script>
 </body>
 </html>

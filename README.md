@@ -15,7 +15,6 @@ Served by GitHub Pages from `main`, folder `/ (root)`: <https://logankenney.gith
 
 ## Source of truth
 
-This site is built and kept in Jarvis (`products/traveler-ai/site/` in the Jarvis repository) and copied here; a change is
-made in Jarvis first. Rova is drawn by `mee/rova.js`, a copy published from Jarvis Mee Agents (the control copy). Do not
-edit it here: change it in Jarvis and republish. The `Mee agent copy check` workflow fails if the copy no longer matches
-`mee/SOURCE.json`.
+This site is built and kept in a private source repository and copied here; a change is made there first. Rova is
+drawn by `mee/rova.js`, a published copy of its control copy. Do not edit it here: change the control copy and republish.
+The `Mee agent copy check` workflow fails if the copy no longer matches `mee/SOURCE.json`.
