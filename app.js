@@ -221,7 +221,8 @@
   // new trip. It leads the route but is not one of the 50 destinations, and the Destinations layer does not count it.
   function tripRoute(t) { return [t.origin || ''].concat(t.stops || [], t.destination ? [t.destination] : []).filter(Boolean); }
   function homeCity() { var p = prof.profiles.filter(function (q) { return q.id === prof.active; })[0]; return (p && p.homeCity) || ''; }
-  function stopRow(v) { return '<div class="stop-row"><input name="stop" type="text" list="cities" maxlength="80" aria-label="Transiting city" placeholder="A city on the way" value="' + esc(v) + '">' +
+  function stopRow(v) { return '<div class="stop-row"><span class="stop-grip" draggable="true" title="Drag to reorder" aria-hidden="true">⠿</span><input name="stop" type="text" list="cities" maxlength="80" aria-label="Transiting city" placeholder="A city on the way" value="' + esc(v) + '">' +
+    '<button type="button" class="btn small ghost stop-mv" data-stop-mv="-1" aria-label="Move up" title="Move up">↑</button><button type="button" class="btn small ghost stop-mv" data-stop-mv="1" aria-label="Move down" title="Move down">↓</button>' +
     '<button type="button" class="btn small ghost" data-stop-del aria-label="Remove this location">×</button></div>'; }
   // Invites are sent by Traveler Ai (Logan 2026-12-06 02:06Z: "this invite will be sent by Traveler Ai"): account.js hands
   // them to the trip-invite function, which emails the friend. Until sign-in is on, or while signed out, an invite waits
@@ -270,7 +271,15 @@
     var box = $('#stops'), count = $('#stop-count');
     function recount() { var n = box.children.length + 1; $('#stops-field').hidden = n < 2; $('#add-stop').disabled = n >= MAX_DEST; count.textContent = n > 1 ? n + ' of ' + MAX_DEST + ' destinations' : ''; }
     $('#add-stop').addEventListener('click', function () { if (box.children.length + 1 >= MAX_DEST) return; box.insertAdjacentHTML('beforeend', stopRow('')); recount(); box.lastChild.querySelector('input').focus(); });
-    box.addEventListener('click', function (e) { var b = e.target.closest('[data-stop-del]'); if (b) { b.parentNode.remove(); recount(); } });
+    box.addEventListener('click', function (e) { var b = e.target.closest('[data-stop-del]'); if (b) { b.parentNode.remove(); recount(); }
+      var mv = e.target.closest('[data-stop-mv]'); if (mv) { moveStop(mv.parentNode, +mv.dataset.stopMv); mv.focus(); } });
+    // reorder the transiting cities (Logan 2026-12-06 03:40Z): the ↑ ↓ buttons, Alt + ↑/↓ in a box, or drag by the grip
+    function moveStop(row, by) { var to = by < 0 ? row.previousElementSibling : row.nextElementSibling; if (!to) return; box.insertBefore(row, by < 0 ? to : to.nextSibling); }
+    box.addEventListener('keydown', function (e) { if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target.name === 'stop') { e.preventDefault(); moveStop(e.target.parentNode, e.key === 'ArrowUp' ? -1 : 1); e.target.focus(); } });
+    var dragRow = null;
+    box.addEventListener('dragstart', function (e) { if (!e.target.closest || !e.target.closest('.stop-grip')) return; dragRow = e.target.closest('.stop-row'); dragRow.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', ''); } catch (er) { /* old browsers */ } });
+    box.addEventListener('dragover', function (e) { if (!dragRow) return; e.preventDefault(); var over = e.target.closest('.stop-row'); if (!over || over === dragRow) return; var r = over.getBoundingClientRect(); box.insertBefore(dragRow, e.clientY > r.top + r.height / 2 ? over.nextSibling : over); });
+    box.addEventListener('dragend', function () { if (dragRow) dragRow.classList.remove('dragging'); dragRow = null; });
     recount();
     function addInvite() { var inp = $('#invite-email'), email = inp.value.trim().toLowerCase();
       if (!EMAIL.test(email)) { $('#dlg-err').textContent = 'That email address does not look right.'; inp.focus(); return; }

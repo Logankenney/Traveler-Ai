@@ -97,3 +97,9 @@
 .tp-placeholder { color: var(--fg-2); opacity: .55; }
 /* the header's eight links on a phone (Plan a Trip, Profile): they scroll sideways rather than run off the screen */
 @media (max-width: 760px) { nav.primary { overflow-x: auto; justify-content: flex-start; gap: .9rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; } nav.primary::-webkit-scrollbar { display: none; } nav.primary a { flex: none; } }
+
+/* the trip form: reorder transiting cities (↑ ↓, Alt + arrows, drag by the grip) */
+#dlg .stop-grip { cursor: grab; color: var(--muted, #888); font-size: 18px; line-height: 1; padding: 0 2px; user-select: none; }
+#dlg .stop-row.dragging { opacity: .5; }
+#dlg .stop-row .stop-mv { padding-left: 8px; padding-right: 8px; }
+#dlg .stop-row:first-child .stop-mv[data-stop-mv="-1"], #dlg .stop-row:last-child .stop-mv[data-stop-mv="1"] { visibility: hidden; }
