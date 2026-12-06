@@ -652,3 +652,4 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .tp-mylink summary { font-size: 14px; font-weight: 700; color: var(--accent); padding: 6px 0; }
 .tp-mylink summary::after { content: ""; } .tp-mylink p { padding-bottom: 4px; }
 .tp-fr-link a { color: var(--accent); font-weight: 700; text-decoration: none; }
+#dlg .pill.cancel { background: #fbe9df; color: var(--warn); }
