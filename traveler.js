@@ -13,7 +13,7 @@
 // No sign-in is needed: a card goes out as a link (#traveler/@handle?card=...) and a friend is a card you saved. When the
 // account service is turned on (account-config.js) and you are signed in, the profile is published under its handle,
 // handles are checked for uniqueness, and friend requests are sent and accepted by handle; the database keeps each
-// card to the people allowed to see it (db/traveler-profiles.sql). Trip invites (the trip form's email invite) are
+// card to the people allowed to see it (supabase/migrations). Trip invites (the trip form's email invite) are
 // recorded here through TravelerAi.traveler.invite() so an accepted invite can become a friend with shared travel.
 (function () {
   'use strict';
@@ -127,7 +127,10 @@
   function base() { return location.origin && location.origin !== 'null' && !HOOK ? location.origin + location.pathname : 'https://logankenney.github.io/Traveler-Ai/'; }
   function link(level, extra) { var t = me(); return base() + '#traveler/@' + t.handle + '?card=' + enc(card(level)) + (extra || ''); }
 
-  // ---- the account service, when it is on and you are signed in (db/traveler-profiles.sql) ---------------------------
+  // ---- the account service, when it is on and you are signed in (supabase/migrations) ------------------------------
+  // Each travel profile publishes under its own handle; the database applies the same privacy levels (vis) to the trips
+  // it stores, so it gets them too: only the known sections and levels.
+  function visOut(t) { var v = {}; FIELDS.forEach(function (f) { var l = (t.vis || {})[f[0]] || f[2]; if (/^(public|friends|private)$/.test(l)) v[f[0]] = l; }); return v; }
   var cloud = (function () {
     var C = window.TA_ACCOUNT || {}, on = !!(C.url && C.key) && !HOOK && !DEMO, t0 = 0;
     function sess() { try { var s = JSON.parse(localStorage.getItem('ta.session') || 'null'); return s && s.token && Date.now() < s.until ? s : null; } catch (e) { return null; } }
@@ -137,14 +140,14 @@
         .then(function (r) { return r.text().then(function (x) { var d = null; try { d = x ? JSON.parse(x) : null; } catch (e) { d = x; } if (!r.ok) throw new Error((d && (d.message || d.msg)) || 'Error ' + r.status); return d; }); }); }
     return {
       ready: function () { return on && !!sess(); },
-      free: function (h) { return this.ready() ? call('/rest/v1/rpc/ta_handle_free', { h: h }) : Promise.resolve(null); },
+      free: function (h) { return this.ready() ? call('/rest/v1/rpc/ta_handle_free', { h: h, p_profile: pid() }) : Promise.resolve(null); },
       publish: function () { var t = me(); if (!this.ready() || !t.handle) return; clearTimeout(t0);
-        t0 = setTimeout(function () { call('/rest/v1/rpc/ta_profile_publish', { h: t.handle, card_public: card('public'), card_friends: card('friends') }).catch(function () { /* tried again on the next change */ }); }, 1500); },
-      request: function (h) { return call('/rest/v1/rpc/ta_friend_request', { h: h }); },
-      respond: function (h, yes) { return call('/rest/v1/rpc/ta_friend_respond', { h: h, accept: !!yes }); },
-      friends: function () { return this.ready() ? call('/rest/v1/rpc/ta_my_friends', {}) : Promise.resolve(null); },
+        t0 = setTimeout(function () { call('/rest/v1/rpc/ta_profile_publish', { h: t.handle, card_public: card('public'), card_friends: card('friends'), p_profile: pid(), p_vis: visOut(t) }).catch(function () { /* tried again on the next change */ }); }, 1500); },
+      request: function (h) { return call('/rest/v1/rpc/ta_friend_request', { h: h, p_from: pid() }); },
+      respond: function (h, yes) { return call('/rest/v1/rpc/ta_friend_respond', { h: h, accept: !!yes, p_as: pid() }); },
+      friends: function () { return this.ready() ? call('/rest/v1/rpc/ta_my_friends', { p_profile: pid() }) : Promise.resolve(null); },
       find: function (q) { return call('/rest/v1/rpc/ta_find_travelers', { q: q }); },
-      suggest: function () { return this.ready() ? call('/rest/v1/rpc/ta_friend_suggestions', {}) : Promise.resolve(null); }
+      suggest: function () { return this.ready() ? call('/rest/v1/rpc/ta_friend_suggestions', { p_profile: pid() }) : Promise.resolve(null); }
     };
   })();
   function syncFriends() {                                     // the account's friendships, merged into the saved cards

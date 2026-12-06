@@ -132,3 +132,9 @@ nav.primary a .rem-badge { margin-left: 2px; line-height: 18px; vertical-align: 
 
 /* Insights on the Travel Log page: a little air between the totals and the insights */
 #view-stats .log-insights { margin-top: 28px; }
+
+/* Shared with you (cloudsync.js): trips other travellers shared with this profile */
+.cloud-shared { margin: 0 0 14px; padding: 12px 14px; border: 1px dashed var(--rule, #d9dee7); border-radius: 14px; background: rgba(46, 125, 210, .05); }
+.cloud-shared h4 { margin: 0 0 8px; font-size: .95rem; }
+.cloud-shared .cloud-trip + .cloud-trip { margin-top: 8px; }
+.acct-sync { margin: 6px 0 10px; }
