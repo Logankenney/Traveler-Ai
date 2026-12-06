@@ -39,19 +39,22 @@
   function payer(r) { return r.paidBy || r.by || meId(); }
   function shares(t, r) { var s = Array.isArray(r.split) && r.split.length ? r.split : travellers(t).map(function (p) { return { who: p.who, share: 1 }; });
     return s.filter(function (q) { return q && q.who && +q.share > 0; }); }
+  // rounded to the currency's own smallest unit: no cents in yen (Example_Trip stress test, 12-06)
+  function dp(cur) { try { return new Intl.NumberFormat('en', { style: 'currency', currency: cur }).resolvedOptions().maximumFractionDigits; } catch (e) { return 2; } }
+  function rnd(v, cur) { var f = Math.pow(10, dp(cur)); return Math.round(v * f) / f; }
   function balances(t) { var x = X(), m = {};   // { currency: { who: { paid, share } } }
     function at(cur, who) { cur = (cur || t.currency || 'USD').toUpperCase(); m[cur] = m[cur] || {}; return m[cur][who] = m[cur][who] || { paid: 0, share: 0 }; }
     costed(t).forEach(function (r) { var c = x.num(r.cost), s = shares(t, r), w = s.reduce(function (a, q) { return a + +q.share; }, 0) || 1;
       at(r.currency, payer(r)).paid += c; s.forEach(function (q) { at(r.currency, q.who).share += c * q.share / w; }); });
     (x.db.settles || []).filter(function (s) { return s.tripId === t.id; }).forEach(function (s) { var a = x.num(s.amount); at(s.currency, s.from).paid += a; at(s.currency, s.to).paid -= a; });
     var out = []; Object.keys(m).forEach(function (cur) { Object.keys(m[cur]).forEach(function (who) { var b = m[cur][who];
-      out.push({ who: who, currency: cur, paid: b.paid, share: b.share, net: Math.round((b.paid - b.share) * 100) / 100 }); }); });
+      out.push({ who: who, currency: cur, paid: b.paid, share: b.share, net: rnd(b.paid - b.share, cur) }); }); });
     return out; }
   function settle(list) { var by = {}, out = [];   // the fewest payments: the biggest debtor pays the biggest creditor, again and again
     list.forEach(function (b) { (by[b.currency] = by[b.currency] || []).push({ who: b.who, net: b.net }); });
     Object.keys(by).forEach(function (cur) { var d = by[cur].filter(function (b) { return b.net < -0.005; }).sort(function (a, b) { return a.net - b.net; }),
       c = by[cur].filter(function (b) { return b.net > 0.005; }).sort(function (a, b) { return b.net - a.net; });
-      while (d.length && c.length) { var amt = Math.min(-d[0].net, c[0].net); amt = Math.round(amt * 100) / 100;
+      while (d.length && c.length) { var amt = Math.min(-d[0].net, c[0].net); amt = rnd(amt, cur);
         out.push({ from: d[0].who, to: c[0].who, amount: amt, currency: cur }); d[0].net += amt; c[0].net -= amt;
         if (d[0].net > -0.005) d.shift(); if (c[0].net < 0.005) c.shift(); } });
     return out; }
