@@ -239,7 +239,7 @@
     var TA = window.TravelerAi;
     if (!TA.sendInvite || !(TA.signedIn && TA.signedIn())) { inv.status = 'waiting'; if (done) done(); return; }
     inv.status = 'sending'; delete inv.error; if (done) done();
-    TA.sendInvite({ email: inv.email, trip: t.name || '', route: tripRoute(t), starts: t.start || '', ends: t.end || '', from: profileName() })
+    TA.sendInvite({ email: inv.email, tripId: t.id, trip: t.name || '', route: tripRoute(t), starts: t.start || '', ends: t.end || '', from: profileName() })
       .then(function (r) { inv.status = 'sent'; inv.sent = today(); if (r && r.id) inv.inviteId = String(r.id); },
             function (e) { var m = String((e && e.message) || e); inv.status = /sign in/i.test(m) ? 'waiting' : 'failed'; inv.error = m.slice(0, 120); })
       .then(function () { if (done) done(); }); }

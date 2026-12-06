@@ -1,9 +1,11 @@
 // Traveler Ai accounts and access reports (Logan 2026-12-04 10:50Z "can we create a log in for tracking and pull acess
 // reporting?", 11:05Z "2 for now": a hosted sign-in on the site). Sign-in is optional and the site works the same without
 // it. A signed-in traveller's visits are counted: signing in and out, which page they open (Home, Travel Map, the app,
-// a trip page, Rova, FAQ) and which feature they use (Share & save, scan, import, add, tour, map look). Only the page or
-// feature name and the time go to the account service, never a trip, a place, a journey or a picture: the travel log
-// stays in this browser. The owner sees the Access report (who signed in, when last seen, the pages and features used,
+// a trip page, Rova, FAQ) and which feature they use (Share & save, scan, import, add, tour, map look): only the page or
+// feature name and the time, never a trip, a place, a journey or a picture. Every row names the travel profile in use.
+// Signed in, each travel profile and its log are also kept in the account (cloudsync.js, 2026-12-06 "lets get profiles
+// live"), so they follow the traveller to any device and trips can be shared; Only me fields of the Traveler Profile
+// still never leave the device. The owner sees the Access report (who signed in, when last seen, the pages and features used,
 // by day) and can save it as CSV. The rules that keep each person to their own rows and the report to the owner live in
 // the database (docs/traveler-ai/account/supabase.sql). Until account-config.js names the service, nothing here shows
 // and nothing is sent. The Windows app does not sign in.
@@ -45,7 +47,7 @@
     try { if (TA.profiles.link) TA.profiles.link(id, uuid); else { var m = JSON.parse(store.getItem('traveler-ai-accounts') || '{}'); m[id] = uuid; store.setItem('traveler-ai-accounts', JSON.stringify(m)); } } catch (e) { /* profiles not ready */ }
   }
   function log(event, detail) {
-    if (!session()) return; queue.push({ event: event, page: page(), detail: String(detail || '').slice(0, 40), profile: profile(), at: new Date().toISOString() });
+    if (!session()) return; queue.push({ event: event, page: page(), detail: String(detail || '').slice(0, 40), profile: profile() || 'me', at: new Date().toISOString() });
     clearTimeout(flushT); flushT = setTimeout(flush, 8000); if (queue.length >= 20) flush();
   }
   function flush(leaving) {
@@ -73,11 +75,11 @@
   function signInForm(mode) {
     mode = mode || 'in'; clear();
     dlg.appendChild(el('h3', { id: 'acct-h' }, mode === 'up' ? 'Create your account' : mode === 'reset' ? 'Reset your password' : 'Sign in'));
-    dlg.appendChild(el('p', { class: 'small' }, 'Optional. Your travel log stays in this browser either way; signing in only lets us see which pages and features you use, never your trips.'));
+    dlg.appendChild(el('p', { class: 'small' }, 'Optional. Signed in, your travel profiles and log are kept in your Traveler Ai account so they follow you to any device, friends can find you by handle, and you can share a trip. Only me fields never leave this device.'));
     var f = el('form', { class: 'acct-form' }), em = el('input', { type: 'email', name: 'email', required: '', autocomplete: 'email', placeholder: 'you@example.com', 'aria-label': 'Email' }),
         pw = el('input', { type: 'password', name: 'password', minlength: '8', autocomplete: mode === 'up' ? 'new-password' : 'current-password', placeholder: 'Password (8 or more characters)', 'aria-label': 'Password' });
     f.appendChild(em); if (mode !== 'reset') { pw.required = true; f.appendChild(pw); }
-    if (mode === 'up') { var lab = el('label', { class: 'small acct-ok' }), cb = el('input', { type: 'checkbox', required: '' }); lab.appendChild(cb); lab.appendChild(document.createTextNode(' I agree that my sign-ins and the pages and features I use are recorded (see "Where is my log kept?" in the FAQ).')); f.appendChild(lab); }
+    if (mode === 'up') { var lab = el('label', { class: 'small acct-ok' }), cb = el('input', { type: 'checkbox', required: '' }); lab.appendChild(cb); lab.appendChild(document.createTextNode(' I agree that my travel profiles and log are kept in my account, and that my sign-ins and the pages and features I use are recorded (see "Where is my log kept?" in the FAQ).')); f.appendChild(lab); }
     f.appendChild(el('button', { type: 'submit', class: 'btn' }, mode === 'up' ? 'Create account' : mode === 'reset' ? 'Email me a reset link' : 'Sign in'));
     f.appendChild(el('p', { class: 'small acct-msg', role: 'status' }));
     var alt = el('p', { class: 'small acct-alt' });
@@ -87,21 +89,33 @@
     f.onsubmit = function (ev) {
       ev.preventDefault(); var email = em.value.trim().toLowerCase(); say('One moment…');
       var go = mode === 'reset' ? call('/auth/v1/recover', { method: 'POST', body: { email: email } }).then(function () { say('If that email has an account, a reset link is on its way.'); })
-        : mode === 'up' ? call('/auth/v1/signup', { method: 'POST', body: { email: email, password: pw.value, data: { consent: 'access-log-v1', consent_at: new Date().toISOString() } } }).then(function (d) {
+        : mode === 'up' ? call('/auth/v1/signup', { method: 'POST', body: { email: email, password: pw.value, data: { consent: 'account-v2', consent_at: new Date().toISOString() } } }).then(function (d) {
             if (d && d.access_token) { keep(d); done('sign_up'); } else say('Check your email to confirm the account, then sign in.'); })
         : call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: email, password: pw.value } }).then(function (d) { keep(d); done('sign_in'); });
       go.catch(function (e) { say(e.message, true); });
     };
     em.focus();
   }
-  function done(ev) { var s = session(); if (s) link(s.uid); paint(); log(ev); flush(); checkAdmin().then(function () { signedIn(session()); }); }
+  function done(ev) { var s = session(); if (s) link(s.uid); paint(); log(ev); flush(); (TA.account ? TA.account.onChange : []).forEach(function (f) { try { f(true); } catch (e) { /* an add-on fault never stops sign-in */ } });
+    checkAdmin().then(function () { signedIn(session()); }); }
   function signedIn(s) {
     clear(); dlg.appendChild(el('h3', { id: 'acct-h' }, 'Your account'));
     dlg.appendChild(el('p', {}, 'Signed in as ' + s.email + '.'));
-    dlg.appendChild(el('p', { class: 'small' }, 'We count the pages and features you open here. Your trips, places and pictures stay in this browser.'));
+    var cs = TA.cloud && TA.cloud.status ? TA.cloud.status() : null;
+    dlg.appendChild(el('p', { class: 'small acct-sync' }, cs ? cs.text : 'Your travel profiles and log are kept in your account.'));
     var row = el('div', { class: 'acct-acts' }), out = el('button', { type: 'button', class: 'btn small ghost' }, 'Sign out'); row.appendChild(out);
+    if (TA.cloud && TA.cloud.syncNow) { var sy = el('button', { type: 'button', class: 'btn small' }, 'Sync now'); row.insertBefore(sy, out);
+      sy.onclick = function () { sy.disabled = true; TA.cloud.syncNow().then(function () { signedIn(session()); }, function (e) { say(e.message, true); sy.disabled = false; }); }; }
+    var mine = el('p', { class: 'small acct-alt' }), dl = el('button', { type: 'button', class: 'link' }, 'Download my data'), del = el('button', { type: 'button', class: 'link' }, 'Delete my account');
+    mine.appendChild(dl); mine.appendChild(document.createTextNode(' · ')); mine.appendChild(del); dlg.appendChild(el('p', { class: 'small acct-msg', role: 'status' }));
+    dl.onclick = function () { fresh().then(function (t) { return call('/rest/v1/rpc/ta_export_me', { method: 'POST', body: {} }, t.token); }).then(function (d) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' })); a.download = 'traveler-ai-account-' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }, function (e) { say(e.message, true); }); };
+    del.onclick = function () { var w = window.prompt('This deletes your account, its travel profiles, its saved log and its shares for good (this browser keeps its own copy). Type "delete my account" to go ahead.');
+      if (w !== 'delete my account') return; fresh().then(function (t) { return call('/rest/v1/rpc/ta_delete_me', { method: 'POST', body: { confirm: w } }, t.token); })
+        .then(function () { store.removeItem(KEY); if (TA.cloud && TA.cloud.forget) TA.cloud.forget(); admin = false; paint(); dlg.close(); }, function (e) { say(e.message, true); }); };
     if (admin) { var rep = el('button', { type: 'button', class: 'btn small', id: 'acct-report' }, 'Access report'); row.insertBefore(rep, out); rep.onclick = report; }
-    dlg.appendChild(row);
+    dlg.appendChild(row); dlg.appendChild(mine);
     out.onclick = function () { log('sign_out'); flush(true); fresh().then(function (t) { if (t) return call('/auth/v1/logout', { method: 'POST' }, t.token); }).catch(function () {}).then(function () { store.removeItem(KEY); admin = false; paint(); dlg.close(); }); };
   }
   function checkAdmin() { return fresh().then(function (s) { if (!s) return false; return call('/rest/v1/rpc/ta_is_admin', { method: 'POST', body: {} }, s.token); }).then(function (v) { admin = v === true; return admin; }, function () { admin = false; return false; }); }
@@ -164,7 +178,10 @@
   TA._account = function () { return { on: true, signedIn: !!session(), admin: admin, queued: queue.length }; };
   // Trip invites sent by Traveler Ai (Logan 2026-12-06 02:06Z): the trip form hands over the friend's address and the
   // trip's name, route and dates; the trip-invite function checks the token and the daily limit and sends the email.
-  TA.sendInvite = function (o) { return fresh().then(function (s) { if (!s) throw new Error('Sign in to send invites.');
-    return call('/functions/v1/trip-invite', { method: 'POST', body: o }, s.access_token); }); };
+  // The trip goes to the account first (the invite names it), then the function makes the invite and emails the link.
+  TA.sendInvite = function (o) { o.profile = profile() || 'me'; return (TA.cloud && TA.cloud.syncNow ? TA.cloud.syncNow() : Promise.resolve()).then(fresh).then(function (s) { if (!s) throw new Error('Sign in to send invites.');
+    return call('/functions/v1/trip-invite', { method: 'POST', body: o }, s.token); }); };
+  // for cloudsync.js: a live token, and calls to the account service
+  TA.account = { fresh: fresh, call: call, signIn: function () { if (!session()) open(); }, onChange: [] };
   TA.signedIn = function () { return !!session(); };
 })();
