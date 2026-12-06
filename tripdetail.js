@@ -85,7 +85,7 @@
         '</span> ' + stars(l.rating) +
         (lr.length ? '<span class="td-rem">' + lr.map(function (r) { return '⏰ ' + esc(r.title || 'Reminder') + ' ' + esc(x.fmtDate(r.date)); }).join(' &middot; ') + '</span>' : '') +
         (l.notes ? '<span class="td-note">' + esc(l.notes) + '</span>' : '') +
-        '<span class="td-legbar" aria-hidden="true"><i></i></span></div><button type="button" class="btn small ghost" data-td-play="' + esc(l.id) + '">Play</button></li>');
+        '<span class="td-legbar" aria-hidden="true"><i></i></span></div><a class="btn small ghost" href="#journey/' + encodeURIComponent(l.id) + '">Page</a><button type="button" class="btn small ghost" data-td-play="' + esc(l.id) + '">Play</button></li>');
     });
     var others = f.all.filter(function (k) { return k !== id; }).map(function (k) { var t = x.db.trips.filter(function (q) { return q.id === k; })[0];
       return '<button type="button" class="td-chip" data-td-pick="' + esc(k) + '">' + esc(t ? t.name : 'Journeys without a trip') + '</button>'; }).join('');

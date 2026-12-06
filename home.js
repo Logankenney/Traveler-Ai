@@ -14,6 +14,7 @@
   function show() {
     var id = (location.hash || '#' + first).slice(1);
     if (/^trip\//.test(id)) id = 'trip';                               // #trip/<id>: a trip's breakdown page (trip.js)
+    if (/^journey\//.test(id)) id = 'journey';                         // #journey/<id>: a journey's page (journey.js)
     else if (/^traveler\//.test(id)) id = 'traveler';                 // #traveler/@handle: a traveller's card (traveler.js)
     var el = document.getElementById(id);
     if (!el || !el.classList || !el.classList.contains('page')) {
@@ -24,7 +25,7 @@
     links.forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('href') === '#' + id ? 'true' : 'false'); });
     var nav = document.querySelector('nav.primary a[href="#' + id + '"]');
     var h2 = !nav && el && el.classList && el.classList.contains('legal') ? el.querySelector('h2') : null;      // the legal pages, linked from the footer
-    if (id !== 'trip') document.title = h2 ? 'Traveler Ai · ' + h2.textContent : id === 'home' || !nav ? 'Traveler Ai · every trip, every leg, on record' : 'Traveler Ai · ' + nav.textContent.trim();
+    if (id !== 'trip' && id !== 'journey') document.title = h2 ? 'Traveler Ai · ' + h2.textContent : id === 'home' || !nav ? 'Traveler Ai · every trip, every leg, on record' : 'Traveler Ai · ' + nav.textContent.trim();
     if (el && el.tagName === 'DETAILS') el.open = true;
     window.scrollTo(0, 0);
     try { window.dispatchEvent(new Event('resize')); } catch (e) { /* old browsers: the map sizes itself on its next draw */ }

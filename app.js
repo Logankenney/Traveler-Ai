@@ -109,6 +109,7 @@
       num: num, money: money, moneyList: moneyList, addTo: addTo, km: km, dist: dist, unit: unit, inUnit: inUnit, fromUnit: fromUnit, unitWord: unitWord, tripRoute: tripRoute, tripStatus: tripStatus, legWhen: legWhen, tripCosts: tripCosts, totals: totals,
       MODES: MODES, CATS: CATS, modeOf: modeOf, catOf: catOf, place: place, estimate: estimate, haversine: haversine, STATUS: STATUS, isNew: isNew, newTag: newTag,
       openDialog: openDialog, field: field, opts: opts, phase: phase, subs: subs, subOf: subOf, SUB_CATS: SUB_CATS, subsDialog: subsDialog, formData: formData, download: download, say: say, openTripId: function () { return openTrip; },
+      editLeg: function (id) { var l = find('legs', id); if (l) legDialog(l, null); },
       openTrip: function (id) { openTrip = id; catFilter = 'all'; var b = document.getElementById('tab-trips'); if (b) selectTab(b); renderTrips(); } }; } };
   // New (Logan 11:52Z: "add a "New" tag too"): a journey, trip or item added in the last 7 days, by its credit stamp
   // `created`. Records saved before credit stamps began, and the sample map, carry none and are never New.
@@ -398,7 +399,7 @@
       if (st === 'upcoming' && t.start) when += ' · in ' + daysBetween(today(), t.start) + ' days';
       return '<div class="row"><span class="ico" aria-hidden="true">🧳</span><button class="open" data-open="' + esc(t.id) + '"><span class="title">' + esc(t.name) + '</span><span class="pill ' + st + '">' + STATUS[st] + '</span>' + newTag(t) + '<br>' +
         '<span class="meta">' + esc(tripRoute(t).join(' → ')) + (tripRoute(t).length ? ' · ' : '') + esc(when) + ' · ' + nl + ' journeys · ' + n + ' items · ' + esc(moneyList(c.all)) + '</span></button>' +
-        '<span class="acts"><button class="btn small ghost" data-open="' + esc(t.id) + '">Open</button></span></div>'; }).join('');
+        '<span class="acts"><a class="btn small ghost" href="#trip/' + encodeURIComponent(t.id) + '">Page</a><button class="btn small ghost" data-open="' + esc(t.id) + '">Open</button></span></div>'; }).join('');
   }
 
   function renderTripDetail(t) {
@@ -441,7 +442,7 @@
         l.distanceKm ? km(num(l.distanceKm)) + (l.distanceEstimated ? ' (est.)' : '') : '', num(l.cost) ? money(num(l.cost), l.currency) : '', !inTrip && trip ? 'Trip: ' + trip.name : ''].filter(Boolean);
       return '<div class="row"><span class="ico" role="img" aria-label="' + esc(m.label) + '"><canvas class="mi" data-mode="' + esc(l.mode) + '" width="34" height="34" aria-hidden="true"></canvas></span><div><span class="title">' + (String(l.from).trim().toLowerCase() === String(l.to).trim().toLowerCase() ? 'Around ' + esc(l.from) : esc(l.from) + ' → ' + esc(l.to)) + '</span><span class="pill ' + (w === 'future' ? 'upcoming' : 'past') + '">' + (w === 'future' ? 'Upcoming' : 'Past') + '</span>' + newTag(l) + '<br>' +
         '<span class="meta">' + esc(m.label) + ' · ' + bits.map(esc).join(' · ') + '</span>' + (l.notes ? '<br><span class="meta">' + esc(l.notes) + '</span>' : '') + '</div>' +
-        '<span class="acts"><button class="btn small" data-map-leg="' + esc(l.id) + '">Show on map</button><button class="btn small ghost" data-edit-leg="' + esc(l.id) + '">Edit</button><button class="btn small ghost" data-del-leg="' + esc(l.id) + '">Delete</button></span></div>'; }).join('') + '</div>';
+        '<span class="acts"><a class="btn small ghost" href="#journey/' + encodeURIComponent(l.id) + '">Page</a><button class="btn small" data-map-leg="' + esc(l.id) + '">Show on map</button><button class="btn small ghost" data-edit-leg="' + esc(l.id) + '">Edit</button><button class="btn small ghost" data-del-leg="' + esc(l.id) + '">Delete</button></span></div>'; }).join('') + '</div>';
   }
 
   // The travel log on the Travel Map page (Logan 2026-12-04 03:00Z: "add Travel Map to the header and build out the travel
