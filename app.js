@@ -99,7 +99,7 @@
     note: function (text) { $('#saved-note').textContent = text; },
     units: { get: function () { return unit(); }, set: function (u) { return setUnit(u); }, fmt: function (k) { return dist(k); } },
     // map.js reads the log through view() and is told of each render and each tab change (route map, P118 item 8)
-    view: function () { return { db: db, modeOf: modeOf, place: place, estimate: estimate, legWhen: legWhen, fmtDate: fmtDate, totals: mapTotals }; },
+    view: function () { return { db: sampleDb || db, modeOf: modeOf, place: place, estimate: estimate, legWhen: legWhen, fmtDate: fmtDate, totals: mapTotals }; },
     tab: function (id) { var b = document.getElementById(id); if (b) selectTab(b); },   // drawIcons, playLeg and showMap come from map.js
     // The add-ons (planner.js, insights.js, smartimport.js, rova-plus.js; Rev 3) work on the same log through ext():
     // they change db, then call save() and render(). They are told of each render through hooks and add to a trip's
@@ -111,6 +111,11 @@
       openDialog: openDialog, field: field, opts: opts, phase: phase, subs: subs, subOf: subOf, SUB_CATS: SUB_CATS, subsDialog: subsDialog, formData: formData, download: download, say: say, answer: function (q) { return answer(String(q || '').slice(0, 300)); }, openTripId: function () { return openTrip; },
       editLeg: function (id) { var l = find('legs', id); if (l) legDialog(l, null); },
       openTrip: function (id) { openTrip = id; catFilter = 'all'; var b = document.getElementById('tab-trips'); if (b) selectTab(b); renderTrips(); } }; } };
+  // The Travel Map's demo (maptools.js; Logan 13:30Z): while it shows, the map reads the sample log (demo.js) through view();
+  // the traveller's own log, every save and the account sync are untouched, so nothing of the sample is ever kept.
+  var sampleDb = null;
+  window.TravelerAi.sample = function (on) { if (DEMO || !!on === !!sampleDb || (on && !window.TravelerAiSample)) return false; sampleDb = on ? norm(window.TravelerAiSample()) : null; render(); return true; };
+  window.TravelerAi.sampling = function () { return !!sampleDb; };
   // New (Logan 11:52Z: "add a "New" tag too"): a journey, trip or item added in the last 7 days, by its credit stamp
   // `created`. Records saved before credit stamps began, and the sample map, carry none and are never New.
   var NEW_DAYS = 7;

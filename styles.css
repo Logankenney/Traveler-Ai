@@ -674,3 +674,30 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .rp-form button { width: 2.3rem; border: 0; border-radius: 50%; background: var(--accent); color: #fff; font-size: 1.05rem; cursor: pointer; }
 @media (max-width: 860px) { body > .rova-pop { position: fixed; left: 4vw; right: 4vw; width: auto; top: auto; bottom: 12px; } }
 @media (prefers-reduced-motion: reduce) { .rova-pop, .rp-msg.typing i { animation: none; } }
+
+/* Travel Map demo and adding from the map (maptools.js; Logan 2026-12-06 13:30Z) */
+.tm-add { color: var(--accent); }
+.tm-sample { position: absolute; z-index: 4; top: 12px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px;
+  background: rgba(255,255,255,.97); border-radius: 18px; padding: 9px 12px 9px 16px; box-shadow: 0 10px 30px rgba(29,22,34,.22); font-size: 13.5px; animation: tm-pop .45s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.tm-sample b { color: var(--accent); } .tm-sample span { color: var(--fg-2); max-width: 340px; }
+.tm-stage.is-sample .tm-dests { opacity: .9; }
+.tm-stage.tm-popped .tm-sample, .tm-stage:has(.tm-addp:not([hidden])) .tm-sample { opacity: 0; pointer-events: none; transition: opacity .2s; }   /* a card or the form in front of the bar */
+.tm-addp { position: absolute; z-index: 6; top: 12px; left: 12px; width: min(340px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; background: rgba(255,255,255,.98);
+  border-radius: 18px; padding: 14px 16px; box-shadow: 0 14px 40px rgba(29,22,34,.24); animation: tm-pop .4s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.tm-addp h3 { margin: 0 28px 10px 0; font: 600 1.25rem var(--display); }
+.tm-kinds { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.tm-kinds button { font: inherit; font-size: 13px; font-weight: 700; display: inline-flex; gap: 5px; align-items: center; border: 0; border-radius: 99px; padding: 6px 11px; cursor: pointer;
+  background: var(--accent-soft); color: var(--fg); transition: transform .25s cubic-bezier(.2, 1.4, .4, 1), background .2s; }
+.tm-kinds button[aria-checked="true"] { background: var(--accent); color: #fff; transform: scale(1.06); }
+.tm-addp form { display: grid; gap: 8px; } .tm-addp label { display: grid; gap: 3px; font-size: 12.5px; font-weight: 700; color: var(--fg-2); } .tm-addp label[hidden] { display: none; }
+.tm-addp input, .tm-addp select { font: inherit; font-size: 14px; font-weight: 400; color: var(--fg); padding: 7px 10px; border: 1px solid var(--rule); border-radius: 10px; background: #fff; }
+.tm-addp .tm-msg { margin: 0; min-height: 1em; font-size: 13px; color: var(--warn); } .tm-addp .tm-acts { display: flex; gap: 8px; }
+.tm-here { display: grid; gap: 3px; font: 13px/1.35 var(--body, system-ui); color: #1d1622; padding-right: 14px; } .tm-here b { font-size: 14px; } .tm-here span { color: #5a5060; } .tm-here .link { justify-self: start; }
+@keyframes tm-pop { from { opacity: 0; transform: translate(var(--tx, 0), 10px) scale(.9); } to { opacity: 1; transform: translate(var(--tx, 0), 0); } }
+.tm-sample { --tx: -50%; }
+@media (prefers-reduced-motion: reduce) { .tm-sample, .tm-addp { animation: none; } .tm-kinds button { transition: none; } }
+@media (max-width: 640px) { .tm-sample { top: 8px; font-size: 12.5px; } .tm-sample span { display: none; } .tm-addp { top: 8px; left: 8px; } }
+.tm-gmap .maplibregl-popup { z-index: 300; }   /* a card stays in front of the pins and the traveller */
+.tm-toast { position: absolute; z-index: 7; left: 50%; bottom: 18px; transform: translate(-50%, 16px) scale(.9); opacity: 0; pointer-events: none; max-width: calc(100% - 120px);
+  background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; border-radius: 99px; padding: 9px 18px; box-shadow: 0 10px 26px rgba(160, 48, 143, .35); transition: opacity .25s, transform .35s cubic-bezier(.2, 1.4, .4, 1); }
+.tm-toast.on { opacity: 1; transform: translate(-50%, 0); }

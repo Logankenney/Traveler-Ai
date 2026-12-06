@@ -86,6 +86,7 @@
       <div class="tm-bar tm-top">
         <label for="map-trip" class="sr">Trip to play</label><select id="map-trip"><option value="all">All journeys</option></select>
         <label for="map-year" class="sr">Year to play</label><select id="map-year"><option value="all">Every year</option></select>
+        <button type="button" class="tm-icon tm-add" id="map-add" aria-controls="map-addp" title="Add a city, a hotel or an activity to your map (or press the map)">+ Add</button>
         <span class="tm-grow"></span>
         <button type="button" class="tm-icon" id="map-key" aria-expanded="false" aria-controls="map-notes" title="Key: what the lines and dots mean, and the keyboard shortcuts">Key</button>
         <button type="button" class="tm-icon" id="map-poster" aria-expanded="false" aria-controls="map-out" title="Share and save: pictures for a story, a post, a poster or print, a summary, the route for Google Earth. Made on this device.">Share &amp; save</button>
@@ -93,6 +94,8 @@
       </div>
       <div id="map-dests" class="tm-dests" aria-label="Destinations: choose one to zoom to it" hidden></div>
       <div class="tm-canvas">
+        <!-- the Travel Map's demo (maptools.js, Logan 13:30Z): signed out on every visit, signed in once for each profile -->
+        <div id="map-sample" class="tm-sample" role="status" hidden><b>Sample travel map</b><span>Four trips, prices in USD. Press the map to add a city, a hotel or an activity.</span><button type="button" class="btn small" data-s="add">Add to my map</button><button type="button" class="btn small ghost" data-s="mine">Show my map</button></div>
         <canvas id="route-map" class="route-map" width="900" height="500" role="img" aria-label="Map of the route, travelled journey by journey in date order"></canvas>
         <div class="tm-zoom" role="group" aria-label="Zoom">
           <button type="button" id="map-zin" title="Zoom in (+)" aria-label="Zoom in">+</button>
@@ -101,6 +104,7 @@
           <button type="button" id="map-follow" class="tm-follow" aria-pressed="true" title="Following each journey up close (Z). Press to stop.">Follow</button>
         </div>
         <div id="map-card" class="tm-card" hidden></div>
+        <div id="map-addp" class="tm-addp" role="dialog" aria-label="Add to my map" hidden></div>
         <div id="map-out" class="tm-out" role="dialog" aria-label="Share and save" hidden>
           <button type="button" class="tm-x" data-out="close" aria-label="Close">&times;</button>
           <h4>Share and save</h4>
@@ -357,6 +361,7 @@
 <script src="world.js"></script>
 <script src="map.js"></script>
 <script src="basemap.js"></script>
+<script src="maptools.js"></script>
 <script src="tripdetail.js"></script>
 <script src="account-config.js"></script>
 <script src="calendar-config.js"></script>

@@ -6,11 +6,11 @@
 // place or make a picture. The visitor's own log is never read or changed. Loaded before app.js; does nothing without ?demo.
 (function () {
   'use strict';
-  if (!/[?&]demo(?:[=&]|$)/.test(location.search)) return;
-  document.documentElement.classList.add('ta-demo');
+  // The sample log is also the Travel Map page's own demo (maptools.js; Logan 2026-12-06 13:30Z): TravelerAiSample() is
+  // always here, and only ?demo makes it the whole page's log (TA_DEMO).
   var n = 0;
   function id() { return 'demo-' + (++n); }
-  window.TA_DEMO = function () {
+  window.TravelerAiSample = function () {
     var y = new Date().getFullYear(), a = (y - 1) + '-', b = (y + 1) + '-',
         d = { version: 1, trips: [], legs: [], items: [], reminders: [], checks: [], settings: [] };
     function trip(name, dest, start, end, cur) { var t = { id: id(), name: 'Sample: ' + name, destination: dest, start: start, end: end, currency: cur, notes: 'Sample trip on the open page.' }; d.trips.push(t); return t.id; }
@@ -55,6 +55,9 @@
     item(oz, 'hotel', 'Lakeside lodge', 'Queenstown', b + '02-15', 660, 'USD', 0);
     return d;
   };
+  if (!/[?&]demo(?:[=&]|$)/.test(location.search)) return;
+  document.documentElement.classList.add('ta-demo');
+  window.TA_DEMO = window.TravelerAiSample;
   // the frame on the open page takes the height of the map, so nothing inside it scrolls
   function fit() { var f = window.frameElement; if (f) { var m = document.getElementById('map'), h = m ? Math.ceil(m.getBoundingClientRect().bottom + window.scrollY) : 0; if (h > 200 && Math.abs(f.clientHeight - h) > 2) f.style.height = h + 'px'; } }
   try { if (window.frameElement) { addEventListener('load', fit); addEventListener('resize', fit); setInterval(fit, 1500); } } catch (e) { /* not framed by this site */ }
