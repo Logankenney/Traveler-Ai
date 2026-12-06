@@ -33,6 +33,7 @@
       <a href="#features">What it does</a>
       <a href="#how">How it works</a>
       <a href="#map">Travel Map</a>
+      <a href="#app/trips">Plan a Trip</a>
       <a href="#app">Open the app</a>
       <a href="#traveler">Profile</a>
       <a href="#rova">Rova</a>
@@ -193,20 +194,19 @@
       <h2 id="app-h">Your travel log</h2>
       <div class="tabs" role="tablist" aria-label="Views">
         <button role="tab" id="tab-trips" aria-controls="view-trips" aria-selected="true">Trips</button>
-        <button role="tab" id="tab-plan" aria-controls="view-plan" aria-selected="false">Plan</button>
+        <button role="tab" id="tab-plan" aria-controls="view-plan" aria-selected="false" hidden>Plan</button>
         <button role="tab" id="tab-reminders" aria-controls="view-reminders" aria-selected="false">Reminders</button>
-        <button role="tab" id="tab-insights" aria-controls="view-insights" aria-selected="false">Insights</button>
-        <button role="tab" id="tab-stats" aria-controls="view-stats" aria-selected="false">Stats</button>
+        <button role="tab" id="tab-insights" aria-controls="view-insights" aria-selected="false" hidden>Insights</button>
+        <button role="tab" id="tab-stats" aria-controls="view-stats" aria-selected="false">Travel Log</button>
         <button role="tab" id="tab-rova" aria-controls="view-rova" aria-selected="false">Ask Rova</button>
       </div>
     </div>
 
     <div role="tabpanel" id="view-trips" aria-labelledby="tab-trips">
       <div class="toolbar">
-        <button type="button" class="btn" id="new-trip">New trip</button>
+        <button type="button" class="btn" id="new-trip">Plan a New Trip</button>
         <button type="button" class="btn ghost" id="smart-paste" title="Paste the text of a flight, train, ferry or hotel confirmation email">Paste a booking</button>
-        <button type="button" class="btn ghost" data-receipts="" title="Hotel, Uber, Lyft, taxi, tour, restaurant and other receipts: the receipt agent finds their trip">🧾 Add receipts</button>
-        <label class="btn ghost file" title="A calendar file (.ics) from Google, Apple or Outlook calendar, or a trip organiser">Import a calendar<input type="file" id="import-ics" accept=".ics,text/calendar"></label>
+        <button type="button" class="btn ghost" id="cal-sync" aria-haspopup="dialog" title="Google Calendar and Outlook sync both ways; Apple Calendar and other apps by calendar file">🔄 Sync calendars</button><input type="file" id="import-ics" accept=".ics,text/calendar" hidden>
         <label class="inline">Show <select id="trip-filter"><option value="all">all trips</option><option value="upcoming">upcoming</option><option value="current">on now</option><option value="past">past</option></select></label>
       </div>
       <div id="trip-list" class="list"></div>
@@ -216,10 +216,11 @@
     <!-- Rev 3 (Logan 2026-12-04, "make this program 100x better, do not hold back"): the trip planner, reminders and insights -->
     <div role="tabpanel" id="view-plan" aria-labelledby="tab-plan" hidden><div id="plan"></div></div>
     <div role="tabpanel" id="view-reminders" aria-labelledby="tab-reminders" hidden><div id="reminders"></div></div>
-    <div role="tabpanel" id="view-insights" aria-labelledby="tab-insights" hidden><div id="insights"></div></div>
+    <div role="tabpanel" id="view-insights" aria-labelledby="tab-insights" hidden></div>
 
     <div role="tabpanel" id="view-stats" aria-labelledby="tab-stats" hidden>
       <div id="stats"></div>
+      <div id="insights" class="log-insights"></div>   <!-- Insights live on the Travel Log page (Logan 2026-12-06 04:06Z) -->
     </div>
 
     <div role="tabpanel" id="view-rova" aria-labelledby="tab-rova" hidden>
@@ -237,8 +238,9 @@
       <span id="saved-note">Saved on this device only.</span>
       <span id="offline-note" class="pill" hidden>Offline: everything still works</span>
       <button type="button" class="link" id="install-app" hidden>Install app</button>
-      <button type="button" class="link" id="export-json">Export (JSON)</button>
-      <button type="button" class="link" id="export-csv">Export trip items (CSV)</button>
+      <button type="button" class="link" id="export-open" aria-haspopup="dialog">Export</button>
+      <button type="button" class="link" id="export-json" hidden>Export (JSON)</button>
+      <button type="button" class="link" id="export-csv" hidden>Export trip items (CSV)</button>
       <label class="link file">Import (JSON)<input type="file" id="import-json" accept="application/json,.json"></label>
       <button type="button" class="link" id="load-sample">Load a sample trip</button>
       <button type="button" class="link danger" id="clear-all">Clear everything</button>
@@ -293,7 +295,7 @@
         <details><summary>Does Rova book or pay for anything?</summary><p>No. Rova logs, sums up and reminds. It never books, pays, messages anyone or shares your data. You do the booking.</p></details>
         <details><summary>How are distances worked out?</summary><p>As a straight-line estimate between known cities, marked "est." Type your own distance for an exact figure.</p></details>
         <details><summary>Does it work offline, and on my phone?</summary><p>Yes. Open the site once and it keeps working with no connection. Use "Install app" (or your browser's Add to Home Screen) to keep it on your phone or desktop like an app.</p></details>
-        <details><summary>Can it read my bookings?</summary><p>Paste the text of a flight, train, ferry or hotel confirmation, or import a calendar file (.ics), and Traveler Ai turns it into journeys and stays after showing you a preview. It is read on your device and only the route, dates, times, booking reference and total are kept.</p></details>
+        <details><summary>Can it read my bookings?</summary><p>Paste the text of a flight, train, ferry or hotel confirmation, or sync your Google or Outlook calendar (or read a calendar file, .ics, from Apple Calendar or any other app), and Traveler Ai turns it into journeys and stays after showing you a preview. It is read on your device and only the route, dates, times, booking reference and total are kept.</p></details>
         <details><summary>Can it plan my trip and keep me on budget?</summary><p>The Plan tab lays out each trip day by day, checks for gaps (a night with no stay, a route that does not join up, the passport six-month rule), tracks the budget with your own exchange rates, splits costs between travel companions, builds a packing list from the trip and gives a jet lag plan. Add it all to your calendar with alarms in one click.</p></details>
         <details><summary>Is it travel advice?</summary><p>No. Traveler Ai is not travel, visa, health or legal advice. Check those with the official sources for your trip.</p></details>
       </div>
@@ -306,6 +308,7 @@
       <h2 id="privacy-h">Privacy</h2>
       <p class="legal-date">Last updated 4 December 2026. Draft for attorney review.</p>
       <p>Traveler Ai keeps your travel log (trips, journeys, places, costs, ratings, notes, reminders and profiles) in this browser's storage on your device. It is not sent to us or to anyone else. You can export it as a file, import it, or clear it at any time; clearing your browser's site data deletes it.</p>
+      <p>Calendar sync, only if you connect a calendar: this page signs in to Google or Microsoft in a window of theirs and then talks to them directly, not through Traveler Ai. It writes your journeys, stays, plans and reminders (titles, dates, times, places and notes) to a calendar called "Traveler Ai" in your account, and reads the events in your main calendar from the last and next 12 months to find travel, keeping only the ones you tick. With Google it asks for two permissions: calendars it creates (calendar.app.created) and reading events (calendar.events.readonly). With Microsoft it asks for Calendars.ReadWrite. The sign-in is held only while the page is open. What Google or Microsoft does with your calendar is under their own privacy policies. Disconnect at any time in Sync calendars, and remove the access in your Google or Microsoft account settings.</p>
       <p>Your Traveler Profile (handle, bio, social links and privacy choices) is kept on this device too. When you share your card, the link itself carries only the parts you set to Public and Friends; we do not store it. Photos you add to your Passport stamps are kept in this browser only, saved again without the place, time and camera details hidden in them, and never go into a card link. Upcoming trips are kept to you unless you change that, and even then a card shows only the destination and month.</p>
       <p>Boarding pass and receipt scanning reads the picture in your browser. Nothing is uploaded, and the passenger name and booking code are not kept.</p>
       <p>Two outside services are reached, unless you choose "device only" on the cookie note: OpenFreeMap (the map tiles, from OpenStreetMap data) when the map loads, and country.is, asked once a visit for the country of your connection so a new trip starts in your local currency. Like any web request, each receives your IP address and browser details, under its own privacy terms. Neither receives anything from your travel log. With "device only", a new trip takes its currency from your browser's language and region instead. When you invite a friend to a trip while signed in, Traveler Ai sends them one email: their address and the trip's name, route and dates go to our account service and our email provider (useSend) for that, and are kept with your account so you can see what went out. The friend gets nothing more unless you invite them again. The typefaces are served by this site.</p>
@@ -328,6 +331,7 @@
         <li><b>ta.traveler</b>: your Traveler Profile (handle, bio, social links, privacy choices, saved friends' cards and the trip invites you sent).</li>
         <li><b>ta.maplook</b>: the map look you chose (Map, Light or Night).</li>
         <li><b>ta-consent</b>: your answer to the cookie note.</li>
+        <li><b>ta.calsync</b>: which calendars you synced, which of their events are Traveler Ai's, and which travel events were already offered to you, only if you connect a calendar. Your calendar sign-in itself is never saved.</li>
         <li><b>ta.units</b>: miles or kilometres, only once you choose kilometres.</li>
         <li><b>ta.country</b> (for this visit only, in session storage): the country of your connection, after "allow", so a new trip starts in your currency.</li>
         <li><b>traveler-ai.notified</b>: the day reminders were last shown, only if you turn on notifications.</li>
@@ -392,6 +396,7 @@
 <script src="basemap.js"></script>
 <script src="tripdetail.js"></script>
 <script src="account-config.js"></script>
+<script src="calendar-config.js"></script>
 <script src="account.js"></script>
 <script src="trip.js"></script>
 <script src="journey.js"></script>
@@ -408,6 +413,7 @@
 <script src="rova-plus.js"></script>
 <script src="traveler.js"></script>
 <script src="passport.js"></script>
+<script src="calsync.js"></script>
 <script src="pwa.js"></script>
 </body>
 </html>

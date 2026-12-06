@@ -171,7 +171,7 @@
   // a card, as anyone (me, a friend, the public) sees it
   function cardHtml(c, mine) {
     var tag = function (f) { if (!mine) return ''; var l = lvl(me().vis[f]); return ' <span class="tp-vis" title="Who sees this: ' + l.label + '">' + l.icon + ' ' + l.label + '</span>'; };
-    var h = '<div class="tp-head"><div class="tp-avatar" aria-hidden="true">' + esc(c.e || '🧭') + '</div><div><h2 id="traveler-h">' + esc(c.n || '@' + c.h) + '</h2>' +
+    var h = '<div class="tp-head"><div class="tp-avatar" aria-hidden="true">' + esc(c.e || '🧭') + '</div><div><h2 id="traveler-h">' + (c.n || c.h ? esc(c.n || '@' + c.h) : '<span class="tp-placeholder">Your name</span>') + '</h2>' +
       (c.h ? '<p class="tp-handle">@' + esc(c.h) + (mine ? ' <span class="tp-vis">🌍 Always public</span>' : '') + '</p>' : '') + '</div></div>';
     if (c.b) h += '<p class="tp-bio">' + esc(c.b) + '</p>';
     if (c.hc) h += '<p class="tp-home"><span aria-hidden="true">📍</span> ' + esc(c.hc) + tag('home') + '</p>';

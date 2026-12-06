@@ -93,3 +93,42 @@
 .tp-mylink summary { font-size: 14px; font-weight: 700; color: var(--accent); padding: 6px 0; }
 .tp-mylink summary::after { content: ""; } .tp-mylink p { padding-bottom: 4px; }
 .tp-fr-link a { color: var(--accent); font-weight: 700; text-decoration: none; }
+.tp-tabs { align-items: center; }
+.tp-placeholder { color: var(--fg-2); opacity: .55; }
+/* the header's eight links on a phone (Plan a Trip, Profile): they scroll sideways rather than run off the screen */
+@media (max-width: 760px) { nav.primary { overflow-x: auto; justify-content: flex-start; gap: .9rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; } nav.primary::-webkit-scrollbar { display: none; } nav.primary a { flex: none; } }
+
+/* the trip form: reorder transiting cities (↑ ↓, Alt + arrows, drag by the grip) */
+#dlg .stop-grip { cursor: grab; color: var(--muted, #888); font-size: 18px; line-height: 1; padding: 0 2px; user-select: none; }
+#dlg .stop-row.dragging { opacity: .5; }
+#dlg .stop-row .stop-mv { padding-left: 8px; padding-right: 8px; }
+#dlg .stop-row:first-child .stop-mv[data-stop-mv="-1"], #dlg .stop-row:last-child .stop-mv[data-stop-mv="1"] { visibility: hidden; }
+
+/* the Export dialog: one row per format */
+#dlg .export-opts { display: grid; gap: 8px; }
+#dlg .export-opt { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border: 1px solid var(--line, #e3dde6); border-radius: 12px; background: var(--card, #fff); color: var(--fg); font: inherit; cursor: pointer; }
+#dlg .export-opt:hover, #dlg .export-opt:focus-visible { border-color: var(--accent, #a0308f); }
+#dlg .export-opt span { font-size: 14px; color: var(--muted, #6b6470); }
+#dlg .export-opt.done b::after { content: '  ✓ saved'; font-weight: 400; color: var(--accent, #a0308f); }
+
+/* Sync calendars (calsync.js) */
+#dlg .cal-list { display: grid; gap: 10px; margin: 10px 0; }
+#dlg .cal-card { border: 1px solid var(--line, #e3dde6); border-radius: 12px; padding: 12px 14px; background: var(--card, #fff); }
+#dlg .cal-head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+#dlg .cal-head .hint { margin: 0; font-size: 13px; }
+#dlg .cal-status { margin: 4px 0 8px; font-size: 14px; color: var(--muted, #6b6470); }
+#dlg .cal-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+#dlg .cal-acts .btn:disabled { opacity: .45; cursor: default; }
+
+/* the plan view: back to its trip (the Plan tab left the tab row) */
+#view-plan .plan-back { margin: 0 0 8px; }
+
+/* the reminders badge: due in the next 7 days; red when one has passed */
+.rem-badge.late { background: #c62f3b; }
+nav.primary a .rem-badge { margin-left: 2px; line-height: 18px; vertical-align: 1px; }
+
+/* the profile switcher pill ("My travels") is off the app header (Logan 2026-12-06 04:03Z "remove"); profiles and their logs are kept */
+#profile-chip { display: none !important; }
+
+/* Insights on the Travel Log page: a little air between the totals and the insights */
+#view-stats .log-insights { margin-top: 28px; }

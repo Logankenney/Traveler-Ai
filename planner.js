@@ -232,12 +232,12 @@
   // ---- the tab ---------------------------------------------------------------------------------------------------
   var SECTIONS = [['itinerary', 'Itinerary'], ['check', 'Trip check'], ['budget', 'Budget'], ['split', 'Split costs'], ['pack', 'Packing'], ['world', 'Jet lag and local facts'], ['michelin', 'Michelin stars']];
   function render() { var x = X(), esc = x.esc, trips = x.db.trips.slice().sort(function (a, b) { var o = { current: 0, upcoming: 1, past: 2 }; return (o[x.tripStatus(a)] - o[x.tripStatus(b)]) || (a.start || '').localeCompare(b.start || ''); });
-    if (!trips.length) { root.innerHTML = '<div class="empty">Make a trip first (Trips, New trip), or load the sample trip, and plan it here.</div>'; return; }
+    if (!trips.length) { root.innerHTML = '<p class="plan-back"><button type="button" class="link" data-plan-back>← Back to trips</button></p><div class="empty">Make a trip first (Trips, Plan a New Trip), or load the sample trip, and plan it here.</div>'; return; }
     if (!tripOf(sel)) sel = (trips.filter(function (t) { return x.tripStatus(t) !== 'past'; })[0] || trips[0]).id;
     var t = tripOf(sel), issues = check(t).filter(function (c) { return c[0] === 'warn'; }).length;
     var body = section === 'itinerary' ? renderItinerary(t) : section === 'check' ? renderCheck(t) : section === 'budget' ? renderBudget(t) : section === 'split' ? renderSplit(t) : section === 'pack' ? renderPack(t) : section === 'michelin' ? (TA.michelin ? TA.michelin.render(t) : '') : renderWorld(t);
     var b = budget(t), cs = checksOf(t);
-    root.innerHTML = '<div class="toolbar"><label class="inline">Trip <select id="plan-trip">' + trips.map(function (x2) { return '<option value="' + esc(x2.id) + '"' + (x2.id === t.id ? ' selected' : '') + '>' + esc(x2.name) + ' (' + esc(x.STATUS[x.tripStatus(x2)]) + ')</option>'; }).join('') + '</select></label>' +
+    root.innerHTML = '<p class="plan-back"><button type="button" class="link" data-plan-back>← Back to the trip</button></p><div class="toolbar"><label class="inline">Trip <select id="plan-trip">' + trips.map(function (x2) { return '<option value="' + esc(x2.id) + '"' + (x2.id === t.id ? ' selected' : '') + '>' + esc(x2.name) + ' (' + esc(x.STATUS[x.tripStatus(x2)]) + ')</option>'; }).join('') + '</select></label>' +
       '<span class="plan-acts"><button class="btn small ghost" data-act="ics" title="A calendar file with every journey, stay and plan, with check-in alarms">Add to calendar (.ics)</button><button class="btn small ghost" data-act="copy">Copy as text</button><button class="btn small ghost" data-act="print">Print</button></span></div>' +
       '<div class="plan-glance">' + [x.tripStatus(t) === 'upcoming' && t.start ? '<span><b>' + x.daysBetween(x.today(), t.start) + '</b> days to go</span>' : '', span(t) ? '<span><b>' + (x.daysBetween(span(t).from, span(t).to) + 1) + '</b> days</span>' : '',
         '<span><b>' + legsOf(t.id).length + '</b> journeys</span>', b ? '<span><b>' + Math.round(100 * b.spent / b.amount) + '%</b> of budget</span>' : '', cs.length ? '<span><b>' + cs.filter(function (c) { return c.done; }).length + '/' + cs.length + '</b> packed</span>' : '',
@@ -278,6 +278,8 @@
     strip.innerHTML = (b ? '<div class="meter small-meter" aria-hidden="true"><span class="' + (b.spent > b.amount ? 'over' : '') + '" style="width:' + Math.min(100, 100 * b.spent / b.amount).toFixed(1) + '%"></span></div><span class="small">' + x.esc(x.money(b.spent, b.cur) + ' of ' + x.money(b.amount, b.cur) + ' budget') + '</span>' : '') +
       SECTIONS.map(function (s) { return '<button type="button" class="btn small ghost" data-plan-open="' + s[0] + '">' + x.esc(s[1]) + (s[0] === 'check' && issues ? ' (' + issues + ')' : '') + '</button>'; }).join('');
     var head = det.querySelector('.totals'); if (head) head.parentNode.insertBefore(strip, head.nextSibling); else det.appendChild(strip); });
+  // the Plan tab left the tab row (Logan 2026-12-06 03:45Z): the plan opens from inside a trip and goes back to it
+  document.addEventListener('click', function (e) { if (!e.target.closest('[data-plan-back]')) return; var id = sel; TA.tab('tab-trips'); if (id) X().openTrip(id); });
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-plan-open]'); if (!b) return; sel = X().openTripId() || sel; section = b.dataset.planOpen; TA.tab('tab-plan'); render(); });
 
   TA.hooks.push(function () { if (!$('#view-plan').hidden) render(); });
@@ -313,7 +315,7 @@
       subs: (x.subs ? x.subs() : []).map(function (sb) { var st = [].concat.apply([], out.map(function (d) { return d.steps; })).filter(function (q) { return q.sub === sb.id; }), m = {};
         st.forEach(function (q) { if (q.cost) x.addTo(m, q.cost.currency, q.cost.amount); }); return { id: sb.id, label: sb.label, icon: sb.icon, steps: st.length, spend: m }; }).filter(function (sb) { return sb.steps; }) }; }
 
-  TA.plan = { breakdown: breakdown, setting: setting, homeGuess: homeGuess, homeCur: homeCur, homeCity: homeCity, homeCountry: homeCountry, rate: rate, inCur: inCur, check: check, budget: budget, days: days, evText: evText,
+  TA.plan = { breakdown: breakdown, tripEvents: tripEvents, setting: setting, homeGuess: homeGuess, homeCur: homeCur, homeCity: homeCity, homeCountry: homeCountry, rate: rate, inCur: inCur, check: check, budget: budget, days: days, evText: evText,
     span: span, countriesOf: countriesOf, international: international, packFor: packFor, checksOf: checksOf, jetlag: jetlag, legsOf: legsOf, itemsOf: itemsOf, canon: canon, balances: balances, addDays: addDays,
     current: function () { return sel; },
     show: function (tripId, sec) { if (tripId) sel = tripId; if (sec) section = sec; TA.tab('tab-plan'); render(); } };

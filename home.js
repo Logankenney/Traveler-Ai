@@ -12,7 +12,8 @@
   var demo = document.documentElement.classList.contains('ta-demo');   // the sample map in the open page's frame (demo.js)
   var first = demo ? 'map' : window.TA_HOOK ? 'app' : 'home', last = null;             // the Windows app (its sync is loaded) opens on the log
   function show() {
-    var id = (location.hash || '#' + first).slice(1);
+    var id = (location.hash || '#' + first).slice(1), asked = id;   // asked: the address as given, for the header's current link (#app/trips is Plan a Trip)
+    if (id === 'app/trips') { id = 'app'; if (window.TravelerAi && window.TravelerAi.tab) window.TravelerAi.tab('tab-trips'); }   // Plan a Trip in the header (Logan 03:07Z): the app, on its trips
     if (/^trip\//.test(id)) id = 'trip';                               // #trip/<id>: a trip's breakdown page (trip.js)
     if (/^journey\//.test(id)) id = 'journey';                         // #journey/<id>: a journey's page (journey.js)
     else if (/^traveler\//.test(id)) id = 'traveler';                 // #traveler/@handle: a traveller's card (traveler.js)
@@ -22,8 +23,9 @@
       id = inner ? inner.id : first;
     }
     pages.forEach(function (p) { p.classList.toggle('active', p.id === id); });
-    links.forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('href') === '#' + id ? 'true' : 'false'); });
-    var nav = document.querySelector('nav.primary a[href="#' + id + '"]');
+    var cur = links.some(function (a) { return a.getAttribute('href') === '#' + asked; }) ? asked : id;
+    links.forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('href') === '#' + cur ? 'true' : 'false'); });
+    var nav = document.querySelector('nav.primary a[href="#' + cur + '"]');
     var h2 = !nav && el && el.classList && el.classList.contains('legal') ? el.querySelector('h2') : null;      // the legal pages, linked from the footer
     if (id !== 'trip' && id !== 'journey') document.title = h2 ? 'Traveler Ai · ' + h2.textContent : id === 'home' || !nav ? 'Traveler Ai · every trip, every leg, on record' : 'Traveler Ai · ' + nav.textContent.trim();
     if (el && el.tagName === 'DETAILS') el.open = true;

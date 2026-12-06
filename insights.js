@@ -134,7 +134,8 @@
     else if (b.dataset.wishDel) { var xw = X(); xw.db.wishes = (xw.db.wishes || []).filter(function (w) { return w.id !== b.dataset.wishDel; }); xw.save(); xw.render(); render(); }
     else if (b.dataset.planCity) { var x = X(), id = x.uid(); x.db.trips.push({ id: id, name: 'Idea: ' + b.dataset.planCity, destination: b.dataset.planCity, start: '', end: '', currency: (PL.of(b.dataset.planCity) || {}).currency && /^[A-Z]{3}$/.test(PL.of(b.dataset.planCity).currency) ? PL.of(b.dataset.planCity).currency : 'USD', notes: 'A trip idea from Where next?' });
       x.save(); x.render(); x.openTrip(id); } });
-  TA.hooks.push(function () { if (!$('#view-insights').hidden) render(); });
-  var tb = document.getElementById('tab-insights'); if (tb) tb.addEventListener('click', render);
+  // Insights are part of the Travel Log page now (Logan 2026-12-06 04:06Z "combine insights into the travel log")
+  TA.hooks.push(function () { if (!$('#view-stats').hidden) render(); });
+  var tb = document.getElementById('tab-stats'); if (tb) tb.addEventListener('click', render);
   TA.insights = { compute: function (y) { var s0 = year; year = y || 'all'; try { return compute(); } finally { year = s0; } }, whereNext: function () { var s0 = year; year = 'all'; try { return whereNext(compute()); } finally { year = s0; } } };
 })();
