@@ -27,6 +27,7 @@ create table public.ta_votes (
   vote       smallint not null check (vote in (-1, 0, 1)),
   note       text not null default '' check (length(note) <= 140),
   updated    timestamptz not null default now(),
+  archived   timestamptz,                 -- a vote taken back is kept, stamped
   primary key (owner, profile_id, trip_id, item_id, voter),
   foreign key (owner, profile_id) references public.ta_travel_profiles (owner, local_id) on delete cascade on update cascade
 );
@@ -39,10 +40,9 @@ create policy "votes: vote as one of my profiles on a trip I am on" on public.ta
   with check (voter in (select private.mine()) and private.trip_role(owner, profile_id, trip_id) is not null);
 create policy "votes: change my vote" on public.ta_votes for update to authenticated
   using (voter in (select private.mine())) with check (voter in (select private.mine()) and private.trip_role(owner, profile_id, trip_id) is not null);
-create policy "votes: take back my vote, or the trip owner clears" on public.ta_votes for delete to authenticated
-  using (voter in (select private.mine()) or owner = (select auth.uid()));
-grant select, insert, delete on public.ta_votes to authenticated;
-grant update (vote, note, updated) on public.ta_votes to authenticated;
+grant select, insert on public.ta_votes to authenticated;
+grant update (vote, note, updated, archived) on public.ta_votes to authenticated;
+create trigger ta_votes_never_delete before delete on public.ta_votes for each row execute function private.never_delete();
 create trigger ta_votes_touch before update on public.ta_votes for each row execute function private.touch();
 
 -- vote on an activity of a trip (p_owner null: my own trip); p_vote null takes the vote back
@@ -52,10 +52,10 @@ declare v uuid := (select uid from public.ta_travel_profiles where owner = auth.
 begin
   if v is null then v := public.ta_profile_ensure(coalesce(p_as, 'me')); end if;
   if p_vote is null then
-    delete from public.ta_votes where owner = coalesce(p_owner, auth.uid()) and profile_id = p_profile and trip_id = p_trip and item_id = p_item and voter = v;
+    update public.ta_votes set archived = now() where owner = coalesce(p_owner, auth.uid()) and profile_id = p_profile and trip_id = p_trip and item_id = p_item and voter = v and archived is null;
   else
     insert into public.ta_votes (owner, profile_id, trip_id, item_id, voter, vote, note) values (coalesce(p_owner, auth.uid()), p_profile, p_trip, p_item, v, p_vote, left(coalesce(p_note, ''), 140))
-    on conflict (owner, profile_id, trip_id, item_id, voter) do update set vote = excluded.vote, note = excluded.note;
+    on conflict (owner, profile_id, trip_id, item_id, voter) do update set vote = excluded.vote, note = excluded.note, archived = null;
   end if;
 end $$;
 
@@ -68,7 +68,7 @@ language sql stable security definer set search_path = '' as $$
          jsonb_agg(jsonb_build_object('who', coalesce('@' || p.handle::text, nullif(p.name, ''), 'A traveller'), 'vote', v.vote, 'note', v.note) order by v.updated)
   from public.ta_votes v left join public.ta_travel_profiles p on p.uid = v.voter
   where v.owner = coalesce(p_owner, auth.uid()) and v.profile_id = p_profile and v.trip_id = p_trip
-    and private.trip_role(v.owner, v.profile_id, v.trip_id) is not null      -- only people on the trip
+    and v.archived is null and private.trip_role(v.owner, v.profile_id, v.trip_id) is not null      -- only people on the trip
   group by v.item_id order by 5 desc, 2 desc;
 $$;
 
@@ -94,6 +94,7 @@ $$;
 revoke all on function public.ta_vote(text, text, text, int, text, text, uuid), public.ta_trip_votes(text, text, uuid), public.ta_trip_balances(text, text, uuid) from public, anon;
 grant execute on function public.ta_vote(text, text, text, int, text, text, uuid), public.ta_trip_votes(text, text, uuid), public.ta_trip_balances(text, text, uuid) to authenticated;
 grant execute on function private.touch() to authenticated;
+revoke delete, truncate on public.ta_votes from anon, authenticated;
 do $$ begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then alter publication supabase_realtime add table public.ta_votes; end if;
 end $$;

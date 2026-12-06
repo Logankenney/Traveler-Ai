@@ -1,5 +1,5 @@
 \set ON_ERROR_STOP 0
-insert into auth.users values ('aaaaaaaa-0000-0000-0000-000000000001','a@x.com'),('bbbbbbbb-0000-0000-0000-000000000002','b@x.com'),('cccccccc-0000-0000-0000-000000000003','c@x.com');
+insert into auth.users (id, email, raw_user_meta_data) values ('aaaaaaaa-0000-0000-0000-000000000001','a@x.com','{"first_name":"Alice","last_name":"Smith"}'),('bbbbbbbb-0000-0000-0000-000000000002','b@x.com',null),('cccccccc-0000-0000-0000-000000000003','c@x.com',null);
 create or replace function as_user(u text) returns void language plpgsql as $$ begin perform set_config('request.jwt.claim.sub', u, false); end $$;
 grant execute on function as_user(text) to anon, authenticated;
 set role authenticated;
@@ -40,6 +40,7 @@ select 'B direct profiles (expect only own)', count(*) from ta_travel_profiles;
 update ta_travel_profiles set handle='zzz';
 insert into ta_trip_members values ('aaaaaaaa-0000-0000-0000-000000000001','me','t1',(select uid from ta_travel_profiles limit 1),'editor');
 select ta_access_report(30);
+select ta_admin_roster();
 -- A shares t1 with bob as editor, assigns leg l1 to kid-1 and bob
 select as_user('aaaaaaaa-0000-0000-0000-000000000001');
 select ta_trip_share('me','t1','bob','editor');
@@ -75,7 +76,7 @@ reset role; set role authenticated;
 -- export / delete
 select as_user('bbbbbbbb-0000-0000-0000-000000000002');
 select jsonb_array_length(ta_export_me()->'records') as b_own_records;
-select ta_delete_me('nope');
+select ta_archive_me('nope');
 select as_user('aaaaaaaa-0000-0000-0000-000000000001');
 select 'A pull', count(*) from ta_sync_pull();
 insert into ta_access (profile, event, page) values ('me','page','app');
@@ -84,11 +85,27 @@ reset role;
 insert into ta_admins values ('aaaaaaaa-0000-0000-0000-000000000001');
 set role authenticated; select as_user('aaaaaaaa-0000-0000-0000-000000000001');
 select * from ta_access_report(30);
-select ta_delete_me('delete my account');
-reset role; select 'after delete', (select count(*) from ta_records), (select count(*) from ta_travel_profiles), (select count(*) from ta_friendships);
+select 'roster', member_key ~ '^TA-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$' as key_ok, first_name, last_name, email, profile, traveler_id, days_accessed, dates_accessed from ta_admin_roster();
+select 'access log', count(*) from ta_admin_access_log();
+select ta_friend_respond('bob', false);
+select 'A friends after ending bob', count(*) from ta_my_friends();
+delete from ta_records where id = 't1';
+select ta_sync_push('me', '[{"kind":"items","id":"i4","deleted":true,"rec":{"id":"i4","updated":"2030-01-01T00:00:00Z"}}]');
+select 'tombstone keeps content', deleted, rec->>'name' from ta_records where id = 'i4';
+select ta_archive_me('archive my account');
+select 'me after archive', ta_me()->>'archived' is not null;
+select as_user('cccccccc-0000-0000-0000-000000000003');
+select 'C finds alice after archive (expect 0)', count(*) from ta_find_travelers('al');
+select 'C card of alice after archive (expect null)', ta_traveler_card('alice');
+reset role;
+delete from ta_records;
+delete from auth.users where id = 'aaaaaaaa-0000-0000-0000-000000000001';
+select 'after attempts', (select count(*) from ta_records), (select count(*) from ta_travel_profiles), (select count(*) from ta_friendships), (select count(*) from auth.users);
+set role authenticated; select as_user('aaaaaaaa-0000-0000-0000-000000000001'); select ta_restore_me();
+select as_user('cccccccc-0000-0000-0000-000000000003'); select 'C finds alice after restore', count(*) from ta_find_travelers('al');
 -- votes and splits (fresh users)
 reset role;
-insert into auth.users values ('dddddddd-0000-0000-0000-000000000004','d@x.com'),('eeeeeeee-0000-0000-0000-000000000005','e@x.com'),('ffffffff-0000-0000-0000-000000000006','f@x.com');
+insert into auth.users (id, email) values ('dddddddd-0000-0000-0000-000000000004','d@x.com'),('eeeeeeee-0000-0000-0000-000000000005','e@x.com'),('ffffffff-0000-0000-0000-000000000006','f@x.com');
 set role authenticated;
 select as_user('dddddddd-0000-0000-0000-000000000004'); select ta_profile_publish('dana', '{}', '{}');
 select ta_sync_push('me', '[{"kind":"trips","id":"T","rec":{"id":"T","name":"Rome","start":"2027-06-01"}},

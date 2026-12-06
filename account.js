@@ -78,6 +78,8 @@
     dlg.appendChild(el('p', { class: 'small' }, 'Optional. Signed in, your travel profiles and log are kept in your Traveler Ai account so they follow you to any device, friends can find you by handle, and you can share a trip. Only me fields never leave this device.'));
     var f = el('form', { class: 'acct-form' }), em = el('input', { type: 'email', name: 'email', required: '', autocomplete: 'email', placeholder: 'you@example.com', 'aria-label': 'Email' }),
         pw = el('input', { type: 'password', name: 'password', minlength: '8', autocomplete: mode === 'up' ? 'new-password' : 'current-password', placeholder: 'Password (8 or more characters)', 'aria-label': 'Password' });
+    if (mode === 'up') { var fn = el('input', { type: 'text', name: 'first', autocomplete: 'given-name', maxlength: '60', placeholder: 'First name', 'aria-label': 'First name' }),
+      ln = el('input', { type: 'text', name: 'last', autocomplete: 'family-name', maxlength: '60', placeholder: 'Last name', 'aria-label': 'Last name' }); f.appendChild(fn); f.appendChild(ln); }
     f.appendChild(em); if (mode !== 'reset') { pw.required = true; f.appendChild(pw); }
     if (mode === 'up') { var lab = el('label', { class: 'small acct-ok' }), cb = el('input', { type: 'checkbox', required: '' }); lab.appendChild(cb); lab.appendChild(document.createTextNode(' I agree that my travel profiles and log are kept in my account, and that my sign-ins and the pages and features I use are recorded (see "Where is my log kept?" in the FAQ).')); f.appendChild(lab); }
     f.appendChild(el('button', { type: 'submit', class: 'btn' }, mode === 'up' ? 'Create account' : mode === 'reset' ? 'Email me a reset link' : 'Sign in'));
@@ -89,14 +91,14 @@
     f.onsubmit = function (ev) {
       ev.preventDefault(); var email = em.value.trim().toLowerCase(); say('One moment…');
       var go = mode === 'reset' ? call('/auth/v1/recover', { method: 'POST', body: { email: email } }).then(function () { say('If that email has an account, a reset link is on its way.'); })
-        : mode === 'up' ? call('/auth/v1/signup', { method: 'POST', body: { email: email, password: pw.value, data: { consent: 'account-v2', consent_at: new Date().toISOString() } } }).then(function (d) {
+        : mode === 'up' ? call('/auth/v1/signup', { method: 'POST', body: { email: email, password: pw.value, data: { consent: 'account-v2', consent_at: new Date().toISOString(), first_name: fn.value.trim().slice(0, 60), last_name: ln.value.trim().slice(0, 60) } } }).then(function (d) {
             if (d && d.access_token) { keep(d); done('sign_up'); } else say('Check your email to confirm the account, then sign in.'); })
         : call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: email, password: pw.value } }).then(function (d) { keep(d); done('sign_in'); });
       go.catch(function (e) { say(e.message, true); });
     };
     em.focus();
   }
-  function done(ev) { var s = session(); if (s) link(s.uid); paint(); log(ev); flush(); (TA.account ? TA.account.onChange : []).forEach(function (f) { try { f(true); } catch (e) { /* an add-on fault never stops sign-in */ } });
+  function done(ev) { var s = session(); if (s) link(s.uid); paint(); log(ev); flush(); restoreOffer(); (TA.account ? TA.account.onChange : []).forEach(function (f) { try { f(true); } catch (e) { /* an add-on fault never stops sign-in */ } });
     checkAdmin().then(function () { signedIn(session()); }); }
   function signedIn(s) {
     clear(); dlg.appendChild(el('h3', { id: 'acct-h' }, 'Your account'));
@@ -106,14 +108,15 @@
     var row = el('div', { class: 'acct-acts' }), out = el('button', { type: 'button', class: 'btn small ghost' }, 'Sign out'); row.appendChild(out);
     if (TA.cloud && TA.cloud.syncNow) { var sy = el('button', { type: 'button', class: 'btn small' }, 'Sync now'); row.insertBefore(sy, out);
       sy.onclick = function () { sy.disabled = true; TA.cloud.syncNow().then(function () { signedIn(session()); }, function (e) { say(e.message, true); sy.disabled = false; }); }; }
-    var mine = el('p', { class: 'small acct-alt' }), dl = el('button', { type: 'button', class: 'link' }, 'Download my data'), del = el('button', { type: 'button', class: 'link' }, 'Delete my account');
+    var mine = el('p', { class: 'small acct-alt' }), dl = el('button', { type: 'button', class: 'link' }, 'Download my data'), del = el('button', { type: 'button', class: 'link' }, 'Archive my account');
     mine.appendChild(dl); mine.appendChild(document.createTextNode(' · ')); mine.appendChild(del); dlg.appendChild(el('p', { class: 'small acct-msg', role: 'status' }));
     dl.onclick = function () { fresh().then(function (t) { return call('/rest/v1/rpc/ta_export_me', { method: 'POST', body: {} }, t.token); }).then(function (d) {
       var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' })); a.download = 'traveler-ai-account-' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }, function (e) { say(e.message, true); }); };
-    del.onclick = function () { var w = window.prompt('This deletes your account, its travel profiles, its saved log and its shares for good (this browser keeps its own copy). Type "delete my account" to go ahead.');
-      if (w !== 'delete my account') return; fresh().then(function (t) { return call('/rest/v1/rpc/ta_delete_me', { method: 'POST', body: { confirm: w } }, t.token); })
-        .then(function () { store.removeItem(KEY); if (TA.cloud && TA.cloud.forget) TA.cloud.forget(); admin = false; paint(); dlg.close(); }, function (e) { say(e.message, true); }); };
+    // nothing is ever deleted (Logan 2026-12-06): archiving hides the account and its profiles from everyone and keeps it all; signing in again offers to restore it
+    del.onclick = function () { var w = window.prompt('Archiving hides your account, travel profiles and handle from everyone. Nothing is erased, and signing in again lets you restore it. Type "archive my account" to go ahead.');
+      if (w !== 'archive my account') return; fresh().then(function (t) { return call('/rest/v1/rpc/ta_archive_me', { method: 'POST', body: { confirm: w } }, t.token); })
+        .then(function () { log('archive'); flush(true); store.removeItem(KEY); if (TA.cloud && TA.cloud.forget) TA.cloud.forget(); admin = false; paint(); dlg.close(); }, function (e) { say(e.message, true); }); };
     if (admin) { var rep = el('button', { type: 'button', class: 'btn small', id: 'acct-report' }, 'Access report'); row.insertBefore(rep, out); rep.onclick = report; }
     dlg.appendChild(row); dlg.appendChild(mine);
     out.onclick = function () { log('sign_out'); flush(true); fresh().then(function (t) { if (t) return call('/auth/v1/logout', { method: 'POST' }, t.token); }).catch(function () {}).then(function () { store.removeItem(KEY); admin = false; paint(); dlg.close(); }); };
@@ -125,7 +128,8 @@
     clear(); dlg.classList.add('wide'); dlg.appendChild(el('h3', { id: 'acct-h' }, 'Access report'));
     var pick = el('select', { 'aria-label': 'Period' }); [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days']].forEach(function (o) { pick.appendChild(el('option', { value: o[0] }, o[1])); });
     pick.value = '30'; var csv = el('button', { type: 'button', class: 'btn small ghost' }, 'Save as CSV'), body = el('div', { class: 'acct-report' }, 'Loading…');
-    var bar = el('div', { class: 'acct-acts' }); bar.appendChild(pick); bar.appendChild(csv); dlg.appendChild(bar); dlg.appendChild(body);
+    var xl = el('button', { type: 'button', class: 'btn small' }, 'Traveller roster (Excel)'); xl.onclick = function () { xl.disabled = true; roster().then(function () { xl.disabled = false; }, function (e) { body.textContent = e.message; xl.disabled = false; }); };
+    var bar = el('div', { class: 'acct-acts' }); bar.appendChild(pick); bar.appendChild(csv); bar.appendChild(xl); dlg.appendChild(bar); dlg.appendChild(body);
     var rows = [];
     var load = function () { body.textContent = 'Loading…';
       fresh().then(function (s) { return call('/rest/v1/rpc/ta_access_report', { method: 'POST', body: { days: +pick.value } }, s.token); }).then(function (r) { rows = r || []; draw(body, rows); }, function (e) { body.textContent = e.message; }); };
@@ -154,6 +158,57 @@
     var text = ['day,email,event,page,detail,times,last'].concat(rows.map(function (r) { return [r.day, r.email, r.event, r.page, r.detail, r.n, r.last].map(q).join(','); })).join('\n');
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = 'traveler-ai-access-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+
+  // an archived account that signs in again is asked whether to restore it (nothing was erased)
+  function restoreOffer() { fresh().then(function (t) { return t && call('/rest/v1/rpc/ta_me', { method: 'POST', body: {} }, t.token); }).then(function (me) {
+    if (!me || !me.archived || !window.confirm('This account was archived on ' + new Date(me.archived).toLocaleDateString() + '. Restore it, with its profiles and log?')) return;
+    return fresh().then(function (t) { return call('/rest/v1/rpc/ta_restore_me', { method: 'POST', body: {} }, t.token); }).then(function () { log('restore'); });
+  }).catch(function () { /* asked again next sign-in */ }); }
+
+  // ---- the owner's traveller roster as an Excel workbook (Logan 2026-12-06: kept offsite as a backup access file) -----
+  // Sheet "Travelers": one row per travel profile; sheet "Access log": every sign-in, visit, page and feature. Passwords
+  // are not in it: the sign-in provider keeps only a one-way hash, which cannot be turned back into a password.
+  function roster() {
+    return fresh().then(function (t) { return Promise.all([call('/rest/v1/rpc/ta_admin_roster', { method: 'POST', body: {} }, t.token), call('/rest/v1/rpc/ta_admin_access_log', { method: 'POST', body: { days: 3660 } }, t.token)]); })
+      .then(function (r) {
+        var soc = function (o) { return Object.keys(o || {}).map(function (k) { return k + ': ' + o[k]; }).join('; '); }, d = function (v) { return v ? new Date(v).toISOString().replace('T', ' ').slice(0, 19) + ' UTC' : ''; };
+        var a = [['Unique User Key', 'First Name', 'Last Name', 'Email', 'Traveler_ID', 'Profile', 'Profile Name', 'Social Site Connectors', 'Date Joined', 'Last Sign-in', 'Days Accessed', 'Every Date Accessed', 'Archived']]
+          .concat((r[0] || []).map(function (x) { return [x.member_key, x.first_name, x.last_name, x.email, x.traveler_id || '', x.profile || '', x.profile_name || '', soc(x.socials), d(x.joined), d(x.last_sign_in), x.days_accessed || 0, x.dates_accessed || '', d(x.archived)]; }));
+        var b = [['Unique User Key', 'Email', 'Profile', 'Event', 'Page', 'Detail', 'When']].concat((r[1] || []).map(function (x) { return [x.member_key, x.email, x.profile, x.event, x.page, x.detail, d(x.at)]; }));
+        var blob = xlsx([['Travelers', a], ['Access log', b]]), l = document.createElement('a');
+        l.href = URL.createObjectURL(blob); l.download = 'traveler-ai-roster-' + new Date().toISOString().slice(0, 10) + '.xlsx'; l.click(); setTimeout(function () { URL.revokeObjectURL(l.href); }, 4000);
+      });
+  }
+  // a minimal .xlsx writer: inline-string cells, one stored (uncompressed) zip, no library
+  function xlsx(sheets) {
+    var x = function (v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ''); };
+    var col = function (i) { var s = ''; i++; while (i) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; };
+    var sheet = function (rows) { return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' +
+      rows.map(function (row, ri) { return '<row r="' + (ri + 1) + '">' + row.map(function (v, ci) { var ref = col(ci) + (ri + 1);
+        return typeof v === 'number' ? '<c r="' + ref + '"><v>' + v + '</v></c>' : '<c r="' + ref + '" t="inlineStr"' + (ri === 0 ? ' s="1"' : '') + '><is><t xml:space="preserve">' + x(v) + '</t></is></c>'; }).join('') + '</row>'; }).join('') + '</sheetData></worksheet>'; };
+    var files = [['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+        sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+        sheets.map(function (s, i) { return '<sheet name="' + x(s[0]) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        sheets.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') +
+        '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+      ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font/><font><b/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>']]
+      .concat(sheets.map(function (s, i) { return ['xl/worksheets/sheet' + (i + 1) + '.xml', sheet(s[1])]; }));
+    var enc = new TextEncoder(), crcT = [], parts = [], dir = [], off = 0;
+    for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcT[n] = c >>> 0; }
+    var crc = function (b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+    var le = function (v, n) { var a = []; for (var i = 0; i < n; i++) a.push((v >>> (8 * i)) & 255); return a; };
+    files.forEach(function (f) { var name = enc.encode(f[0]), data = enc.encode(f[1]), c = crc(data);
+      var head = [].concat(le(0x04034b50, 4), le(20, 2), le(0x0800, 2), le(0, 2), le(0, 4), le(c, 4), le(data.length, 4), le(data.length, 4), le(name.length, 2), le(0, 2));
+      parts.push(new Uint8Array(head), name, data);
+      dir.push(new Uint8Array([].concat(le(0x02014b50, 4), le(20, 2), le(20, 2), le(0x0800, 2), le(0, 2), le(0, 4), le(c, 4), le(data.length, 4), le(data.length, 4), le(name.length, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 4), le(off, 4))), name);
+      off += head.length + name.length + data.length; });
+    var size = dir.reduce(function (a, b) { return a + b.length; }, 0);
+    var end = new Uint8Array([].concat(le(0x06054b50, 4), le(0, 2), le(0, 2), le(files.length, 2), le(files.length, 2), le(size, 4), le(off, 4), le(0, 2)));
+    return new Blob(parts.concat(dir, [end]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   }
 
   // a reset or confirmation link from the email lands here with the session in the address (#access_token=...)

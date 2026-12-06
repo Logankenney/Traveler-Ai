@@ -14,7 +14,8 @@ begin
     begin
       insert into public.ta_records as t (owner, profile_id, kind, id, rec, deleted)
       values (o, p_profile, r ->> 'kind', r ->> 'id', r -> 'rec', coalesce((r ->> 'deleted')::boolean, false))
-      on conflict (owner, profile_id, kind, id) do update set rec = excluded.rec, deleted = excluded.deleted, updated = excluded.updated;
+      on conflict (owner, profile_id, kind, id) do update set deleted = excluded.deleted, updated = excluded.updated,
+        rec = case when excluded.deleted then t.rec || jsonb_build_object('updated', excluded.rec -> 'updated') else excluded.rec end;   -- a removal keeps the last content
       get diagnostics n = row_count; if n > 0 then taken := taken + 1; else kept := kept + 1; end if;
     exception when others then
       refused := refused || jsonb_build_object('kind', r ->> 'kind', 'id', r ->> 'id', 'why', sqlerrm);
@@ -50,8 +51,15 @@ declare them uuid := private.by_handle(h);
 begin
   if them is null then raise exception 'No traveller has that handle'; end if;
   insert into public.ta_trip_members (owner, profile_id, trip_id, member, role) values (auth.uid(), p_profile, p_trip, them, coalesce(p_role, 'viewer'))
-  on conflict (owner, profile_id, trip_id, member) do update set role = excluded.role;
+  on conflict (owner, profile_id, trip_id, member) do update set role = excluded.role, archived = null;
 end $$;
+-- stop sharing a trip with a handle, or leave a trip shared with me: the membership is archived, never deleted
+create or replace function public.ta_trip_unshare(p_profile text, p_trip text, h text) returns void language sql security invoker set search_path = '' as $$
+  update public.ta_trip_members set archived = now() where owner = auth.uid() and profile_id = p_profile and trip_id = p_trip and member = private.by_handle(h) and archived is null;
+$$;
+create or replace function public.ta_trip_leave(p_owner uuid, p_profile text, p_trip text) returns void language sql security definer set search_path = '' as $$
+  update public.ta_trip_members set archived = now() where owner = p_owner and profile_id = p_profile and trip_id = p_trip and member in (select private.mine()) and archived is null;
+$$;
 
 -- assign a record to a profile: one of mine by local id ("kid-1") or anyone allowed by handle ("@sam")
 create or replace function public.ta_assign(p_profile text, p_kind text, p_id text, who text, p_role text default 'traveler', p_on boolean default true)
@@ -60,9 +68,10 @@ declare a uuid := case when left(who, 1) = '@' then private.by_handle(substr(who
 begin
   if a is null then raise exception 'No such profile'; end if;
   if p_on then
-    insert into public.ta_assignments (owner, profile_id, kind, record_id, assignee, role) values (auth.uid(), p_profile, p_kind, p_id, a, coalesce(p_role, 'traveler')) on conflict do nothing;
+    insert into public.ta_assignments (owner, profile_id, kind, record_id, assignee, role) values (auth.uid(), p_profile, p_kind, p_id, a, coalesce(p_role, 'traveler'))
+    on conflict (owner, profile_id, kind, record_id, assignee, role) do update set archived = null;
   else
-    delete from public.ta_assignments where owner = auth.uid() and profile_id = p_profile and kind = p_kind and record_id = p_id and assignee = a and (p_role is null or role = p_role);
+    update public.ta_assignments set archived = now() where owner = auth.uid() and profile_id = p_profile and kind = p_kind and record_id = p_id and assignee = a and (p_role is null or role = p_role) and archived is null;
   end if;
 end $$;
 
@@ -74,13 +83,13 @@ language sql stable security definer set search_path = '' as $$
   from public.ta_assignments a join public.ta_travel_profiles me on me.uid = a.assignee and me.owner = auth.uid()
   join public.ta_records r on r.owner = a.owner and r.profile_id = a.profile_id and r.kind = a.kind and r.id = a.record_id and not r.deleted
   join public.ta_travel_profiles src on src.owner = a.owner and src.local_id = a.profile_id
-  where p_profile is null or me.local_id = p_profile
+  where a.archived is null and (p_profile is null or me.local_id = p_profile)
   union all
   select me.local_id, 'member', m.role, src.handle::text, src.name, r.kind, r.id, r.trip_id, r.rec, r.updated
   from public.ta_trip_members m join public.ta_travel_profiles me on me.uid = m.member and me.owner = auth.uid()
   join public.ta_records r on r.owner = m.owner and r.profile_id = m.profile_id and r.trip_id = m.trip_id and not r.deleted
   join public.ta_travel_profiles src on src.owner = m.owner and src.local_id = m.profile_id
-  where p_profile is null or me.local_id = p_profile;
+  where m.archived is null and (p_profile is null or me.local_id = p_profile);
 $$;
 
 -- ---- community view of a traveller's trips, by their privacy levels ------------------------------------------------
@@ -89,7 +98,7 @@ $$;
 -- on a trip can only narrow, never widen, the profile's level. No costs, references, notes or exact dates.
 create or replace function public.ta_traveler_trips(h text) returns table (id text, name text, destination text, month text, upcoming boolean)
 language sql stable security definer set search_path = '' as $$
-  with p as (select uid, owner, local_id from public.ta_travel_profiles where handle = lower(h)::extensions.citext)
+  with p as (select uid, owner, local_id from public.ta_travel_profiles where handle = lower(h)::extensions.citext and private.listed(uid))
   select r.id,
          case when coalesce(nullif(r.rec ->> 'end', ''), nullif(r.rec ->> 'start', '')) < to_char(now(), 'YYYY-MM-DD') then left(r.rec ->> 'name', 80) else null end,
          left(r.rec ->> 'destination', 80), left(coalesce(nullif(r.rec ->> 'start', ''), r.rec ->> 'end'), 7),
@@ -141,11 +150,11 @@ begin
   if i.status = 'accepted' and i.accepted_by is distinct from me then raise exception 'This invite was already used'; end if;
   if i.owner = auth.uid() then raise exception 'That is your own trip'; end if;
   insert into public.ta_trip_members (owner, profile_id, trip_id, member, role, added_by) values (i.owner, i.profile_id, i.trip_id, me, i.role, auth.uid())
-  on conflict (owner, profile_id, trip_id, member) do update set role = excluded.role;
+  on conflict (owner, profile_id, trip_id, member) do update set role = excluded.role, archived = null;
   update public.ta_trip_invites set status = 'accepted', accepted_by = me where id = i.id;
   select uid into them from public.ta_travel_profiles where owner = i.owner and local_id = i.profile_id;
-  insert into public.ta_friendships (requester, addressee, status, accepted) values (them, me, 'accepted', now()) on conflict (requester, addressee) do update set status = 'accepted', accepted = now();
-  delete from public.ta_friendships where requester = me and addressee = them;      -- one row per pair
+  update public.ta_friendships set status = 'accepted', accepted = now(), ended = null where (requester = them and addressee = me) or (requester = me and addressee = them);
+  if not found then insert into public.ta_friendships (requester, addressee, status, accepted) values (them, me, 'accepted', now()); end if;
   return jsonb_build_object('owner', i.owner, 'profile', i.profile_id, 'trip', i.trip_id, 'role', i.role);
 end $$;
 
@@ -161,7 +170,7 @@ begin
     group by 1, 2, 3, 4, 5 order by 1 desc, 6 desc;
 end $$;
 
--- ---- my data: a full copy, and closing the account -----------------------------------------------------------------
+-- ---- my data: a full copy, and archiving the account -----------------------------------------------------------------
 create or replace function public.ta_export_me() returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('exported', now(),
     'profiles', (select coalesce(jsonb_agg(to_jsonb(p) - 'owner'), '[]') from public.ta_travel_profiles p where p.owner = auth.uid()),
@@ -170,16 +179,22 @@ create or replace function public.ta_export_me() returns jsonb language sql stab
     'assignments', (select coalesce(jsonb_agg(to_jsonb(a) - 'owner'), '[]') from public.ta_assignments a where a.owner = auth.uid()),
     'friends', (select coalesce(jsonb_agg(to_jsonb(f)), '[]') from public.ta_my_friends(null) f));
 $$;
--- deletes the account and everything it owns (profiles, log, shares, invites, access rows) at once
-create or replace function public.ta_delete_me(confirm text) returns void language plpgsql security definer set search_path = '' as $$
+-- archive my account (Logan 2026-12-06: no account deletes, archive instead): hidden from everyone at once, nothing
+-- erased; signing in again offers to restore it
+create or replace function public.ta_archive_me(confirm text) returns void language plpgsql security definer set search_path = '' as $$
 begin
   if auth.uid() is null then raise exception 'Sign in first'; end if;
-  if confirm is distinct from 'delete my account' then raise exception 'Type "delete my account" to confirm'; end if;
-  delete from public.ta_trip_members where owner = auth.uid();
-  delete from public.ta_trip_invites where owner = auth.uid();
-  delete from public.ta_records where owner = auth.uid();
-  delete from auth.users where id = auth.uid();
+  if confirm is distinct from 'archive my account' then raise exception 'Type "archive my account" to confirm'; end if;
+  insert into public.ta_accounts (user_id) values (auth.uid()) on conflict (user_id) do nothing;
+  update public.ta_accounts set archived = now() where user_id = auth.uid() and archived is null;
 end $$;
+create or replace function public.ta_restore_me() returns void language sql security definer set search_path = '' as $$
+  update public.ta_accounts set archived = null where user_id = auth.uid();
+$$;
+create or replace function public.ta_me() returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('member_key', a.member_key, 'first_name', a.first_name, 'last_name', a.last_name, 'joined', a.joined, 'archived', a.archived)
+  from public.ta_accounts a where a.user_id = auth.uid();
+$$;
 
 -- ---- realtime: a shared trip updates live on every member's screen (rules above still apply) -----------------------
 do $$ begin
@@ -191,16 +206,18 @@ end $$;
 -- ---- grants ------------------------------------------------------------------------------------------------------
 revoke all on all functions in schema private from public, anon, authenticated;
 grant execute on function private.mine(), private.sees_friend(uuid), private.may_see(uuid, text), private.trip_role(uuid, text, text),
-  private.trip_edit(uuid, text, text), private.assigned(uuid, text, text, text), private.by_handle(text),
+  private.trip_edit(uuid, text, text), private.assigned(uuid, text, text, text), private.by_handle(text), private.listed(uuid),
   private.forbidden(jsonb), private.luhn(text), private.vis_ok(jsonb), private.touch() to authenticated;
 revoke all on function public.ta_sync_push(text, jsonb, uuid), public.ta_sync_pull(timestamptz, text), public.ta_profile_ensure(text, text, text, text),
   public.ta_trip_share(text, text, text, text), public.ta_assign(text, text, text, text, text, boolean), public.ta_shared_with_me(text),
   public.ta_traveler_trips(text), public.ta_invite_create(text, text, text, text),
   public.ta_invite_sent(uuid), public.ta_invite_peek(text), public.ta_invite_accept(text, text), public.ta_access_report(int),
-  public.ta_export_me(), public.ta_delete_me(text) from public, anon;
+  public.ta_export_me(), public.ta_archive_me(text), public.ta_restore_me(), public.ta_me(),
+  public.ta_trip_unshare(text, text, text), public.ta_trip_leave(uuid, text, text) from public, anon;
 grant execute on function public.ta_sync_push(text, jsonb, uuid), public.ta_sync_pull(timestamptz, text), public.ta_profile_ensure(text, text, text, text),
   public.ta_trip_share(text, text, text, text), public.ta_assign(text, text, text, text, text, boolean), public.ta_shared_with_me(text),
   public.ta_traveler_trips(text), public.ta_invite_create(text, text, text, text),
   public.ta_invite_sent(uuid), public.ta_invite_peek(text), public.ta_invite_accept(text, text), public.ta_access_report(int),
-  public.ta_export_me(), public.ta_delete_me(text) to authenticated;
+  public.ta_export_me(), public.ta_archive_me(text), public.ta_restore_me(), public.ta_me(),
+  public.ta_trip_unshare(text, text, text), public.ta_trip_leave(uuid, text, text) to authenticated;
 grant execute on function public.ta_traveler_trips(text), public.ta_invite_peek(text) to anon;
