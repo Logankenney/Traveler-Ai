@@ -2,17 +2,19 @@
 
 zxing and tesseract are used only by `scan.js` (boarding passes from screenshots and camera shots), and loaded only when a
 picture is read. They run in the browser: no picture or text leaves the device. Downloaded from the npm registry on
-2026-12-04 with Logan's approval (08:07Z, "yes").
+2026-12-04 with Logan's approval (08:07Z, "yes"). Action Log 64h.
 
 maplibre is used by `basemap.js` to draw the Travel Map as a 3D globe. It asks OpenFreeMap (tiles.openfreemap.org: no
-account, no key) for map tiles only; the travel log stays on the device, and offline the drawn map stays. Downloaded from
+account, no key) for map tiles only, and for the Satellite look EOX (tiles.maps.eox.at, Sentinel-2 cloudless 2016, CC BY 4.0) for
+the pictures of the Earth and the open elevation tiles on AWS (s3.amazonaws.com/elevation-tiles-prod) for the ground in 3D;
+the travel log stays on the device, and offline the drawn map stays. Downloaded from
 the npm registry on 2026-12-04 with Logan's approval (10:48Z, "lets install maplibre, take control and install for me");
 npm integrity sha512-7manvqXeNoN0mKRzenYDopkb3VW9j7iag45RvopkOVFZ7c+La7CBWtK8eBS5bKrI6NyxqAIxPxIG1PMcotcY1w== matched.
-Map data (c) OpenStreetMap contributors, shown on the map.
+Action Log 64h edit 21. Map data (c) OpenStreetMap contributors, shown on the map.
 
 fonts are Traveler Ai's two typefaces, Fraunces (headings) and Nunito (text), served by this site so no font service is
 reached (`fonts/fonts.css`, linked in the page head). Downloaded from the npm registry on 2026-12-04 with Logan's approval
-(11:37Z, "yes please"); npm integrity matched. Latin and latin-ext variable fonts only.
+(11:37Z, "yes please"); npm integrity matched. Latin and latin-ext variable fonts only. Action Log 64h edit 27.
 
 | Path | Package | Version | License |
 |---|---|---|---|
