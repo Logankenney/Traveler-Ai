@@ -69,7 +69,7 @@
     btn.addEventListener('click', open); return true;
   }
   function paint() { var s = session(); try { window.dispatchEvent(new CustomEvent('ta:account', { detail: { on: !!s } })); } catch (e) { /* old browser */ }
-    if (!btn) return; btn.textContent = s ? 'Account' : 'Sign in'; btn.title = s ? 'Signed in as ' + s.email : 'Sign in to Traveler Ai'; }
+    if (!btn) return; btn.textContent = s ? 'Profile' : 'Sign in';   // was Account (Logan 2026-12-07 06:21Z: "Change account to profile") btn.title = s ? 'Signed in as ' + s.email : 'Sign in to Traveler Ai'; }
   function open() { var s = session(); if (s) signedIn(s); else signInForm(); if (!dlg.open) dlg.showModal(); }
   function clear() { while (dlg.firstChild) dlg.removeChild(dlg.firstChild); var x = el('button', { type: 'button', class: 'tm-x', 'aria-label': 'Close' }, '×'); x.onclick = function () { dlg.close(); }; dlg.appendChild(x); }
   function say(msg, bad) { var p = dlg.querySelector('.acct-msg'); if (p) { p.textContent = msg; p.classList.toggle('bad', !!bad); } }
@@ -106,7 +106,8 @@
     dlg.appendChild(el('p', {}, 'Signed in as ' + s.email + '.'));
     var cs = TA.cloud && TA.cloud.status ? TA.cloud.status() : null;
     dlg.appendChild(el('p', { class: 'small acct-sync' }, cs ? cs.text : 'Your travel profiles and log are kept in your account.'));
-    var row = el('div', { class: 'acct-acts' }), out = el('button', { type: 'button', class: 'btn small ghost' }, 'Sign out'); row.appendChild(out);
+    var row = el('div', { class: 'acct-acts' }), out = el('button', { type: 'button', class: 'btn small ghost' }, 'Sign out');
+    var mp = el('a', { class: 'btn small', href: '#traveler', id: 'acct-profile' }, 'Open my Traveler Profile'); mp.onclick = function () { dlg.close(); }; row.appendChild(mp); row.appendChild(out);   // the header's Profile link moved here (06:21Z)
     if (TA.cloud && TA.cloud.syncNow) { var sy = el('button', { type: 'button', class: 'btn small' }, 'Sync now'); row.insertBefore(sy, out);
       sy.onclick = function () { sy.disabled = true; TA.cloud.syncNow().then(function () { signedIn(session()); }, function (e) { say(e.message, true); sy.disabled = false; }); }; }
     var mine = el('p', { class: 'small acct-alt' }), dl = el('button', { type: 'button', class: 'link' }, 'Download my data'), del = el('button', { type: 'button', class: 'link' }, 'Archive my account');
