@@ -75,6 +75,22 @@
         total.taken += res.taken || 0; total.kept += res.kept || 0; total.refused = total.refused.concat(res.refused || []); keep(); }); }); }, Promise.resolve()).then(function () { return total; });
   }
 
+  // ---- has each invite been accepted? (Logan 2026-12-07 10:54Z: "show if someone accepted the trip invitation") -------
+  // The account keeps each invite's state (pending, accepted, revoked, and when it runs out); only the trip's owner can read
+  // it. After each sync the trip's own invite list on this device takes it on: Accepted, Not accepted yet or Expired.
+  function checkInvites() { var p = pid(), x = X();
+    if (!x.db.trips.some(function (t) { return (t.invites || []).some(function (i) { return i.status === 'sent' || i.status === 'expired' || i.status === 'failed'; }); })) return Promise.resolve(0);
+    return A.fresh().then(function (s) { if (!s) return 0;
+      return A.call('/rest/v1/ta_trip_invites?select=id,trip_id,email,status,expires&profile_id=eq.' + encodeURIComponent(p) + '&order=created.desc&limit=1000', {}, s.token).then(function (rows) {
+        if (!Array.isArray(rows) || pid() !== p) return 0; var n = 0, now = Date.now(), db = X().db;
+        db.trips.forEach(function (t) { (t.invites || []).forEach(function (i) {
+          var mine = rows.filter(function (r) { return r.id === i.inviteId || (r.trip_id === t.id && String(r.email).toLowerCase() === String(i.email).toLowerCase()); });
+          if (!mine.length) return;
+          var r = mine.filter(function (q) { return q.status === 'accepted'; })[0] || mine[0];      // newest first; any accepted one counts
+          var to = r.status === 'accepted' ? 'joined' : r.status === 'revoked' ? 'revoked' : Date.parse(r.expires) < now ? 'expired' : 'sent';
+          if (i.status !== to && (i.status !== 'failed' || to === 'joined')) { i.status = to; if (to === 'joined' && !i.joined) i.joined = X().today(); n++; } }); });
+        if (n) { X().save(); X().render(); } return n; }); }).catch(function () { return 0; }); }
+
   function profileUp(p) { var c = current(); return rpc('ta_profile_ensure', { p_profile: p, p_name: c.name || null, p_emoji: c.emoji || null, p_home: c.homeCity || null, p_kind: c.kind === 'professional' ? 'professional' : 'personal' }); }
 
   // one full round for the profile in use: make sure it exists, pull, then push
@@ -86,7 +102,7 @@
       var n = res.refused.length;
       last = { at: new Date().toISOString(), err: n ? n + (n === 1 ? ' record was' : ' records were') + ' not kept: ' + res.refused[0].why : '',
         text: 'Kept in your account' + (got ? ', ' + got + ' newer from another device' : '') + '. Last synced ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '.' };
-      note(); paintShared(); return res; }); })
+      note(); paintShared(); checkInvites(); return res; }); })
       .catch(function (e) { last = { at: new Date().toISOString(), text: 'Not synced: ' + e.message, err: e.message }; note(); throw e; })
       .then(function (r) { busy = null; if (again) { again = false; later(); } return r; }, function (e) { busy = null; throw e; });
     return busy;
@@ -129,7 +145,7 @@
 
   // ---- wiring --------------------------------------------------------------------------------------------------------
   TA.cloud = { syncNow: syncNow, status: function () { return { on: signedIn(), at: last.at, text: last.text || (signedIn() ? 'Your travel profiles and log are kept in your account.' : 'Sign in to keep your log in your account.'), error: last.err }; },
-    shared: function () { return st.shared.slice(); }, assign: function (kind, id, who, role, on) { return rpc('ta_assign', { p_profile: pid(), p_kind: kind, p_id: id, who: who, p_role: role || 'traveler', p_on: on !== false }); },
+    shared: function () { return st.shared.slice(); }, checkInvites: checkInvites, assign: function (kind, id, who, role, on) { return rpc('ta_assign', { p_profile: pid(), p_kind: kind, p_id: id, who: who, p_role: role || 'traveler', p_on: on !== false }); },
     share: function (tripId, handle, role) { return syncNow().then(function () { return rpc('ta_trip_share', { p_profile: pid(), p_trip: tripId, h: String(handle).replace(/^@/, ''), p_role: role || 'viewer' }); }); },
     sharedWithMe: function () { return rpc('ta_shared_with_me', { p_profile: pid() }); },
     // Rova's tip from the advanced profile (coordinator 13:32Z contract): at most one row {id, tip, places, made}, and how it went
