@@ -232,7 +232,7 @@
       ready: function () { return on && signed(); },
       free: function (h) { return this.ready() ? call('/rest/v1/rpc/ta_handle_free', { h: h, p_profile: pid() }) : Promise.resolve(null); },
       // every save: the full profile goes to the account (only its owner can read it), the cards go out under the handle
-      publish: function () { var t = me(), id = pid(); if (!this.ready() || !t.updated) return; clearTimeout(t0);
+      publish: function () { var t = me(), id = pid(); if (!this.ready() || !t.updated || pulled[id] !== 'done') return;   // never before the account's copy is read clearTimeout(t0);
         t0 = setTimeout(function () { if (id !== pid()) return;
           call('/rest/v1/rpc/ta_profile_keep', { p_profile: id, p_own: t, p_at: t.updated }).catch(function () { /* tried again on the next change or sign-in */ });
           if (t.handle) call('/rest/v1/rpc/ta_profile_publish', { h: t.handle, card_public: card('public'), card_friends: card('friends'), p_profile: id, p_vis: visOut(t) }).catch(function () { /* tried again on the next change */ }); }, 1500); },
@@ -266,16 +266,24 @@
   // another device the account's copy comes down. Friends saved on this device are kept either way.
   var pulled = {};
   function pullOwn(force) { if (!cloud.ready()) return; var id = pid(); if (pulled[id] && !force) return; pulled[id] = true;
-    cloud.mine().then(function (d) { if (id !== pid()) return; var t = me(), srv = d && d.own && typeof d.own === 'object' ? d.own : null;
-      var at = d && d.at ? Date.parse(d.at) : 0, mineAt = t.updated ? Date.parse(t.updated) : 0;
-      if (srv && at > mineAt) {
+    cloud.mine().then(function (d) { if (id !== pid()) return; pulled[id] = 'done';
+      var t = me(), srv = d && d.own && typeof d.own === 'object' ? d.own : null, c = (d && d.card) || {}, changed = false;
+      var at = d && d.at ? Date.parse(d.at) : 0, mineAt = t.updated ? Date.parse(t.updated) : 0, blank = !t.handle;
+      // a device without a handle never wins over the account (2026-12-07 09:37Z "my name is not saved to profile")
+      if (srv && (at > mineAt || (blank && srv.handle))) {
         var keep = t.friends.filter(function (f) { return !(srv.friends || []).some(function (g) { return g && g.h === f.h; }); });
         all.byProfile[id] = srv; t = me(); t.friends = t.friends.concat(keep); t.updated = t.updated || new Date(at).toISOString();
         if (!DEMO) { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) { /* kept for this visit */ } }
-        if (keep.length) store(); draw();
-      } else if (!srv && !mineAt && d && d.handle) {               // published before the full copy existed: take what the account has
-        t.handle = String(d.handle); if (!t.name && d.name && d.name !== 'My travels') t.name = d.name; if (!t.home && d.home) t.home = d.home; store(); draw();
-      } else if (mineAt && mineAt > at) cloud.publish();            // this device is newer (or the profile was made signed out)
+        changed = keep.length > 0;
+      } else if (blank && d && d.handle) {                          // the account has a handle this device lacks: take it, and its card
+        t.handle = String(d.handle);
+        if (!t.name) t.name = c.n || (d.name && d.name !== 'My travels' ? d.name : '') || '';
+        if (!t.bio && c.b) t.bio = c.b; if (!t.home) t.home = c.hc || d.home || '';
+        if (!Object.keys(t.socials).length && c.s && typeof c.s === 'object') t.socials = c.s;
+        if (c.e && t.emoji === '🧭') t.emoji = c.e; changed = true;
+      } else if (!blank && mineAt > at) cloud.publish();            // this device is newer (or the profile was made signed out)
+      if (!me().name && d && d.account) { me().name = d.account; changed = true; }   // the name given at sign-up
+      if (changed) store(); draw();
     }, function () { pulled[id] = false; /* offline: tried again next time */ });
   }
 
