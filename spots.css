@@ -100,8 +100,9 @@
 .sp-opts thead th { background: var(--bg-2); font-weight: 600; white-space: nowrap; }
 .sp-opts tr.sug td { color: var(--fg-2); }
 .sp-opts tr.sug td b { color: var(--fg); }
-.sp-way { white-space: nowrap; margin-right: 6px; }
+.sp-way { display: block; white-space: nowrap; }
 .sp-tips { margin: 0; padding-left: 16px; }
 .sp-tips li { margin: 0 0 2px; }
 @media (max-width: 760px) { .sp-fill-b { grid-template-columns: 1fr; } .sp-map { height: 240px; } }
 .sp-fill-f input[name=name] { flex: none; }
+.sp-cost { white-space: nowrap; font-weight: 600; letter-spacing: .02em; } .sp-cost select { font: inherit; font-size: 13px; padding: 3px 6px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; }

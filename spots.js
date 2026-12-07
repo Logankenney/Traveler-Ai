@@ -240,6 +240,8 @@
   // the place on Google Maps (nothing is fetched from Google); "Rova books for real": Have Rova book hands a booking request
   // to a booking partner plugged into TravelerAi.bookers (none yet), and until one is there it opens the place's own page.
   // An option is an ordinary idea entry with the slot's day and slot; Choose makes it the slot's pick. Nothing is deleted.
+  // Logan 09:09Z: "add the have rova book button only populate once the booking is approved": Have Rova book shows only on
+  // the chosen option (the approved pick), never on an option still being weighed or voted on.
   var PAL = ['#7c3aed', '#0b7a75', '#d9480f', '#1971c2', '#c2255c', '#5c940d', '#e67700', '#495057'];
   function members(t) { var G = TA.group; return G && G.travellers ? G.travellers(t) : [{ who: me(), name: 'You', me: true }]; }
   function colorOf(t, who) { who = who || me(); var k = -1; members(t).forEach(function (q, n) { if (q.who === who) k = n; });
@@ -258,7 +260,11 @@
   function fmtDist(km) { var u = X().unit && X().unit() === 'km', d = u ? km : km * 0.621371; return (d < 10 ? Math.round(d * 10) / 10 : Math.round(d)) + (u ? ' km' : ' mi'); }
   // ways to get there, quickest first: walking (to about 5 miles), transit (past a quarter mile) and a taxi or car
   function ways(km) { if (km == null) return []; var mi = km * 0.621371, out = [];
-    if (mi <= 5) out.push(['🚶', 'Walk', mins(km, 'walk')]); if (mi >= 0.25) out.push(['🚇', 'Transit', mins(km, 'transit')]); out.push(['🚕', 'Taxi or car', mins(km, 'car')]);
+    // each with an estimated one-way fare in US dollars (Logan 09:12Z: "add the cost of public transit estimated from start to
+    // end destination shown within () after the time ... do this typically for all modes of transport"): walking is free, a
+    // transit ride about $3 (most city fares are $2 to $4), a taxi or ride-hail about $4 plus $2.50 a mile
+    if (mi <= 5) out.push(['🚶', 'Walk', mins(km, 'walk'), 'free']); if (mi >= 0.25) out.push(['🚇', 'Transit', mins(km, 'transit'), '~$3']);
+    out.push(['🚕', 'Taxi or car', mins(km, 'car'), '~$' + Math.max(8, Math.round(4 + 2.5 * mi))]);
     return out.sort(function (a, b) { return a[2] - b[2]; }); }
   // timing tips for a place in a part of a day: booking lead time, the best hour, the weather, when to leave the hotel
   function tips(t, ty, s, d, i, fromHotel) { var out = [], n = (i.name + ' ' + (i.notes || '')).toLowerCase(), dow = new Date(d + 'T12:00:00').getDay(), W = TA.weather, pl = X().place(t.destination), w = W && pl ? W.day(pl[1], pl[2], d) : null;
@@ -274,6 +280,16 @@
     if (w && ty && ty.lane === 'do' && id !== 'museums' && (w.rain >= 50 || w.wet >= 50 || /rain|snow|storm|shower/i.test(w.word))) out.push(w.word + ' is likely that day: keep an indoor option.');
     if (fromHotel != null && SLOT[s]) out.push('Leave the hotel by ' + ampm(minus(SLOT[s].time, fromHotel + 5)) + '.');
     return out.slice(0, 3); }
+  // cost in dollar signs, 1 to 5 (Logan 2026-12-07 09:10Z: "add a dollar sign value for each location under a column "cost"
+  // represent it in dollar signs, 1-5 $-$$$$$"): the traveller's own pick (price), else an estimate from Michelin stars, the
+  // cost logged per person in US dollars, or the kind of place, marked "est."
+  var PRICE_BY = { breakfast: 1, landmarks: 1, lunch: 2, drinks: 2, bars: 2, museums: 2, sightseeing: 2, activities: 2, misc: 2, dinner: 3, restaurants: 3, clubs: 3 };
+  function price(i, ty) { if (+i.price >= 1 && +i.price <= 5) return { n: +i.price, est: false };
+    var n = (i.name + ' ' + (i.notes || '') + ' ' + (i.why || '')).toLowerCase(), st = (n.match(/★/g) || []).length;
+    if (st >= 2) return { n: 5, est: true }; if (st === 1) return { n: 4, est: true }; if (/bib gourmand/.test(n)) return { n: 2, est: true };
+    var c = +i.cost; if (c > 0 && (!i.currency || i.currency === 'USD')) return { n: c < 15 ? 1 : c < 30 ? 2 : c < 60 ? 3 : c < 120 ? 4 : 5, est: true };
+    var k = (typeOf(i) || ty || {}).id; return PRICE_BY[k] ? { n: PRICE_BY[k], est: true } : null; }
+  function dollars(n) { return '$$$$$'.slice(0, n); }
   function googleUrl(t, i) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(i.name + ', ' + (i.place || t.destination || '')); }
   function fillPanel(t, p, k) { var x = X(), e = x.esc, d = pending.date, s = pending.slot, tys = slotTypes(s), ty = BY[pending.type] && tys.indexOf(BY[pending.type]) >= 0 ? BY[pending.type] : tys[0];
     var sug = suggest(t, ty), opts = optionsOf(t, d, s), hotel = stayOn(t, d);
@@ -282,12 +298,14 @@
       return '<tr' + (isSug ? ' class="sug"' : ' data-sp-row="' + e(i.id) + '"') + '><td><span class="sp-dot' + (isSug ? ' sug' : '') + '"' + (c ? ' style="--c:' + c + '"' : '') + ' aria-hidden="true"></span> <b>' + e(i.name) + '</b>' +
         (isSug ? '<br><span class="small">Rova suggests' + (i.why ? ': ' + e(i.why) : '') + '</span>' : '<br><span class="small">' + e(whoName(t, i.by)) + (i.plan === 'idea' ? '' : ' · <b>Chosen</b>') + (v && (v.up || v.down || v.maybe) ? ' · 👍 ' + v.up + ' 👎 ' + v.down : '') + (pinned(i) ? '' : ' · no map pin') + '</span>') + '</td>' +
         '<td>' + (!hotel ? '<span class="small">Add a stay to see this</span>' : fh != null ? fmtMin(fh) + ' · ' + fmtDist(km) : '<span class="small">Pin both on the map</span>') + '</td>' +
-        '<td>' + (wy.length ? wy.map(function (w) { return '<span class="sp-way" title="' + w[1] + '">' + w[0] + ' ' + fmtMin(w[2]) + '</span>'; }).join(' ') : '<span class="small">–</span>') + '</td>' +
+        '<td>' + (wy.length ? wy.map(function (w) { return '<span class="sp-way" title="' + w[1] + ', an estimated one-way fare">' + w[0] + ' ' + fmtMin(w[2]) + ' <span class="small">(' + w[3] + ')</span></span>'; }).join(' ') : '<span class="small">–</span>') + '</td>' +
+        (function () { var pr = price(i, ty); return '<td class="sp-cost">' + (isSug ? (pr ? '<span title="' + (pr.est ? 'An estimate' : '') + '">' + dollars(pr.n) + '</span>' + (pr.est ? ' <span class="small">est.</span>' : '') : '–')
+          : '<select data-sp-price aria-label="Cost">' + (pr && pr.est ? '<option value="">' + dollars(pr.n) + ' est.</option>' : !pr ? '<option value="">–</option>' : '') + [1, 2, 3, 4, 5].map(function (v) { return '<option value="' + v + '"' + (pr && !pr.est && pr.n === v ? ' selected' : '') + '>' + dollars(v) + '</option>'; }).join('') + '</select>') + '</td>'; })() +
         '<td><a href="' + e(googleUrl(t, i)) + '" target="_blank" rel="noopener noreferrer">Google reviews</a></td>' +
         '<td><ul class="sp-tips">' + tips(t, ty, s, d, i, fh).map(function (q) { return '<li>' + e(q) + '</li>'; }).join('') + '</ul></td>' +
         '<td>' + (isSug ? '<button type="button" class="btn small ghost" data-sp-psug="' + n + '">Add as option</button>'
           : (i.plan === 'idea' ? '<button type="button" class="btn small" data-sp-choose>Choose</button> ' : '') +
-            (i.reserve === 'confirmed' ? '<span class="pill">Booked</span>' : i.reserve === 'requested' ? '<span class="pill">Rova is booking</span>' : '<button type="button" class="btn small ghost" data-sp-rbook>Have Rova book</button>')) + '</td></tr>'; };
+            (i.reserve === 'confirmed' ? '<span class="pill">Booked</span>' : i.reserve === 'requested' ? '<span class="pill">Rova is booking</span>' : i.plan !== 'idea' ? '<button type="button" class="btn small ghost" data-sp-rbook>Have Rova book</button>' : '')) + '</td></tr>'; };
     var mem = members(t), legend = mem.map(function (m) { return '<span class="sp-key"><span class="sp-dot" style="--c:' + colorOf(t, m.who) + '"></span> ' + e(m.name) + '</span>'; }).join(' ');
     setTimeout(function () { mapUpdate(t, d, s, ty, opts, sug, hotel, hp); }, 0);
     return '<section class="sp-pend sp-fill" data-sp-fill aria-label="Fill this part of the day"><div class="sp-fill-h"><b>Day ' + (k + 1) + ' · ' + e(dayDate(d)) + ' · ' + e(SLOT[s].label) + ' (' + ampm(SLOT[s].time) + ')</b>' +
@@ -297,9 +315,9 @@
       '<input name="name" placeholder="Name" maxlength="80" required aria-label="Name"><input name="place" placeholder="Place (optional)" maxlength="120" aria-label="Place"><input name="url" placeholder="Link (optional)" maxlength="300" aria-label="Link">' +
       '<span class="small" data-sp-pinnote>' + (pending.pin ? '📍 Pinned on the map' : 'Tap the map to pin it') + '</span>' +
       '<span class="sp-fill-btns"><button class="btn small">Add option</button><button type="button" class="btn small ghost" data-sp-addpick>Add and choose</button></span></form></div>' +
-      '<div class="sp-opts-wrap"><table class="sp-opts"><thead><tr><th scope="col">Option</th><th scope="col">From the hotel</th><th scope="col">Ways there</th><th scope="col">Google</th><th scope="col">Timing tips</th><th scope="col">Booking</th></tr></thead><tbody>' +
+      '<div class="sp-opts-wrap"><table class="sp-opts"><thead><tr><th scope="col">Option</th><th scope="col">From the hotel</th><th scope="col">Ways there</th><th scope="col">Cost</th><th scope="col">Google</th><th scope="col">Timing tips</th><th scope="col">Booking</th></tr></thead><tbody>' +
       opts.map(function (i) { return row(i, false); }).join('') + sug.map(function (g, n) { return row(g, true, n); }).join('') +
-      (!opts.length && !sug.length ? '<tr><td colspan="6" class="small">No options yet: add one above, or several to compare and vote on.</td></tr>' : '') + '</tbody></table></div></section>'; }
+      (!opts.length && !sug.length ? '<tr><td colspan="7" class="small">No options yet: add one above, or several to compare and vote on.</td></tr>' : '') + '</tbody></table></div></section>'; }
   // the map, kept between draws (MapLibre and OpenFreeMap tiles, as on the Travel Map): the hotel, each option in the colour of
   // who added it, Rova's suggestions dotted, fitted tight around them; a tap pins the option being typed
   var fm = { ml: null, map: null, el: null, marks: [], failed: false, loading: false, want: null };
@@ -418,7 +436,7 @@
     if (!i) return;
     if (b.hasAttribute('data-sp-pick')) { delete i.plan; return done(); }
     if (b.hasAttribute('data-sp-choose')) { delete i.plan; return done(); }
-    if (b.hasAttribute('data-sp-rbook')) return rovaBook(t, i);
+    if (b.hasAttribute('data-sp-rbook') && i.plan !== 'idea') return rovaBook(t, i);   // only once the option is chosen (Logan 09:09Z)
     if (b.hasAttribute('data-sp-unpick')) { i.plan = 'idea'; return done(); }
     if (b.hasAttribute('data-sp-ask') && mine(i) && TA.group && TA.group.votable(t)) { i.voteAsk = true; return done(); }
     if (b.dataset.spVote != null && TA.group) { TA.group.vote(t.id, i.id, me(), +b.dataset.spVote); return show(cur); }
@@ -426,6 +444,7 @@
     if (b.hasAttribute('data-sp-needs')) { i.reserve = 'needed'; return done(); }
     if (b.hasAttribute('data-sp-remind')) { var bk = bookings(t).filter(function (o) { return o.i.id === i.id; })[0]; if (bk && remind(t, i, bk.by)) done(); b.textContent = 'Reminder set'; b.disabled = true; } }
   function onChange(ev) { var el = ev.target; if (el.hasAttribute('data-sp-ptype') && pending) { pending.type = el.value; return show(cur); } var i = item(el); if (!i) return;
+    if (el.hasAttribute('data-sp-price')) { if (el.value) i.price = +el.value; else delete i.price; return done(); }
     if (el.hasAttribute('data-sp-day')) i.date = el.value; else if (el.hasAttribute('data-sp-slot')) i.slot = el.value;
     else if (el.hasAttribute('data-sp-reserve')) { i.reserve = el.value; if (el.value === 'needed' && !i.reserveBy && i.date) i.reserveBy = addDays(i.date, -((suggestBooking(i) || {}).days || 3)); } else return;
     if (i.date && !i.slot) i.slot = typeOf(i).slots[0]; done(); }
