@@ -4,18 +4,38 @@
 // (map.js) drives it: the route light blue, turning dark blue as it is travelled; the traveller in the mode of travel riding
 // it; destination pins sized by times reached with their names, the next one ringed; the camera (follow, fly to a place,
 // zoom, tour) moving the globe, tilted when close. Dragging, pinching or scrolling the map turns Follow off, as on the drawn
-// map. Three looks: Map, Light and Night. Only map tiles are asked for: the travel log stays on the device. Offline, without
+// map. Four looks: Satellite, Map, Light and Night. Only map tiles are asked for: the travel log stays on the device. Offline, without
 // WebGL, or if the map's style cannot be reached at all, the drawn map stays. Logan 2026-12-07 05:25Z ("why is travel map;
 // not using the enhanced map? p[lease update this"): the globe no longer waits on the cookie note, and a slow or missing
 // tile no longer drops it (before, "device only", any error while loading or 12 seconds without every tile left the drawn map).
+// Logan 2026-12-07 08:01Z ("travel map is still the simple globe / show me an confirm active use of the downloaded globe world
+// map system"): a fourth look, Satellite, is the first one: the whole Earth from space (EOX Sentinel-2 cloudless, CC BY 4.0)
+// with mountains in 3D (elevation tiles on AWS Open Data) and the place names and borders of the Map look on top.
 (function () {
   'use strict';
   var TA = window.TravelerAi, stage = document.getElementById('view-map'), cv = document.getElementById('route-map');
   if (!TA || !TA._engine || !stage || !cv || !cv.parentNode || navigator.onLine === false || !webgl()) return;
-  var TILES = 'https://tiles.openfreemap.org/styles/', LOOKS = [['liberty', 'Map'], ['positron', 'Light'], ['dark', 'Night']],
+  var TILES = 'https://tiles.openfreemap.org/styles/', LOOKS = [['satellite', 'Satellite'], ['liberty', 'Map'], ['positron', 'Light'], ['dark', 'Night']],
+      SAT = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg', DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
       LIGHT = '#5d9fd8', DARK = '#0b3d91', ORCHID = '#e05cd8', DASH = { boat: [2, 2], bicycle: [1.4, 1.4], walk: [0.6, 1.2] };
   var ml, map, box, placed = false, styleBtn, ready = false, look = 0, sig = null, madeKey = '', pins = {}, rider = null, last = '', driving = false, timer;
-  try { look = Math.max(0, LOOKS.map(function (l) { return l[0]; }).indexOf(localStorage.getItem('ta.maplook') || 'liberty')); } catch (e) { look = 0; }
+  try { look = Math.max(0, LOOKS.map(function (l) { return l[0]; }).indexOf(localStorage.getItem('ta.maplook.v2') || 'satellite')); } catch (e) { look = 0; }   // v2: everyone starts on Satellite once
+  function url(i) { return TILES + (LOOKS[i][0] === 'satellite' ? 'liberty' : LOOKS[i][0]); }    // Satellite takes its names from the Map look
+  // the Satellite look: the imagery under everything, the ground raised in 3D, then only the Map look's place names, water names
+  // and borders (no roads, buildings or shops), in white over the photo so they read on land and sea
+  function earth(prev, next) {
+    if (LOOKS[look][0] !== 'satellite' || !next || !next.layers) return next;
+    var keep = next.layers.filter(function (l) { return (l.type === 'symbol' && !/poi|highway|road|shield|oneway|transit|aerialway|housenumber|building|park/.test(l.id)) || (l.type === 'line' && /^boundary/.test(l.id)); });
+    keep.forEach(function (l) { l.paint = Object.assign({}, l.paint);
+      if (l.type === 'line') { l.paint['line-color'] = 'rgba(255,255,255,0.55)'; l.paint['line-opacity'] = 0.8; return; }
+      l.paint['text-color'] = /water|ocean|sea|lake|river/.test(l.id) ? '#cfe6ff' : '#ffffff'; l.paint['text-halo-color'] = 'rgba(0,0,0,0.7)'; l.paint['text-halo-width'] = 1.4; l.paint['text-halo-blur'] = 0.5; });
+    var src = Object.assign({}, next.sources, {
+      'ta-sat': { type: 'raster', tiles: [SAT], tileSize: 256, maxzoom: 14, attribution: '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> (contains modified Copernicus Sentinel data 2016 &amp; 2017)' },
+      'ta-dem': { type: 'raster-dem', tiles: [DEM], encoding: 'terrarium', tileSize: 256, maxzoom: 13, attribution: 'Elevation: Mapzen Terrain Tiles on AWS Open Data' } });
+    return Object.assign({}, next, { sources: src, terrain: { source: 'ta-dem', exaggeration: 1.4 },
+      layers: [{ id: 'ta-space', type: 'background', paint: { 'background-color': '#0a1a33' } }, { id: 'ta-sat', type: 'raster', source: 'ta-sat', paint: { 'raster-fade-duration': 250, 'raster-contrast': 0.08, 'raster-saturation': 0.12 } },
+        { id: 'ta-hill', type: 'hillshade', source: 'ta-dem', paint: { 'hillshade-exaggeration': 0.25, 'hillshade-shadow-color': 'rgba(0,0,0,0.5)', 'hillshade-highlight-color': 'rgba(255,255,255,0.12)' } }].concat(keep) });
+  }
 
   // the globe is always used now (Logan 2026-12-07 05:25Z); the cookie note no longer turns it off
   function refused() { return false; }
@@ -43,7 +63,7 @@
   function init() {
     box = document.createElement('div'); box.className = 'tm-gmap'; box.setAttribute('aria-label', 'Map of the route');
     cv.parentNode.insertBefore(box, cv.nextSibling);
-    map = new ml.Map({ container: box, style: TILES + LOOKS[look][0], center: [0, 25], zoom: 1.2, attributionControl: false, dragRotate: false,
+    map = new ml.Map({ container: box, style: url(look), transformStyle: earth, center: [0, 25], zoom: 1.2, attributionControl: false, dragRotate: false,
       pitchWithRotate: false, touchPitch: false, keyboard: false, fadeDuration: 150, maxPitch: 60, renderWorldCopies: true, cooperativeGestures: false });
     map.touchZoomRotate.disableRotation();
     map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-left');
@@ -71,11 +91,11 @@
     if (styleBtn) { styleBtn.hidden = false; return; }             // started again after a later "allow"
     var zoom = stage.querySelector('.tm-zoom'); if (!zoom) return;
     styleBtn = document.createElement('button'); styleBtn.type = 'button'; styleBtn.id = 'map-look'; styleBtn.className = 'tm-look';
-    var set = function () { styleBtn.textContent = LOOKS[look][1]; styleBtn.title = 'Map look: ' + LOOKS[look][1] + ' (press for ' + LOOKS[(look + 1) % 3][1] + ')'; };
+    var set = function () { styleBtn.textContent = LOOKS[look][1]; styleBtn.title = 'Map look: ' + LOOKS[look][1] + ' (press for ' + LOOKS[(look + 1) % LOOKS.length][1] + ')'; styleBtn.dataset.look = LOOKS[look][0]; };
     set(); zoom.appendChild(styleBtn);
     styleBtn.addEventListener('click', function () {
-      look = (look + 1) % LOOKS.length; set(); try { localStorage.setItem('ta.maplook', LOOKS[look][0]); } catch (e) { /* private mode */ }
-      map.setStyle(TILES + LOOKS[look][0]);
+      look = (look + 1) % LOOKS.length; set(); try { localStorage.setItem('ta.maplook.v2', LOOKS[look][0]); } catch (e) { /* private mode */ }
+      map.setStyle(url(look), { diff: false, transformStyle: earth });
     });
   }
   function manual() {                                            // the traveller moved the map: the engine's camera follows it
@@ -239,6 +259,9 @@
   }
   // what maptools.js asks of the globe: is it up, fly to a place (Follow turns off), a card at a point, a layer drawn again
   TA._gl = { ready: function () { return !!(map && ready); },
+    // for anyone checking in the browser console: which engine, which look, and whether the satellite and the 3D ground are on
+    info: function () { return { engine: 'MapLibre GL ' + (ml && ml.getVersion ? ml.getVersion() : '?'), globe: !!(map && ready), look: LOOKS[look][1],
+      satellite: !!(map && map.getSource && map.getSource('ta-sat')), terrain: !!(map && map.getTerrain && map.getTerrain()) }; },
     fly: function (lon, lat, z) { if (!map || !ready) return false; manual(); map.flyTo({ center: [wrap(lon), lat], zoom: z || 6, pitch: 30, duration: 1600 });
       map.once('moveend', manual); return true; },
     popup: function (lon, lat, node) { if (!map || !ready) return null; if (lyr.pop) lyr.pop.remove(); stage.classList.add('tm-popped');

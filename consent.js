@@ -2,7 +2,7 @@
 // cookie tracking page and privacy page that are minimally embeded and not striking. add a cookie pop up that matches
 // claire-tian cookies"). Claire-Tian's pop and wording only (11:38Z), in Traveler Ai's own card and type: bottom right, a link to
 // the cookies page and two equal choices. Traveler Ai sets no cookies; what the note asks about is the two outside services a
-// page load reaches, the map tiles (OpenFreeMap), which sees the visitor's IP address. The fonts are served by this site
+// page load reaches, the map tiles (OpenFreeMap, EOX satellite pictures, AWS elevation tiles), which see the visitor's IP address. The fonts are served by this site
 // (vendor/fonts, Logan 11:37Z "yes please"). The map tiles are always asked for since Logan 2026-12-07 05:25Z (the globe always); "device only" stops the rest: nothing leaves
 // the browser. The choice is
 // kept in localStorage "ta-consent" ('yes' or 'no'), is read by country.js and fx.js, and can be changed from
@@ -20,7 +20,7 @@
     var old = document.querySelector('.ta-cookie-note'); if (old) old.remove();
     var note = document.createElement('section'); note.className = 'ta-cookie-note'; note.setAttribute('role', 'region'); note.setAttribute('aria-label', 'cookie choice');
     var p = document.createElement('p');
-    p.append('no cookies here, and your travel log stays in this browser. a country check that sets the currency of a new trip and the exchange rates that show costs in us dollars come from outside services, which see your ip address. the travel map’s tiles always come from openfreemap, and the weather on each trip day from open-meteo, sent only the trip cities and dates. ');
+    p.append('no cookies here, and your travel log stays in this browser. a country check that sets the currency of a new trip and the exchange rates that show costs in us dollars come from outside services, which see your ip address. the travel map’s tiles always come from openfreemap, with satellite pictures from eox and elevation from amazon web services, and the weather on each trip day from open-meteo, sent only the trip cities and dates. ');
     var a = document.createElement('a'); a.href = '#cookies'; a.textContent = 'cookies'; p.append(a, '.');
     var pick = document.createElement('p'); pick.className = 'pick';
     [['yes', 'allow'], ['no', 'device only']].forEach(function (b) {
