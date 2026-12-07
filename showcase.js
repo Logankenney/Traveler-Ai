@@ -60,7 +60,10 @@
     timer = setTimeout(function () { if (paused || !document.getElementById('features').classList.contains('active')) return run();
       if (at === S.length - 1 && ++loops === 3) { try { window.dispatchEvent(new Event('ta:rova-tip')); } catch (e) { /* old browsers: no tip */ } }
       show(at + 1); run(); }, at === 0 ? 7000 : 4200); }
-  cards.forEach(function (c) { c.addEventListener('click', function () { var k = +c.getAttribute('data-scene'); show(S.findIndex(function (s) { return s[0] === k; })); run(); }); });
+  // a press on Plan, Go or Share opens a new trip, with Create your account over it when signed out (Logan 2026-12-07 09:51Z:
+  // "any clicks on these boxes should open a new project page and do an over pop up pop up to create a new account")
+  cards.forEach(function (c) { c.addEventListener('click', function () { var A = window.TravelerAi && window.TravelerAi.account;
+    location.hash = '#app/new'; if (A && A.signUp && !A.on()) setTimeout(function () { A.signUp(); }, 250); }); });
   stage.addEventListener('click', function (e) { var d = e.target.closest('[data-ws]'); if (d) { show(+d.getAttribute('data-ws')); run(); } });
   [stage].concat(cards).forEach(function (el) { el.addEventListener('mouseenter', function () { paused = true; }); el.addEventListener('mouseleave', function () { paused = false; }); });
   function fromHash() { var m = /^#features(?:\/(\d))?$/.exec(location.hash); if (m) show(m[1] ? +m[1] - 1 : 0); }   // #features/3: the third scene

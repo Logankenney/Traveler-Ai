@@ -241,6 +241,7 @@
   TA.sendInvite = function (o) { o.profile = profile() || 'me'; return (TA.cloud && TA.cloud.syncNow ? TA.cloud.syncNow() : Promise.resolve()).then(fresh).then(function (s) { if (!s) throw new Error('Sign in to send invites.');
     return call('/functions/v1/trip-invite', { method: 'POST', body: o }, s.token); }); };
   // for cloudsync.js: a live token, and calls to the account service
-  TA.account = { fresh: fresh, call: call, signIn: function () { if (!session()) open(); }, open: function () { if (dlg) open(); }, on: function () { return !!session(); }, onChange: [] };
+  TA.account = { fresh: fresh, call: call, signIn: function () { if (!session()) open(); }, open: function () { if (dlg) open(); },
+    signUp: function () { if (!dlg || session()) return; signInForm('up'); if (!dlg.open) dlg.showModal(); }, on: function () { return !!session(); }, onChange: [] };
   TA.signedIn = function () { return !!session(); };
 })();
