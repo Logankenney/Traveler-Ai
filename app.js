@@ -439,7 +439,8 @@
     var html = '<button class="link" id="back">← All trips</button>' +
       '<div class="detail-head"><div><h3>' + esc(t.name) + ' <span class="pill ' + st + '">' + STATUS[st] + '</span></h3><div class="meta">' + esc(tripRoute(t).join(' → ')) +
       (t.start ? ' · ' + esc(fmtDate(t.start)) : '') + (t.end ? ' to ' + esc(fmtDate(t.end)) : '') + '</div>' + (t.notes ? '<p class="small">' + esc(t.notes) + '</p>' : '') + '</div>' +
-      '<div class="acts"><button class="btn small" id="map-this-trip">Play route on map</button> <button class="btn small ghost" id="edit-trip">Edit trip</button> <button class="btn small ghost" id="del-trip">Delete trip</button></div></div>' +
+      '<div class="acts">' + (st === 'upcoming'   // Logan 2026-12-07 04:28Z: an upcoming trip is planned on the map; the route plays once it starts
+        ? '<button class="btn small" id="map-this-trip" data-plan="1">Plan on the map</button>' : '<button class="btn small" id="map-this-trip">Play route on map</button>') + ' <button class="btn small ghost" id="edit-trip">Edit trip</button> <button class="btn small ghost" id="del-trip">Delete trip</button></div></div>' +
       '<div class="totals"><span>Total <b>' + esc(moneyList(c.all, true)) + '</b></span>' + CATS.filter(function (k) { return c.by[k.id]; }).map(function (k) { return '<span>' + k.icon + ' ' + esc(k.label) + ' <b>' + esc(moneyList(c.by[k.id], true)) + '</b></span>'; }).join('') + '</div>' +
       (Object.keys(c.subs).length ? '<div class="totals subs" aria-label="Spend by sub-category">' + subTotals(c.subs, null, true) + '</div>' : '') +
       '<div class="sub"><div class="detail-head"><h3>Journeys</h3><button class="btn small" id="add-leg">Add a journey</button></div>' + legRows(legs, true) + '</div>' +
@@ -822,7 +823,7 @@
     else if (b.id === 'back') { openTrip = null; renderTrips(); }
     else if (b.id === 'new-trip') tripDialog(null);
     else if (b.id === 'edit-trip') tripDialog(find('trips', openTrip));
-    else if (b.id === 'map-this-trip') { if (window.TravelerAi.showMap) window.TravelerAi.showMap(openTrip); }
+    else if (b.id === 'map-this-trip') { var TM = window.TravelerAi; if (b.dataset.plan && TM.planOnMap) TM.planOnMap(openTrip); else if (TM.showMap) TM.showMap(openTrip); }
     else if (b.id === 'del-trip') { var t = find('trips', openTrip); if (t && confirm('Delete the trip "' + t.name + '" and everything logged in it? Its journeys are kept without a trip.')) {
       db.items = db.items.filter(function (i) { return i.tripId !== t.id; }); db.legs.forEach(function (l) { if (l.tripId === t.id) l.tripId = ''; });
       db.trips.splice(db.trips.indexOf(t), 1); openTrip = null; save(); render(); } }

@@ -730,6 +730,14 @@
   var jumped = false;                                // a journey picked from the log: the page change must not restart the route
   function toPage() { if (window.location && location.hash !== '#map') { location.hash = '#map'; return true; } return false; }   // the Travel Map page
   TA.showMap = function (tripId) { fillTrips(); sel.value = tripId || 'all'; build(true); toPage(); show(); };
+  // "Plan on the map" (Logan 2026-12-07 04:28Z: "change this to a plan on the map feature and button, remove animation unitl
+  // the trip is finalized"): an upcoming trip opens on the map still, the whole route drawn and no animation, with the add
+  // form (maptools.js) open on that trip. The route plays from "Play route on map" once the trip has started.
+  TA.planOnMap = function (tripId) {
+    fillTrips(); sel.value = tripId && sel.querySelector && sel.querySelector('option[value="' + String(tripId).replace(/"/g, '') + '"]') ? tripId : 'all';
+    build(true); jumped = toPage(); started = true; shownLeg = -2; t = total; setPlaying(false); draw();
+    if (TA.mapPlan) TA.mapPlan();
+  };
   TA.playLeg = function (legId) {                    // a journey from the travel log: its trip's route, from that journey
     var l = TA.view().db.legs.filter(function (x) { return x.id === legId; })[0]; if (!l) return;
     fillTrips(); var want = l.tripId && sel.querySelector && sel.querySelector('option[value="' + String(l.tripId).replace(/"/g, '') + '"]') ? l.tripId : 'all';
