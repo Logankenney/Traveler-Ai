@@ -421,7 +421,7 @@
     var order = { current: 0, upcoming: 1, past: 2 };
     var ts = db.trips.filter(function (t) { return f === 'all' || tripStatus(t) === f; })
       .sort(function (a, b) { var s = order[tripStatus(a)] - order[tripStatus(b)]; if (s) return s; return tripStatus(a) === 'past' ? (b.start || '').localeCompare(a.start || '') : (a.start || '').localeCompare(b.start || ''); });
-    if (!ts.length) { list.innerHTML = '<div class="empty">' + (db.trips.length ? 'No trips in this view.' : 'No trips yet. Make your first one, or load the sample trip to look around.') + '</div>'; return; }
+    if (!ts.length) { list.innerHTML = '<div class="empty">' + (db.trips.length ? 'No trips in this view.' : 'No trips yet. Make your first one, or <button type="button" class="link" data-sample>load the sample trip</button> to look around.') + '</div>'; return; }
     list.innerHTML = ts.map(function (t) { var st = tripStatus(t), c = tripCosts(t.id);
       var n = db.items.filter(function (i) { return i.tripId === t.id && i.plan !== 'idea' && !i.archived; }).length, nl = db.legs.filter(function (l) { return l.tripId === t.id; }).length;
       var when = t.start ? fmtDate(t.start) + (t.end ? ' to ' + fmtDate(t.end) : '') : 'dates not set';
@@ -605,7 +605,7 @@
   function legLine(l) { var m = modeOf(l.mode); var d = daysBetween(today(), l.depart); return m.icon + ' ' + m.label + ' ' + l.from + ' → ' + l.to + ', ' + fmtDate(l.depart) + (l.departTime ? ' ' + l.departTime : '') + (d === 0 ? ' (today)' : d === 1 ? ' (tomorrow)' : ' (in ' + d + ' days)'); }
   function answer(q) {
     var s = q.toLowerCase(), t = totals();
-    if (!db.trips.length && !db.legs.length) return ['I only know what is in your log, and it is empty so far. Make a trip or add a journey, or load the sample trip to try me.', 'point'];
+    if (!db.trips.length && !db.legs.length) return ['I only know what is in your log, and it is empty so far. Make a trip or add a journey to try me.', 'point'];
     for (var h = 0; h < window.TravelerAi.rovaHooks.length; h++) { try { var got = window.TravelerAi.rovaHooks[h](q, s); if (got) return got; } catch (e) { /* skip a broken add-on */ } }
     var mode = MODES.filter(function (m) { return s.indexOf(m.id) >= 0 || s.indexOf(m.label.toLowerCase()) >= 0 || (m.id === 'flight' && /\bfl(y|ew|ights?)\b|plane/.test(s)) || (m.id === 'boat' && /ferry|ship|cruise/.test(s)) || (m.id === 'bicycle' && /\bbike|cycl/.test(s)) || (m.id === 'car' && /drive|driving|road trip/.test(s)) || (m.id === 'walk' && /walk|hike|foot/.test(s)); })[0];
     if (/pack|bring|checklist/.test(s)) { var legs = nextLegs(20), nt = nextTrip(); if (nt) legs = legs.filter(function (l) { return l.tripId === nt.id; }).concat(legs.filter(function (l) { return l.tripId !== nt.id; })).slice(0, 20);
@@ -900,6 +900,8 @@
         if (!confirm('Replace the log on this device with "' + f.name + '"?')) return; db = norm(d); openTrip = null; save(); render(); } catch (err) { alert('That file could not be read as a Traveler Ai export.'); } e.target.value = ''; };
     r.readAsText(f); });
   $('#clear-all').addEventListener('click', function () { if (confirm('Delete every trip, journey and item on this device? This cannot be undone (export first if you want a copy).')) { db = blank(); openTrip = null; save(); render(); } });
+  // the data row is off the page (Logan 2026-12-07 03:59Z), so the empty states' "load the sample trip" presses its hidden button
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-sample]')) $('#load-sample').click(); });
   $('#load-sample').addEventListener('click', function () {
     var y = new Date().getFullYear(), past = (y - 1) + '-', fut = (y + 1) + '-', t1 = uid(), t2 = uid();
     db.trips.push({ id: t1, name: 'Sample: Lisbon and Porto', destination: 'Lisbon', start: past + '05-10', end: past + '05-17', currency: 'EUR', notes: 'A sample trip to look around; delete it any time.' },

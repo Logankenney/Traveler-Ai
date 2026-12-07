@@ -73,7 +73,7 @@
       return '<div class="fact" data-sub="' + esc(sb.id) + '"><h5><span aria-hidden="true">' + esc(sb.icon) + '</span> ' + esc(sb.label) + '</h5><p><b>' + g.n + '</b> logged · ' + esc(x.moneyList(g.m)) + '</p>' +
         (g.best ? '<p class="small">Best: ' + esc(g.best.name) + ' ' + '★'.repeat(+g.best.rating) + '</p>' : '') + '</div>'; }).join('') + '</div>'; }
   function render() { var x = X(), esc = x.esc;
-    if (!x.db.legs.length) { root.innerHTML = '<div class="empty">Log a few journeys (or load the sample trip) and your travel story appears here: countries, records, badges and your Travel Wrapped.</div>'; return; }
+    if (!x.db.legs.length) { root.innerHTML = '<div class="empty">Log a few journeys (or <button type="button" class="link" data-sample>load the sample trip</button>) and your travel story appears here: countries, records, badges and your Travel Wrapped.</div>'; return; }
     var ys = {}; x.db.legs.forEach(function (l) { if (l.depart && x.legWhen(l) === 'past') ys[l.depart.slice(0, 4)] = 1; });
     var save = year; year = 'all'; var all = compute(); year = save; var s = compute(), nc = Object.keys(s.countries).length, top = Object.keys(s.places).sort(function (a, b) { return s.places[b] - s.places[a]; })[0];
     var topMode = Object.keys(s.modes).sort(function (a, b) { return s.modes[b] - s.modes[a]; })[0];
