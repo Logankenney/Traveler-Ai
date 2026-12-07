@@ -3,10 +3,10 @@
 // claire-tian cookies"). Claire-Tian's pop and wording only (11:38Z), in Traveler Ai's own card and type: bottom right, a link to
 // the cookies page and two equal choices. Traveler Ai sets no cookies; what the note asks about is the two outside services a
 // page load reaches, the map tiles (OpenFreeMap), which sees the visitor's IP address. The fonts are served by this site
-// (vendor/fonts, Logan 11:37Z "yes please"). "allow" keeps the tiles; "device only" stops them: the drawn map, nothing leaves
+// (vendor/fonts, Logan 11:37Z "yes please"). The map tiles are always asked for since Logan 2026-12-07 05:25Z (the globe always); "device only" stops the rest: nothing leaves
 // the browser. The choice is
-// kept in localStorage "ta-consent" ('yes' or 'no'), is read by basemap.js before it asks for tiles, and can be changed from
-// any element with data-cookie-choice (the footer, the cookies and privacy pages). Not shown in the Windows app (TA_HOOK).
+// kept in localStorage "ta-consent" ('yes' or 'no'), is read by country.js and fx.js, and can be changed from
+// any element with data-cookie-choice (the cookies page). Not shown in the Windows app (TA_HOOK).
 // Shown by itself once only, answered or not ("ta-consent-seen"), and never while signed in: signing in closes it for good
 // (Logan 2026-12-06 10:34Z: "only show cookie pop up once, also once logged in never show again"). The footer still opens it.
 (function () {
@@ -20,7 +20,7 @@
     var old = document.querySelector('.ta-cookie-note'); if (old) old.remove();
     var note = document.createElement('section'); note.className = 'ta-cookie-note'; note.setAttribute('role', 'region'); note.setAttribute('aria-label', 'cookie choice');
     var p = document.createElement('p');
-    p.append('no cookies here, and your travel log stays in this browser. the map tiles, a country check that sets the currency of a new trip and the exchange rates that show costs in us dollars come from outside services, which see your ip address. the weather on each trip day always comes from open-meteo, sent only the trip cities and dates. ');
+    p.append('no cookies here, and your travel log stays in this browser. a country check that sets the currency of a new trip and the exchange rates that show costs in us dollars come from outside services, which see your ip address. the travel map’s tiles always come from openfreemap, and the weather on each trip day from open-meteo, sent only the trip cities and dates. ');
     var a = document.createElement('a'); a.href = '#cookies'; a.textContent = 'cookies'; p.append(a, '.');
     var pick = document.createElement('p'); pick.className = 'pick';
     [['yes', 'allow'], ['no', 'device only']].forEach(function (b) {

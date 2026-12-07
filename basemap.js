@@ -5,7 +5,9 @@
 // it; destination pins sized by times reached with their names, the next one ringed; the camera (follow, fly to a place,
 // zoom, tour) moving the globe, tilted when close. Dragging, pinching or scrolling the map turns Follow off, as on the drawn
 // map. Three looks: Map, Light and Night. Only map tiles are asked for: the travel log stays on the device. Offline, without
-// WebGL, if the tiles cannot be reached, or after "device only" on the cookie note, the drawn map stays.
+// WebGL, or if the map's style cannot be reached at all, the drawn map stays. Logan 2026-12-07 05:25Z ("why is travel map;
+// not using the enhanced map? p[lease update this"): the globe no longer waits on the cookie note, and a slow or missing
+// tile no longer drops it (before, "device only", any error while loading or 12 seconds without every tile left the drawn map).
 (function () {
   'use strict';
   var TA = window.TravelerAi, stage = document.getElementById('view-map'), cv = document.getElementById('route-map');
@@ -15,9 +17,8 @@
   var ml, map, box, placed = false, styleBtn, ready = false, look = 0, sig = null, madeKey = '', pins = {}, rider = null, last = '', driving = false, timer;
   try { look = Math.max(0, LOOKS.map(function (l) { return l[0]; }).indexOf(localStorage.getItem('ta.maplook') || 'liberty')); } catch (e) { look = 0; }
 
-  // the cookie note (consent.js, edit 24): "device only" (ta-consent 'no') asks for no tiles and keeps the drawn map; a later
-  // "allow" starts the globe there and then, a later "device only" takes it away
-  function refused() { try { return localStorage.getItem('ta-consent') === 'no'; } catch (e) { return false; } }
+  // the globe is always used now (Logan 2026-12-07 05:25Z); the cookie note no longer turns it off
+  function refused() { return false; }
   function start() {
     if (map || refused()) return;
     if (!document.querySelector('link[href="vendor/maplibre/maplibre-gl.css"]')) {
@@ -26,7 +27,7 @@
     if (ml) { init(); return; }
     import('./vendor/maplibre/maplibre-gl.mjs').then(function (m) { ml = m.default || m; if (!refused()) init(); }, off);
   }
-  window.addEventListener('ta:consent', function (e) { if (e.detail && e.detail.pick === 'no') off(); else start(); });
+  window.addEventListener('ta:consent', function () { start(); });
   start();
 
   function webgl() { try { var c = document.createElement('canvas'); return !!(window.WebGL2RenderingContext && c.getContext('webgl2')); } catch (e) { return false; } }
@@ -43,15 +44,19 @@
       pitchWithRotate: false, touchPitch: false, keyboard: false, fadeDuration: 150, maxPitch: 60, renderWorldCopies: true, cooperativeGestures: false });
     map.touchZoomRotate.disableRotation();
     map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-left');
-    var wait = function () { timer = setTimeout(function () { if (!ready) { if (document.hidden) wait(); else off(); } }, 12000); };   // tiles out of reach: the drawn map stays
+    // the globe shows once its style is in, whether or not every tile has come (a slow tile fills in later); only a style that
+    // never arrives (30 seconds in view) leaves the drawn map. A tile or sprite error is not a reason to drop the globe.
+    var wait = function () { timer = setTimeout(function () { if (ready) return; if (document.hidden) return wait(); if (map && map.isStyleLoaded && map.isStyleLoaded()) go(); else off(); }, 30000); };
     wait();                                                         // (a page or frame in the background waits until it is seen)
-    map.on('error', function () { if (!ready) off(); });
+    map.on('error', function (e) { if (!ready && e && !e.tile && !e.sourceId && !(map && map.isStyleLoaded && map.isStyleLoaded()) && /style/i.test(String(e.error && e.error.message || ''))) off(); });
     map.on('style.load', function () {
       try { map.setProjection({ type: 'globe' }); } catch (e) { /* mercator is fine */ }
       if (map.setSky) try { map.setSky({ 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0] }); } catch (e) { /* older style spec */ }
       layers(); sig = null; madeKey = ''; frame(); Object.keys(lyr.on).forEach(function (id) { if (lyr.on[id]) addLayer(id); });   // a new look drops them: put them back
     });
-    map.on('load', function () { ready = true; clearTimeout(timer); stage.classList.add('tm-globe'); TA.onFrame = frame; TA._engineAct.redraw(); layerKit(); lyr.t = setInterval(layerKit, 2000); });
+    function go() { if (ready || !map) return; ready = true; clearTimeout(timer); stage.classList.add('tm-globe'); TA.onFrame = frame; TA._engineAct.redraw(); layerKit(); lyr.t = setInterval(layerKit, 2000); }
+    map.on('load', go);
+    map.on('style.load', function () { setTimeout(function () { if (!ready && map && document.visibilityState === 'visible') go(); }, 4000); });   // tiles slow: show the globe anyway
     map.on('move', function (e) { if (e.originalEvent && !driving) manual(); });
     map.on('moveend', function () { if (ready) declutter(); });
     // a press on the globe away from any pin or point tells maptools.js where (add a city, hotel or activity there; 13:30Z)

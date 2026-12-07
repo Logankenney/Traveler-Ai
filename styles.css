@@ -486,7 +486,7 @@ fieldset.receipt legend { font-weight: 700; font-size: 14px; padding: 0 6px; } f
 .legal-list { margin: 0 0 .7rem; padding-left: 1.1rem; } .legal-list b { font-weight: 600; color: var(--fg); }
 .linkish { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .foot-legal { flex-basis: 100%; font-size: .78rem; opacity: .75; } .foot-legal .linkish { text-decoration: none; } .foot-legal .linkish:hover { color: var(--fg); }
-.foot-cookie { display: none; } .ta-web .foot-cookie { display: inline; }
+.foot-cookie { display: none; } .ta-web .foot-cookie { display: inline; }   /* no longer in the footer (Logan 2026-12-07 05:28Z); kept for any page that adds it */
 /* The cookie note: Traveler Ai's own card, type and colours (Logan 11:38Z: "do not use the same fonts as claire-tian, match the
    traveler-ai aesthetic, only model after the pop effect and wording"); it pops in at the bottom right */
 .ta-cookie-note { position: fixed; right: 20px; bottom: 24px; z-index: 60; width: min(34ch, calc(100vw - 40px)); background: #fff; color: var(--fg);
