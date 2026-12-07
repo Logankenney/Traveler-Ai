@@ -936,6 +936,8 @@
     if (chat && !$('#view-rova').hidden) { var sec = now / 1000, pose = sec < rovaPose.until ? rovaPose.right : 'ticket';
       drawOne(chat, t, .7, 92, 228, { right: pose, bubble: false, load: sec < rovaPose.until - 4 ? .7 : .1 }); }
     if (!still) requestAnimationFrame(frame); }
+  // no Pause button by her any more (Logan 22:33Z): a press on Rova in the travel log pauses her and plays her again
+  var rc = document.getElementById('rova-chat'); if (rc) { rc.style.cursor = 'pointer'; rc.title = 'Press to pause or play Rova'; rc.addEventListener('click', function () { paused = !paused; }); }
   if (hero || chat) { if (still) { frame(performance.now()); document.addEventListener('click', function () { setTimeout(function () { frame(performance.now()); }, 0); }); } else requestAnimationFrame(frame); }
 
   save(); render(); profileChip();

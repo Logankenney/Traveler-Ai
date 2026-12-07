@@ -186,7 +186,7 @@ textarea { width: 100%; min-height: 60px; }
 
 .rova-panel { display: grid; grid-template-columns: 200px 1fr; gap: 18px; margin-top: 18px; }
 @media (max-width: 700px) { .rova-panel { grid-template-columns: 1fr; } .rova-panel canvas { margin: 0 auto; } }
-.rova-panel canvas { background: #140a1c; border-radius: 18px; }
+.rova-panel canvas { background: transparent; }   /* Rova stands on the page, no box (Logan 22:33Z) */
 .chat-log { background: #fff; border: 1px solid var(--rule); border-radius: 14px; padding: 12px 14px; min-height: 240px; max-height: 420px; overflow: auto; }
 .msg { margin: 6px 0; } .msg .who { font-size: 12px; font-weight: 600; color: var(--accent); display: block; }
 .msg.me .who { color: var(--fg-2); } .msg p { margin: 2px 0; white-space: pre-line; }
