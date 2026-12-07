@@ -190,7 +190,7 @@ textarea { width: 100%; min-height: 60px; }
 .rova-panel canvas { background: transparent; }   /* Rova stands on the page, no box (Logan 22:33Z) */
 .chat-log { background: #fff; border: 1px solid var(--rule); border-radius: 14px; padding: 12px 14px; min-height: 240px; max-height: 420px; overflow: auto; }
 .msg { margin: 6px 0; } .msg .who { font-size: 12px; font-weight: 600; color: var(--accent); display: block; }
-.msg.me .who { color: var(--fg-2); } .msg p { margin: 2px 0; white-space: pre-line; }
+.msg.me .who { color: var(--fg-2); } .msg .rate { display: flex; gap: 6px; margin-top: 2px; } .msg .rate button { background: none; border: 1px solid var(--line, #ddd); border-radius: 999px; padding: 0 8px; cursor: pointer; font-size: 14px; } .msg p { margin: 2px 0; white-space: pre-line; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
 .chips button { font: inherit; font-size: 13px; background: var(--accent-soft); border: 0; border-radius: 99px; padding: 4px 12px; cursor: pointer; }
 .chat-form { display: flex; gap: 8px; } .chat-form input { flex: 1; }
