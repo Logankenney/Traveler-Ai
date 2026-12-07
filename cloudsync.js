@@ -146,6 +146,7 @@
   A.onChange.push(function (on) { if (on) { syncNow().catch(function () {}); inviteFromLink(); } });
   window.addEventListener('hashchange', inviteFromLink);
   window.addEventListener('online', function () { later(500); });
+  window.addEventListener('ta:trip-saved', function () { later(200); });   // Save Trip goes up at once
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') later(800); });
   if (signedIn()) later(300); paintShared(); inviteFromLink();
 })();
