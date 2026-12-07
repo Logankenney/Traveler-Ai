@@ -232,12 +232,22 @@
   // ---- the tab ---------------------------------------------------------------------------------------------------
   // Logan 2026-12-07 04:11Z: "combine this with the itinerary and call it Daily Itinerary": with spots.js loaded the
   // itinerary opens the Daily Itinerary page (#plan/<trip>), which shows the journeys, stays and every part of each day.
-  var SECTIONS = [['itinerary', 'Daily Itinerary'], ['check', 'Trip check'], ['budget', 'Budget'], ['split', 'Split costs'], ['pack', 'Packing'], ['world', 'Jet lag and local facts'], ['michelin', 'Michelin stars']];
+  // Logan 2026-12-07 10:59Z: the trip page's row is "Trip Details, Trip Notifications, Trip Dependencies, Packing, Tips & Tricks
+  // ... remove all others for now, they will be accesible in other actions": Budget, Split costs and Michelin stars stay as
+  // tabs of the plan page these open, and Add receipts is on Trips
+  var SECTIONS = [['itinerary', 'Daily Itinerary'], ['notify', 'Trip Notifications'], ['check', 'Trip Dependencies'], ['pack', 'Packing'], ['world', 'Tips & Tricks'], ['budget', 'Budget'], ['split', 'Split costs'], ['michelin', 'Michelin stars']],
+      STRIP = ['details', 'notify', 'check', 'pack', 'world'];
+  // the trip's own notifications: its reminders, stored and worked out from the log (docs.js), soonest first
+  function renderNotify(t) { var x = X(), esc = x.esc, D = TA.docs, list = D ? D.all().filter(function (r) { return r.trip === t.id && !r.done; }) : [];
+    return (list.length ? '<ul class="checks">' + list.map(function (r) { return '<li class="' + (r.warn ? 'warn' : '') + '"><span aria-hidden="true">' + esc(r.icon || '🔔') + '</span> <b>' + esc(r.title) + '</b>' +
+      (r.date ? ' <span class="small">' + esc(x.fmtDate(r.date)) + ' · ' + esc(D.when(r)) + '</span>' : '') + (r.note ? '<br><span class="small">' + esc(r.note) + '</span>' : '') + '</li>'; }).join('') + '</ul>'
+      : '<p class="empty">No notifications for this trip yet. Check-in, leave-by, hotel and visa reminders show here as the trip comes close.</p>') +
+      '<p><button type="button" class="btn small ghost" data-act="reminders">All reminders, or add one</button></p>'; }
   function render() { var x = X(), esc = x.esc, trips = x.db.trips.slice().sort(function (a, b) { var o = { current: 0, upcoming: 1, past: 2 }; return (o[x.tripStatus(a)] - o[x.tripStatus(b)]) || (a.start || '').localeCompare(b.start || ''); });
     if (!trips.length) { root.innerHTML = '<p class="plan-back"><button type="button" class="link" data-plan-back>← Back to trips</button></p><div class="empty">Make a trip first (Trips, Plan a New Trip), or <button type="button" class="link" data-sample>load the sample trip</button>, and plan it here.</div>'; return; }
     if (!tripOf(sel)) sel = (trips.filter(function (t) { return x.tripStatus(t) !== 'past'; })[0] || trips[0]).id;
     var t = tripOf(sel), issues = check(t).filter(function (c) { return c[0] === 'warn'; }).length;
-    var body = section === 'itinerary' ? renderItinerary(t) : section === 'check' ? renderCheck(t) : section === 'budget' ? renderBudget(t) : section === 'split' ? renderSplit(t) : section === 'pack' ? renderPack(t) : section === 'michelin' ? (TA.michelin ? TA.michelin.render(t) : '') : renderWorld(t);
+    var body = section === 'itinerary' ? renderItinerary(t) : section === 'notify' ? renderNotify(t) : section === 'check' ? renderCheck(t) : section === 'budget' ? renderBudget(t) : section === 'split' ? renderSplit(t) : section === 'pack' ? renderPack(t) : section === 'michelin' ? (TA.michelin ? TA.michelin.render(t) : '') : renderWorld(t);
     var b = budget(t), cs = checksOf(t);
     root.innerHTML = '<p class="plan-back"><button type="button" class="link" data-plan-back>← Back to the trip</button></p><div class="toolbar"><label class="inline">Trip <select id="plan-trip">' + trips.map(function (x2) { return '<option value="' + esc(x2.id) + '"' + (x2.id === t.id ? ' selected' : '') + '>' + esc(x2.name) + ' (' + esc(x.STATUS[x.tripStatus(x2)]) + ')</option>'; }).join('') + '</select></label>' +
       '<span class="plan-acts"><button class="btn small ghost" data-act="ics" title="A calendar file with every journey, stay and plan, with check-in alarms">Add to calendar (.ics)</button><button class="btn small ghost" data-act="copy">Copy as text</button><button class="btn small ghost" data-act="print">Print</button></span></div>' +
@@ -269,6 +279,7 @@
     var act = b.dataset.act;
     if (act === 'pack-make') { var have = checksOf(t).map(function (c) { return c.text.toLowerCase(); }), n = 0;
       packFor(t).forEach(function (p) { if (have.indexOf(p[1].toLowerCase()) < 0) { x.db.checks.push({ id: x.uid(), tripId: t.id, text: p[1], group: p[0], done: false }); n++; } }); commit(); }
+    else if (act === 'reminders') { TA.tab('tab-reminders'); }
     else if (act === 'pack-reset') { checksOf(t).forEach(function (c) { c.done = false; }); commit(); }
     else if (act === 'ics') { var ev = tripEvents(t); if (TA.docs) ev = ev.concat(TA.docs.events(t)); x.download((t.name || 'trip').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.ics', ics(ev, t.name), 'text/calendar'); }
     else if (act === 'copy') { var txt = itineraryText(t); if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy as text'; }, 1500); }, function () { x.download('itinerary.txt', txt, 'text/plain'); }); else x.download('itinerary.txt', txt, 'text/plain'); }
@@ -279,7 +290,8 @@
   // A trip's own page gets a small planner strip: the budget meter and a way into each part of the plan.
   TA.tripHooks.push(function (t, det) { var x = X(), b = budget(t), issues = check(t).filter(function (c) { return c[0] === 'warn'; }).length, strip = document.createElement('div'); strip.className = 'plan-strip';
     strip.innerHTML = (b ? '<div class="meter small-meter" aria-hidden="true"><span class="' + (b.spent > b.amount ? 'over' : '') + '" style="width:' + Math.min(100, 100 * b.spent / b.amount).toFixed(1) + '%"></span></div><span class="small">' + x.esc(x.money(b.spent, b.cur) + ' of ' + x.money(b.amount, b.cur) + ' budget') + '</span>' : '') +
-      SECTIONS.filter(function (s) { return s[0] !== 'itinerary' || !TA.spots; }).map(function (s) { return '<button type="button" class="btn small ghost" data-plan-open="' + s[0] + '">' + x.esc(s[1]) + (s[0] === 'check' && issues ? ' (' + issues + ')' : '') + '</button>'; }).join('');
+      STRIP.map(function (k) { if (k === 'details') return '<a class="btn small ghost" href="#trip/' + encodeURIComponent(t.id) + '">Trip Details</a>';
+        var s = SECTIONS.filter(function (z) { return z[0] === k; })[0]; return '<button type="button" class="btn small ghost" data-plan-open="' + s[0] + '">' + x.esc(s[1]) + (s[0] === 'check' && issues ? ' (' + issues + ')' : '') + '</button>'; }).join('');
     var head = det.querySelector('.totals'); if (head) head.parentNode.insertBefore(strip, head.nextSibling); else det.appendChild(strip); });
   // the Plan tab left the tab row (Logan 2026-12-06 03:45Z): the plan opens from inside a trip and goes back to it
   document.addEventListener('click', function (e) { if (!e.target.closest('[data-plan-back]')) return; var id = sel; TA.tab('tab-trips'); if (id) X().openTrip(id); });

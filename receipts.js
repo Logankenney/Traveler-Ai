@@ -246,8 +246,7 @@
       var box = body.querySelector('[name="' + m[1] + 'keep"]'); if (box && e.target.value) box.checked = true; });
     document.getElementById('dlg-ok').textContent = 'Add to trips'; }
 
-  TA.tripHooks.push(function (t, det) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small'; b.dataset.receipts = t.id; b.textContent = '🧾 Add receipts';
-    var strip = det.querySelector('.plan-strip'); if (strip) strip.appendChild(b); else det.appendChild(b); });
+  // Add receipts left the trip page's row (Logan 2026-12-07 10:59Z): it is on Trips (Add receipts), where the trip is chosen
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-receipts]'); if (b) addDialog(b.dataset.receipts || ''); });
   TA.receipts = { read: read, assign: assign, details: details, match: match, pdfText: pdfText, eml: eml, open: addDialog };
 })();
