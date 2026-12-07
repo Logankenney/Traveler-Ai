@@ -101,7 +101,7 @@
       return (inTab.length ? '<div class="list">' + inTab.map(acctRow).join('') + '</div>' : '<p class="empty">No ' + esc(t[0].toLowerCase()) + ' programs yet.</p>') +
         '<div class="tp-quick">' + t[2].filter(function (n) { return !on.some(function (r) { return r.kind === 'reward' && r.name === n; }); }).map(function (n) { return '<button type="button" class="tp-chip" data-tp="acct-quick" data-k="reward" data-c="' + esc(t[0]) + '" data-n="' + esc(n) + '">+ ' + esc(n) + '</button>'; }).join('') +
         '<button type="button" class="tp-chip" data-tp="acct-add" data-k="reward" data-c="' + esc(t[0]) + '">+ Another</button></div>'; };
-    return '<p class="small"><a href="#traveler">← Profile</a></p><h2 id="traveler-h">Rewards &amp; bookings accounts</h2>' +
+    return '<h2 id="traveler-h">Rewards &amp; bookings accounts</h2>' +
       '<p class="small">Your rewards programs and the sites you book on, for this travel profile. Kept on this device only: never on your card, never in your account, never sent. No passwords or card numbers.</p>' +
       '<div class="map-stats">' + tile(rw.length, 'rewards programs') + tile(pts.toLocaleString(), 'points and miles') + tile(bk.length, 'booking accounts') + (exp ? tile(exp, 'expiring within 90 days') : '') + '</div>' +
       '<div class="tp-atabs" role="tablist" aria-label="Accounts">' + ATABS.map(function (x) { var n = x[0] === 'booking' ? bk.length : rw.filter(function (r) { return (r.cat === CARD[0]) === (x[0] === 'cards'); }).length;
@@ -232,7 +232,7 @@
       ready: function () { return on && signed(); },
       free: function (h) { return this.ready() ? call('/rest/v1/rpc/ta_handle_free', { h: h, p_profile: pid() }) : Promise.resolve(null); },
       // every save: the full profile goes to the account (only its owner can read it), the cards go out under the handle
-      publish: function () { var t = me(), id = pid(); if (!this.ready() || !t.updated || pulled[id] !== 'done') return;   // never before the account's copy is read clearTimeout(t0);
+      publish: function () { var t = me(), id = pid(); if (!this.ready() || !t.updated || pulled[id] !== 'done') return; clearTimeout(t0);   // never before the account's copy is read
         t0 = setTimeout(function () { if (id !== pid()) return;
           call('/rest/v1/rpc/ta_profile_keep', { p_profile: id, p_own: t, p_at: t.updated }).catch(function () { /* tried again on the next change or sign-in */ });
           if (t.handle) call('/rest/v1/rpc/ta_profile_publish', { h: t.handle, card_public: card('public'), card_friends: card('friends'), p_profile: id, p_vis: visOut(t) }).catch(function () { /* tried again on the next change */ }); }, 1500); },
@@ -347,6 +347,12 @@
       '<h3 class="tp-sec">Distance units</h3><div class="tp-pv"><span>Show distances in</span><span class="tp-units" role="group" aria-label="Distance units"><button type="button" data-tp="units" data-u="mi" aria-pressed="' + (u === 'mi') + '">Miles</button><button type="button" data-tp="units" data-u="km" aria-pressed="' + (u === 'km') + '">Kilometres</button></span></div>' +
       privacyHtml(t) + '<p class="small">To check the result, use See it as on your profile.</p>';
   }
+  // the profile's own sub-header (Logan 2026-12-07 09:38Z: "the social large app drop down is not at all aligned with the sub
+  // header changes which i do not see"): Profile, Rewards & accounts, Friends and Settings, on each of those pages; on the profile
+  // it sits at the right of the See it as row (09:41Z: "add friends tab link here that goes to the friends page")
+  function subNav() { var n = TA.rewards ? TA.rewards.list().length : 0;
+    return '<nav class="tp-subnav" aria-label="Your profile">' + [['profile', '#traveler', 'Profile', '🧭'], ['accounts', '#traveler/accounts', 'Rewards &amp; accounts', '🎟'], ['friends', '#traveler/friends', 'Friends', '👋'], ['settings', '#traveler/settings', 'Settings', '⚙']].map(function (x) {
+      return '<a href="' + x[1] + '"' + (tab === x[0] ? ' aria-current="page"' : '') + '><span aria-hidden="true">' + x[3] + '</span> ' + x[2] + (x[0] === 'accounts' && n ? ' <small>' + n + '</small>' : '') + '</a>'; }).join('') + '</nav>'; }
   function draw() {
     try { navDot(me()); } catch (e) { /* the header is optional */ }
     if (!document.getElementById('traveler').classList.contains('active') && !shown) return;
@@ -359,13 +365,13 @@
         '<p class="small">This card was made on ' + esc(shown.at || 'an unknown day') + ' by its owner, who chose what it shows.</p>';
       return;
     }
-    if (tab === 'settings') { root.innerHTML = settingsHtml(t); return; }
-    if (tab === 'friends') { root.innerHTML = friendsHtml(t, s); return; }
-    if (tab === 'accounts') { root.innerHTML = accountsHtml(); return; }
+    if (tab === 'settings') { root.innerHTML = subNav() + settingsHtml(t); return; }
+    if (tab === 'friends') { root.innerHTML = subNav() + friendsHtml(t, s); return; }
+    if (tab === 'accounts') { root.innerHTML = subNav() + accountsHtml(); return; }
     var c = viewAs === 'me' ? null : card(viewAs);
     var head = '<div class="tp-bar"><div class="tp-tools">' +
       '<label class="small">See it as <select data-tp="view">' + [['me', 'Me'], ['friends', 'A friend'], ['public', 'The public']].map(function (o) { return '<option value="' + o[0] + '"' + (viewAs === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
-      '<span class="tp-units" role="group" aria-label="Distance units"><button type="button" data-tp="units" data-u="mi" aria-pressed="' + (u === 'mi') + '">mi</button><button type="button" data-tp="units" data-u="km" aria-pressed="' + (u === 'km') + '">km</button></span></div></div>';
+      '<span class="tp-units" role="group" aria-label="Distance units"><button type="button" data-tp="units" data-u="mi" aria-pressed="' + (u === 'mi') + '">mi</button><button type="button" data-tp="units" data-u="km" aria-pressed="' + (u === 'km') + '">km</button></span></div>' + subNav() + '</div>';   // the sub-header sits right of See it as (Logan 09:41Z: "add friends tab link here")
     if (c) { root.innerHTML = head + '<div class="tp-card tp-preview">' + cardHtml(c) + '</div><p class="small">This is what ' + (viewAs === 'public' ? 'anyone with your card link' : 'a friend') + ' sees. Change it under Privacy.</p>'; return; }
     var mineCard = { h: t.handle, n: t.name, e: t.emoji, b: t.bio, hc: t.home, s: t.socials,
       st: { j: s.journeys, km: Math.round(s.km), t: s.trips.length, c: Object.keys(s.countries).length, ci: Object.keys(s.cities).length, co: Object.keys(s.continents).length, y: s.first },
