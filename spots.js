@@ -267,7 +267,7 @@
     out.push(['🚕', 'Taxi or car', mins(km, 'car'), '~$' + Math.max(8, Math.round(4 + 2.5 * mi))]);
     return out.sort(function (a, b) { return a[2] - b[2]; }); }
   // timing tips for a place in a part of a day: booking lead time, the best hour, the weather, when to leave the hotel
-  function tips(t, ty, s, d, i, fromHotel) { var out = [], n = (i.name + ' ' + (i.notes || '')).toLowerCase(), dow = new Date(d + 'T12:00:00').getDay(), W = TA.weather, pl = X().place(t.destination), w = W && pl ? W.day(pl[1], pl[2], d) : null;
+  function tips(t, ty, s, d, i, fromHotel) { var out = i.hours ? ['Hours: ' + i.hours + '.'] : [], n = (i.name + ' ' + (i.notes || '')).toLowerCase(), dow = new Date(d + 'T12:00:00').getDay(), W = TA.weather, pl = X().place(t.destination), w = W && pl ? W.day(pl[1], pl[2], d) : null;
     var sb = suggestBooking(Object.assign({ spot: ty && ty.id }, i)); if (sb && sb.reserve) out.push(sb.why + ': book about ' + sb.days + ' day' + (sb.days === 1 ? '' : 's') + ' ahead.');
     var id = ty ? ty.id : '';
     if (id === 'breakfast') out.push('Before 9 AM there is rarely a wait.');
@@ -279,7 +279,7 @@
     else if (id === 'clubs') out.push('It fills after midnight; check the door policy and dress code.');
     if (w && ty && ty.lane === 'do' && id !== 'museums' && (w.rain >= 50 || w.wet >= 50 || /rain|snow|storm|shower/i.test(w.word))) out.push(w.word + ' is likely that day: keep an indoor option.');
     if (fromHotel != null && SLOT[s]) out.push('Leave the hotel by ' + ampm(minus(SLOT[s].time, fromHotel + 5)) + '.');
-    return out.slice(0, 3); }
+    return out.slice(0, i.hours ? 4 : 3); }
   // cost in dollar signs, 1 to 5 (Logan 2026-12-07 09:10Z: "add a dollar sign value for each location under a column "cost"
   // represent it in dollar signs, 1-5 $-$$$$$"): the traveller's own pick (price), else an estimate from Michelin stars, the
   // cost logged per person in US dollars, or the kind of place, marked "est."
@@ -291,8 +291,40 @@
     var k = (typeOf(i) || ty || {}).id; return PRICE_BY[k] ? { n: PRICE_BY[k], est: true } : null; }
   function dollars(n) { return '$$$$$'.slice(0, n); }
   function googleUrl(t, i) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(i.name + ', ' + (i.place || t.destination || '')); }
+  // ---- nearby places from OpenStreetMap (Logan 2026-12-07 10:24Z, on the fill window: "why wasnt the open pop down activity
+  // built out?": with no Michelin row or wish for a slot it came up empty). The Overpass API (overpass-api.de, no key,
+  // OpenStreetMap data under the ODbL, credited under the map) is asked once a visit per kind of place and area for named
+  // places within 1.5 km of the night's hotel (its pin, else its city) or the trip's city: only those coordinates and the
+  // kind of place are sent, never anything from the log; never in demo mode; answers are kept in memory only.
+  var OSM = 'https://overpass-api.de/api/interpreter', NEAR_R = 1500, near = {}, nearBusy = {};
+  var NEAR_Q = { breakfast: [['amenity', 'cafe'], ['shop', 'bakery']], lunch: [['amenity', 'restaurant|fast_food|food_court']], dinner: [['amenity', 'restaurant']], restaurants: [['amenity', 'restaurant']],
+    drinks: [['amenity', 'bar|pub|cafe']], bars: [['amenity', 'bar|pub|biergarten']], clubs: [['amenity', 'nightclub']], museums: [['tourism', 'museum|gallery']],
+    landmarks: [['historic', 'monument|castle|memorial|ruins|archaeological_site'], ['tourism', 'attraction']], sightseeing: [['tourism', 'viewpoint|attraction']],
+    activities: [['leisure', 'park|garden|water_park'], ['tourism', 'zoo|aquarium|theme_park']], misc: [['tourism', 'attraction']] };
+  function nearby(ty, c) { if (!ty || !c || !NEAR_Q[ty.id] || window.TA_DEMO || !window.fetch) return [];
+    var k = ty.id + '|' + (+c[1]).toFixed(2) + ',' + (+c[2]).toFixed(2); if (near[k]) return near[k]; if (nearBusy[k]) return []; nearBusy[k] = 1;
+    var lat = (+c[1]).toFixed(4), lon = (+c[2]).toFixed(4), q = '[out:json][timeout:20];(' + NEAR_Q[ty.id].map(function (f) { return 'nwr(around:' + NEAR_R + ',' + lat + ',' + lon + ')[name][' + f[0] + '~"^(' + f[1] + ')$"];'; }).join('') + ');out center 60;';
+    fetch(OSM, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, credentials: 'omit', referrerPolicy: 'no-referrer' })
+      .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (j) {
+        var x = X(), seen = {}, list = ((j && j.elements) || []).map(function (el) { var g = el.tags || {}, la = el.lat != null ? el.lat : el.center && el.center.lat, lo = el.lon != null ? el.lon : el.center && el.center.lon;
+          if (!g.name || la == null || seen[g.name.toLowerCase()]) return null; seen[g.name.toLowerCase()] = 1;
+          var web = g.website || g['contact:website'] || '', kind = (g.cuisine || g.tourism || g.historic || g.leisure || g.amenity || '').split(';')[0].replace(/_/g, ' ');
+          return { name: String(g.name).slice(0, 80), place: [g['addr:street'] ? (g['addr:housenumber'] ? g['addr:housenumber'] + ' ' : '') + g['addr:street'] : '', c[0]].filter(Boolean).join(', ').slice(0, 120),
+            lat: Math.round(la * 1e5) / 1e5, lon: Math.round(lo * 1e5) / 1e5, url: /^https:\/\//.test(web) ? web.slice(0, 300) : '', hours: String(g.opening_hours || '').slice(0, 80),
+            why: 'Nearby' + (kind ? ': ' + kind : '') + ' · OpenStreetMap', from: 'osm', d: x.haversine(c, ['', la, lo]) + (web ? 0 : 0.3) + (g.opening_hours ? 0 : 0.2) + (g.wikidata ? -0.3 : 0) }; }).filter(Boolean);
+        near[k] = list.sort(function (a, b) { return a.d - b.d; }).slice(0, 5); delete nearBusy[k];
+        if (pending && pending.slot !== 'stay' && cur && /^#plan\//.test(location.hash)) { keepDraft(); show(cur); } }); return []; }
+  // what the open slot's form holds, so a redraw (a late answer from OpenStreetMap) keeps what was typed
+  function keepDraft() { var f = wrap && wrap.querySelector('[data-sp-addslot]'); if (!f || !pending) return; pending.draft = {};
+    ['name', 'place', 'url'].forEach(function (n) { var el = f.elements.namedItem(n); if (el) pending.draft[n] = el.value; }); }
+  // where the slot's day is: the night's hotel (its pin, else its city), else the trip's city
+  function fillCenter(t, d) { var x = X(), h = stayOn(t, d); return h && pinned(h) ? [h.place || h.name, +h.lat, +h.lon] : (h && h.place && x.place(h.place)) || x.place(t.destination) || null; }
+  // the slot's suggestions: Rova's own (Michelin, wishes, favourites), then nearby places, six at most
+  function fillSug(t, ty, d) { var own = suggest(t, ty), have = {}; own.forEach(function (g) { have[g.name.toLowerCase()] = 1; });
+    var taken = {}; spotsOf(t, true).forEach(function (i) { taken[i.name.toLowerCase()] = 1; });
+    return own.concat(nearby(ty, fillCenter(t, d)).filter(function (g) { return !have[g.name.toLowerCase()] && !taken[g.name.toLowerCase()]; })).slice(0, 6); }
   function fillPanel(t, p, k) { var x = X(), e = x.esc, d = pending.date, s = pending.slot, tys = slotTypes(s), ty = BY[pending.type] && tys.indexOf(BY[pending.type]) >= 0 ? BY[pending.type] : tys[0];
-    var sug = suggest(t, ty), opts = optionsOf(t, d, s), hotel = stayOn(t, d);
+    var sug = fillSug(t, ty, d), opts = optionsOf(t, d, s), hotel = stayOn(t, d), dr = pending.draft || {};
     var hp = hotel ? (pinned(hotel) ? ['', +hotel.lat, +hotel.lon] : hotel.place && x.place(hotel.place) || x.place(t.destination)) : null;
     var row = function (i, isSug, n) { var km = hotel ? gap(hotel, i) : null, wy = ways(km), fh = wy.length ? wy[0][2] : null, c = isSug ? '' : colorOf(t, i.by), v = isSug ? null : votesOn(t, i);
       return '<tr' + (isSug ? ' class="sug"' : ' data-sp-row="' + e(i.id) + '"') + '><td><span class="sp-dot' + (isSug ? ' sug' : '') + '"' + (c ? ' style="--c:' + c + '"' : '') + ' aria-hidden="true"></span> <b>' + e(i.name) + '</b>' +
@@ -310,9 +342,9 @@
     setTimeout(function () { mapUpdate(t, d, s, ty, opts, sug, hotel, hp); }, 0);
     return '<section class="sp-pend sp-fill" data-sp-fill aria-label="Fill this part of the day"><div class="sp-fill-h"><b>Day ' + (k + 1) + ' · ' + e(dayDate(d)) + ' · ' + e(SLOT[s].label) + ' (' + ampm(SLOT[s].time) + ')</b>' +
       '<button type="button" class="btn small ghost" data-sp-pclose>Close</button></div><div class="sp-fill-b"><div class="sp-fill-map"><div id="sp-map-slot" class="sp-map"></div>' +
-      '<p class="small sp-map-key"><span class="sp-key">🏨 ' + (hotel ? e(hotel.name) + (pinned(hotel) ? '' : ' (no pin: shown at the city centre)') : 'no stay that night') + '</span> <span class="sp-key"><span class="sp-dot sug"></span> Rova\'s suggestions</span> ' + legend + '</p></div>' +
+      '<p class="small sp-map-key"><span class="sp-key">🏨 ' + (hotel ? e(hotel.name) + (pinned(hotel) ? '' : ' (no pin: shown at the city centre)') : 'no stay that night') + '</span> <span class="sp-key"><span class="sp-dot sug"></span> Rova\'s suggestions</span> ' + legend + (sug.some(function (g) { return g.from === 'osm'; }) ? ' <span class="sp-key small">Places © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</span>' : '') + '</p></div>' +
       '<form class="sp-fill-f" data-sp-addslot><select name="type" data-sp-ptype aria-label="Kind of spot">' + tys.map(function (y) { return '<option value="' + y.id + '"' + (y === ty ? ' selected' : '') + '>' + y.icon + ' ' + e(y.label) + '</option>'; }).join('') + '</select>' +
-      '<input name="name" placeholder="Name" maxlength="80" required aria-label="Name"><input name="place" placeholder="Place (optional)" maxlength="120" aria-label="Place"><input name="url" placeholder="Link (optional)" maxlength="300" aria-label="Link">' +
+      '<input name="name" placeholder="Name" maxlength="80" required aria-label="Name" value="' + e(dr.name || '') + '"><input name="place" placeholder="Place (optional)" maxlength="120" aria-label="Place" value="' + e(dr.place || '') + '"><input name="url" placeholder="Link (optional)" maxlength="300" aria-label="Link" value="' + e(dr.url || '') + '">' +
       '<span class="small" data-sp-pinnote>' + (pending.pin ? '📍 Pinned on the map' : 'Tap the map to pin it') + '</span>' +
       '<span class="sp-fill-btns"><button class="btn small">Add option</button><button type="button" class="btn small ghost" data-sp-addpick>Add and choose</button></span></form></div>' +
       '<div class="sp-opts-wrap"><table class="sp-opts"><thead><tr><th scope="col">Option</th><th scope="col">From the hotel</th><th scope="col">Ways there</th><th scope="col">Cost</th><th scope="col">Google</th><th scope="col">Timing tips</th><th scope="col">Booking</th></tr></thead><tbody>' +
@@ -429,8 +461,8 @@
     if (b.dataset.spSlotadd) { var q = b.dataset.spSlotadd.split('|'); pending = pending && pending.date === q[0] && pending.slot === q[1] ? null : { date: q[0], slot: q[1], type: '' }; show(cur);
       var f0 = wrap.querySelector('.sp-pend [name="name"]'); if (f0) f0.focus(); return; }
     if (b.hasAttribute('data-sp-pclose')) { pending = null; return show(cur); }
-    if (b.dataset.spPsug != null && pending) { var f1 = wrap.querySelector('[data-sp-addslot]'), ty1 = f1 && BY[f1.elements.namedItem('type').value], g1 = ty1 && suggest(t, ty1)[+b.dataset.spPsug];
-      if (g1) { var n1 = addSpot(t, ty1, Object.assign({}, g1, { pick: false })); if (n1) { n1.date = pending.date; n1.slot = pending.slot; done(); } } return; }
+    if (b.dataset.spPsug != null && pending) { var f1 = wrap.querySelector('[data-sp-addslot]'), ty1 = f1 && BY[f1.elements.namedItem('type').value], g1 = ty1 && fillSug(t, ty1, pending.date)[+b.dataset.spPsug];
+      if (g1) { var n1 = addSpot(t, ty1, Object.assign({}, g1, { pick: false })); if (n1) { n1.date = pending.date; n1.slot = pending.slot; if (g1.hours) n1.hours = g1.hours; done(); } } return; }
     if (b.hasAttribute('data-sp-addpick')) { var f2 = b.closest('form'); if (f2 && f2.reportValidity()) addOption(t, f2, true); return; }
     if (b.hasAttribute('data-sp-copy')) { var txt = text(t); if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(function () {}); return; }
     if (!i) return;
@@ -451,7 +483,7 @@
   // an option for the open slot (or, with choose, the slot's pick); it takes the map pin when one was tapped
   function addOption(t, f, choose) { var ty = BY[f.elements.namedItem('type').value]; if (!ty || !pending) return;
     var ni = addSpot(t, ty, { name: f.elements.namedItem('name').value, place: f.elements.namedItem('place').value, url: (f.elements.namedItem('url') || {}).value, pick: choose }); if (!ni) return;
-    ni.date = pending.date; ni.slot = pending.slot; if (pending.pin) { ni.lat = pending.pin[0]; ni.lon = pending.pin[1]; } pending.pin = null; if (choose) pending = null; done(); }
+    ni.date = pending.date; ni.slot = pending.slot; if (pending.pin) { ni.lat = pending.pin[0]; ni.lon = pending.pin[1]; } pending.pin = null; pending.draft = null; if (choose) pending = null; done(); }
   function onSubmit(ev) { var sf = ev.target.closest('[data-sp-addstay]');
     if (sf) { ev.preventDefault(); var st = tripOf(cur), x = X(), nm = String(sf.elements.namedItem('name').value || '').trim().slice(0, 80); if (!st || !pending || !nm) return;
       x.db.items.push({ id: x.uid(), tripId: st.id, category: 'hotel', name: nm, place: String(sf.elements.namedItem('place').value || '').slice(0, 120), date: pending.date,
