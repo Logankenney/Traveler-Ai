@@ -100,6 +100,7 @@
     totalsStrip();
     ticks();
     emptyState();
+    fillFrom();
     if (cardEl) cardEl.hidden = true;
     return true;
   }
@@ -729,10 +730,10 @@
   TA.onTab = function (id) { if (id === 'tab-map') { build(false); if (jumped) { jumped = false; draw(); if (!still && t < total) setPlaying(true); } else show(); } else setPlaying(false); };
   var jumped = false;                                // a journey picked from the log: the page change must not restart the route
   function toPage() { if (window.location && location.hash !== '#map') { location.hash = '#map'; return true; } return false; }   // the Travel Map page
-  TA.showMap = function (tripId) { fillTrips(); sel.value = tripId || 'all'; build(true); toPage(); show(); };
+  TA.showMap = function (tripId) { if (tripId && tripId !== 'all' && TA.mapOwn) TA.mapOwn(); fillTrips(); sel.value = tripId || 'all'; build(true); toPage(); show(); };
   // "Plan on the map" (Logan 2026-12-07 04:28Z: "change this to a plan on the map feature and button, remove animation unitl
   // the trip is finalized"): an upcoming trip opens on the map still, the whole route drawn and no animation, with the add
-  // form (maptools.js) open on that trip. The route plays from "Play route on map" once the trip is finalized (app.js isFinal: Finalize trip, or its start date).
+  // form (maptools.js) open on that trip. Play and Preview from (any journey) play it at any time; "Play route on map" once the trip has started.
   TA.planOnMap = function (tripId) {
     fillTrips(); sel.value = tripId && sel.querySelector && sel.querySelector('option[value="' + String(tripId).replace(/"/g, '') + '"]') ? tripId : 'all';
     build(true); jumped = toPage(); started = true; shownLeg = -2; t = total; setPlaying(false); draw();
@@ -769,6 +770,14 @@
   };
 
   sel.addEventListener('change', function () { fillTrips(); build(true); show(); });
+  // Preview from (Logan 2026-12-07 06:37Z: "allow for trip preview animations to be made at any part of the trip under the
+  // travel map"): any trip, upcoming or done, plays its route from the journey picked here
+  var fromSel = document.getElementById('map-from');
+  function fillFrom() { if (!fromSel) return; fromSel.hidden = legs.length < 2;
+    fromSel.innerHTML = '<option value="">Preview from…</option>' + legs.map(function (g, i) { return '<option value="' + i + '">' + (i + 1) + '. ' + esc(g.from) + ' → ' + esc(g.to) + (g.when ? ', ' + esc(g.when) : '') + (g.planned ? ' (planned)' : '') + '</option>'; }).join(''); }
+  if (fromSel) fromSel.addEventListener('change', function () { var i = parseInt(fromSel.value, 10); fromSel.value = ''; if (!(i >= 0 && legs[i])) return;
+    stopTour(true); started = true; shownLeg = -2; t = legs[i].start; draw(); if (still) { t = legs[i].start + legs[i].dur; draw(); } else setPlaying(true);
+    if (nowEl) nowEl.textContent = legText(i); });
   if (yearSel) yearSel.addEventListener('change', function () { build(true); show(); });
   if (posterBtn) posterBtn.addEventListener('click', function () { openOut(!outEl || outEl.hidden); });
   if (outEl) outEl.addEventListener('click', function (e) {
