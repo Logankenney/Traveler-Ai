@@ -107,7 +107,19 @@
     t.saved = { v: ((t.saved && t.saved.v) || 0) + 1, at: now, by: prof.active, byName: pp.name || '', auto: !!auto, h: tripHash(t) }; save(); render();
     if (hook && hook.event) { try { hook.event('trip_saved', { trip: t.id, version: t.saved.v }); } catch (e) { /* the Windows app's log only */ } }
     try { window.dispatchEvent(new CustomEvent('ta:trip-saved', { detail: { event: 'trip_saved', profile: prof.active, tripId: t.id, version: t.saved.v, auto: !!auto, at: now, snapshot: JSON.parse(JSON.stringify(tripSnap(t))) } })); } catch (e) { /* the sync still carries it */ } }
-  function autoSave() { if (DEMO || sampleDb) return; db.trips.forEach(function (t) { if (!t.saved || t.saved.h !== tripHash(t)) saveTrip(t, true); }); }
+  function autoSave() { if (DEMO || sampleDb) return; autoFinal(); db.trips.forEach(function (t) { if (!t.saved || t.saved.h !== tripHash(t)) saveTrip(t, true); }); }
+  // A finalized trip (Logan 2026-12-07 05:48Z: "add finalize trip button, also initiate on date start"): Finalize trip on an
+  // upcoming trip, or the trip's start date arriving, finalizes it. finalized {at, by, byName, auto} is stamped with the
+  // profile in use and filed as a new saved version. Only a finalized trip plays its route on the map; until then it is
+  // planned on the map (no animation). Back to planning undoes a Finalize trip pressed early, before the trip starts.
+  function isFinal(t) { return !!(t.finalized && t.finalized.at) || tripStatus(t) !== 'upcoming'; }
+  function finalize(t, auto) { if (DEMO || sampleDb) return;
+    var pp = prof.profiles.filter(function (q) { return q.id === prof.active; })[0] || {};
+    t.finalized = { at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), by: prof.active, byName: pp.name || '', auto: !!auto }; saveTrip(t, !!auto); }
+  function autoFinal() { if (DEMO || sampleDb) return; db.trips.forEach(function (t) { if (!(t.finalized && t.finalized.at) && tripStatus(t) === 'current') finalize(t, true); }); }
+  if (typeof setTimeout === 'function') setTimeout(autoFinal, 1500);
+  function finalNote(t) { if (!(t.finalized && t.finalized.at)) return ''; var d = String(t.finalized.at).slice(0, 10);
+    return '<p class="small trip-final">' + (t.finalized.auto ? 'Finalized when the trip started' : 'Finalized ' + esc(fmtDate(d)) + (t.finalized.byName ? ' by ' + esc(t.finalized.byName) : '')) + '</p>'; }
   if (typeof setInterval === 'function') setInterval(autoSave, 5 * 60 * 1000);
   function savedNote(t) { if (!t.saved || !t.saved.v) return ''; var d = new Date(t.saved.at), today = new Date().toDateString() === d.toDateString();
     return '<p class="small trip-saved" title="Version ' + t.saved.v + (t.saved.byName ? ', by ' + esc(t.saved.byName) : '') + '">Saved ' + (isNaN(d) ? '' : today ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : esc(fmtDate(String(t.saved.at).slice(0, 10)))) + ' · version ' + t.saved.v + '</p>'; }
@@ -477,9 +489,10 @@
     var html = '<button class="link" id="back">← All trips</button>' +
       '<div class="detail-head"><div><h3>' + esc(t.name) + ' <span class="pill ' + st + '">' + STATUS[st] + '</span></h3><div class="meta">' + esc(tripRoute(t).join(' → ')) +
       (t.start ? ' · ' + esc(fmtDate(t.start)) : '') + (t.end ? ' to ' + esc(fmtDate(t.end)) : '') + '</div>' +
-      savedNote(t) + (t.notes ? '<p class="small">' + esc(t.notes) + '</p>' : '') + '</div>' +
-      '<div class="acts">' + (st === 'upcoming'   // Logan 2026-12-07 04:28Z: an upcoming trip is planned on the map; the route plays once it starts
-        ? '<button class="btn small" id="map-this-trip" data-plan="1">Plan on the map</button>' : '<button class="btn small" id="map-this-trip">Play route on map</button>') + ' <button class="btn small ghost" id="edit-trip">Edit trip</button> <button class="btn small ghost" id="save-trip">Save Trip</button></div></div>' +   // was Delete trip (Logan 2026-12-07 05:02Z "change purple box to Save Trip")
+      savedNote(t) + finalNote(t) + (t.notes ? '<p class="small">' + esc(t.notes) + '</p>' : '') + '</div>' +
+      '<div class="acts">' + (!isFinal(t)   // Logan 2026-12-07 04:28Z and 05:48Z: planned on the map until finalized; the route plays once it is
+        ? '<button class="btn small" id="map-this-trip" data-plan="1">Plan on the map</button> <button class="btn small" id="finalize-trip">Finalize trip</button>'
+        : '<button class="btn small" id="map-this-trip">Play route on map</button>' + (st === 'upcoming' ? ' <button class="btn small ghost" id="unfinalize-trip">Back to planning</button>' : '')) + ' <button class="btn small ghost" id="edit-trip">Edit trip</button> <button class="btn small ghost" id="save-trip">Save Trip</button></div></div>' +   // was Delete trip (Logan 2026-12-07 05:02Z "change purple box to Save Trip")
       '<div class="totals"><span>Total <b>' + esc(moneyList(c.all, true)) + '</b></span>' + CATS.filter(function (k) { return c.by[k.id]; }).map(function (k) { return '<span>' + k.icon + ' ' + esc(k.label) + ' <b>' + esc(moneyList(c.by[k.id], true)) + '</b></span>'; }).join('') + '</div>' +
       (Object.keys(c.subs).length ? '<div class="totals subs" aria-label="Spend by sub-category">' + subTotals(c.subs, null, true) + '</div>' : '') +
       '<div class="sub"><div class="detail-head"><h3>Journeys</h3><button class="btn small" id="add-leg">Add a journey</button></div>' + legRows(legs, true) + '</div>' +
@@ -863,6 +876,8 @@
     else if (b.id === 'new-trip') tripDialog(null);
     else if (b.id === 'edit-trip') tripDialog(find('trips', openTrip));
     else if (b.id === 'map-this-trip') { var TM = window.TravelerAi; if (b.dataset.plan && TM.planOnMap) TM.planOnMap(openTrip); else if (TM.showMap) TM.showMap(openTrip); }
+    else if (b.id === 'finalize-trip') { var ft = find('trips', openTrip); if (ft) finalize(ft, false); }
+    else if (b.id === 'unfinalize-trip') { var ut = find('trips', openTrip); if (ut && tripStatus(ut) === 'upcoming') { ut.finalized = null; saveTrip(ut, false); } }
     else if (b.id === 'save-trip') { var t = find('trips', openTrip); if (!t) return; saveTrip(t, false);
       var sb = $('#save-trip'); if (sb) { sb.textContent = 'Saved · version ' + t.saved.v; sb.disabled = true; setTimeout(function () { var x = $('#save-trip'); if (x) { x.textContent = 'Save Trip'; x.disabled = false; } }, 2500); } }
     else if (b.hasAttribute('data-subs-edit')) subsDialog();
