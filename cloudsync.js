@@ -75,7 +75,7 @@
         total.taken += res.taken || 0; total.kept += res.kept || 0; total.refused = total.refused.concat(res.refused || []); keep(); }); }); }, Promise.resolve()).then(function () { return total; });
   }
 
-  function profileUp(p) { var c = current(); return rpc('ta_profile_ensure', { p_profile: p, p_name: c.name || null, p_emoji: c.emoji || null, p_home: c.homeCity || null }); }
+  function profileUp(p) { var c = current(); return rpc('ta_profile_ensure', { p_profile: p, p_name: c.name || null, p_emoji: c.emoji || null, p_home: c.homeCity || null, p_kind: c.kind === 'professional' ? 'professional' : 'personal' }); }
 
   // one full round for the profile in use: make sure it exists, pull, then push
   function syncNow() {
