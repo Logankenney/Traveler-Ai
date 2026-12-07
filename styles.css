@@ -128,6 +128,7 @@ details p { color: var(--fg-2); padding-bottom: 1.2rem; font-size: 1.05rem; }
 .btn.small { font-size: 13px; padding: 5px 12px; }
 .link { font: inherit; font-size: 13px; background: none; border: 0; color: var(--fg-2); text-decoration: underline; cursor: pointer; padding: 0; }
 .link.danger { color: var(--warn); }
+.empty .link { font-size: inherit; color: var(--accent); }
 .link.file input { display: none; }
 .btn.file input { display: none; }
 .btn.file { cursor: pointer; }
@@ -195,6 +196,7 @@ textarea { width: 100%; min-height: 60px; }
 .chat-form { display: flex; gap: 8px; } .chat-form input { flex: 1; }
 
 .data-bar { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 26px 0 0; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--fg-2); }
+.data-bar[hidden] { display: none; }   /* off the page (Logan 2026-12-07 03:59Z) */
 
 dialog { border: 0; border-radius: 18px; padding: 0; width: min(560px, 94vw); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
 dialog::backdrop { background: rgba(20,10,28,.45); }

@@ -48,7 +48,7 @@
   <!-- What it does, with How it works folded in (Logan 2026-12-06 09:54Z: "remove how it works, combine into what it
        does, give it a full overhual with minimal info"): four steps that pop, no numbers (10:32Z), a short trip with Rova playing under them (showcase.js, 10:01Z), one way in (the ways-to-travel chips left, 09:59Z). -->
     <div class="wrap-wide">
-      <h2 id="features-h">Travel made easy, <span>with support at every step.</span></h2>   <!-- Logan 12:57Z -->
+      <h2 id="features-h">Travel made easy <span>Support and sharing at every step</span></h2>   <!-- Logan 2026-12-07 01:24Z (was 12:57Z "Travel made easy, with support at every step.") -->
       <ol class="wid-steps">
         <li><button type="button" data-scene="0" style="--t:var(--accent-soft)"><i aria-hidden="true">🗺️</i><b>Plan</b><span>Collaboratively Planning</span></button></li>
         <li><button type="button" data-scene="1" style="--t:#e2eefa"><i aria-hidden="true"><span class="wid-fly">✈️</span></i><b>Go</b><span>Trip Support and Memory Building</span></button></li>
@@ -194,7 +194,8 @@
       </div>
     </div>
 
-    <div class="data-bar">
+    <!-- the data row is off the page (Logan 2026-12-07 03:59Z "delete this typically"); its controls stay for the scripts and the map's empty state -->
+    <div class="data-bar" hidden>
       <span id="saved-note">Saved on this device only.</span>
       <span id="offline-note" class="pill" hidden>Offline: everything still works</span>
       <button type="button" class="link" id="install-app" hidden>Install app</button>
@@ -323,14 +324,7 @@
 <footer class="foot">
   <div class="wrap">
     <span>© 2026 Traveler Ai</span>
-    <nav aria-label="Footer">
-      <a href="#features">What it does</a>
-      <a href="#map">Travel Map</a>
-      <a href="#app">Open the app</a>
-      <a href="#traveler">Profile</a>
-      <a href="#rova">Rova</a>
-      <a href="#faq">FAQ</a>
-    </nav>
+    <!-- no page links in the footer (Logan 2026-12-07 03:50Z "remove this typically"): the header has them; legal links stay -->
     <nav class="foot-legal" aria-label="Legal">
       <a href="#privacy">Privacy</a>
       <a href="#cookies">Cookies</a>

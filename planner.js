@@ -234,7 +234,7 @@
   // itinerary opens the Daily Itinerary page (#plan/<trip>), which shows the journeys, stays and every part of each day.
   var SECTIONS = [['itinerary', 'Daily Itinerary'], ['check', 'Trip check'], ['budget', 'Budget'], ['split', 'Split costs'], ['pack', 'Packing'], ['world', 'Jet lag and local facts'], ['michelin', 'Michelin stars']];
   function render() { var x = X(), esc = x.esc, trips = x.db.trips.slice().sort(function (a, b) { var o = { current: 0, upcoming: 1, past: 2 }; return (o[x.tripStatus(a)] - o[x.tripStatus(b)]) || (a.start || '').localeCompare(b.start || ''); });
-    if (!trips.length) { root.innerHTML = '<p class="plan-back"><button type="button" class="link" data-plan-back>← Back to trips</button></p><div class="empty">Make a trip first (Trips, Plan a New Trip), or load the sample trip, and plan it here.</div>'; return; }
+    if (!trips.length) { root.innerHTML = '<p class="plan-back"><button type="button" class="link" data-plan-back>← Back to trips</button></p><div class="empty">Make a trip first (Trips, Plan a New Trip), or <button type="button" class="link" data-sample>load the sample trip</button>, and plan it here.</div>'; return; }
     if (!tripOf(sel)) sel = (trips.filter(function (t) { return x.tripStatus(t) !== 'past'; })[0] || trips[0]).id;
     var t = tripOf(sel), issues = check(t).filter(function (c) { return c[0] === 'warn'; }).length;
     var body = section === 'itinerary' ? renderItinerary(t) : section === 'check' ? renderCheck(t) : section === 'budget' ? renderBudget(t) : section === 'split' ? renderSplit(t) : section === 'pack' ? renderPack(t) : section === 'michelin' ? (TA.michelin ? TA.michelin.render(t) : '') : renderWorld(t);
