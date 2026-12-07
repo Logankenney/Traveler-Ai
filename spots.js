@@ -168,12 +168,13 @@
     wrap = sec.querySelector('#spots-root'); wrap.addEventListener('click', onClick); wrap.addEventListener('change', onChange); wrap.addEventListener('submit', onSubmit); return wrap; }
   function chip(i, t) { var x = X(), e = x.esc, ty = typeOf(i), n = votesOn(t, i);
     return '<span class="sp-chip' + (i.plan === 'idea' ? ' idea' : '') + '" data-sp="' + e(i.id) + '">' + ty.icon + ' ' + e(i.name) + (i.reserve === 'confirmed' ? ' <span class="sp-ok" title="Booked">✓</span>' : i.reserve === 'needed' ? ' <span class="sp-warn" title="Needs booking">!</span>' : '') + (n ? ' <span class="small">👍' + n.up + '</span>' : '') + '</span>'; }
-  function head(t, p) { var x = X(), e = x.esc, all = spotsOf(t), ideas = all.filter(function (i) { return i.plan === 'idea'; }).length, bk = bookings(t).filter(function (b) { return b.open; }).length;
+  // Logan 2026-12-07 04:35Z: "By category" and the Arrange my days button removed; "default always show chronilogically": the page always opens on Day by day
+  function head(t, p) { var x = X(), e = x.esc, all = spotsOf(t), ideas = all.filter(function (i) { return i.plan === 'idea'; }).length, bk = bookings(t).filter(function (b) { return b.open; }).length, nv = all.filter(function (i) { return i.voteAsk; }).length;
     var st = x.tripStatus(t), gaps = p.flags.filter(function (f) { return f.kind === 'gap'; }).length;
     return '<div class="tb-head"><div><h2 id="sp-h">' + e(t.name) + ': Daily Itinerary</h2><p class="small">' + e([x.tripRoute(t).join(' → '), t.start ? x.fmtDate(t.start) + (t.end ? ' to ' + x.fmtDate(t.end) : '') : 'dates not set'].filter(Boolean).join(' · ')) +
       (st === 'upcoming' && t.start ? ' · in ' + x.daysBetween(x.today(), t.start) + ' days' : '') + '</p></div><div class="tb-acts"><a class="btn small ghost" href="#trip/' + encodeURIComponent(t.id) + '">Trip breakdown</a><button class="btn small ghost" data-sp-copy>Copy day plan</button></div></div>' +
       '<div class="sp-stats"><div><b>' + (all.length - ideas) + '</b><span>picked</span></div><div><b>' + ideas + '</b><span>ideas</span></div><div><b>' + bk + '</b><span>to book</span></div><div><b>' + gaps + '</b><span>meals open</span></div></div>' +
-      '<div class="sp-views" role="tablist">' + [['cats', 'By category'], ['days', 'Day by day'], ['book', 'Bookings' + (bk ? ' (' + bk + ')' : '')]].map(function (v) {
+      '<div class="sp-views" role="tablist">' + [['days', 'Day by day'], ['book', 'Bookings' + (bk ? ' (' + bk + ')' : '')]].concat(TA.group && TA.group.votable(t) ? [['votes', 'Votes' + (nv ? ' (' + nv + ')' : '')]] : []).map(function (v) {
         return '<button type="button" role="tab" class="btn small' + (view === v[0] ? '' : ' ghost') + '" aria-selected="' + (view === v[0]) + '" data-sp-view="' + v[0] + '">' + e(v[1]) + '</button>'; }).join('') + '</div>'; }
   function cats(t, p) { var x = X(), e = x.esc, all = spotsOf(t), nDays = p.days.length, up = TA.group && TA.group.votable(t);
     return LANES.map(function (ln) { return '<section class="sp-lane"><h3>' + e(ln[1]) + '</h3><div class="sp-cats">' + TYPES.filter(function (ty) { return ty.lane === ln[0]; }).map(function (ty) {
@@ -185,6 +186,15 @@
           (sug.length ? '<div class="sp-sug"><span class="small">Rova suggests</span>' + sug.map(function (s, k) { return '<button type="button" class="pill" data-sp-sug="' + ty.id + ':' + k + '" title="' + e(s.why || '') + '">+ ' + e(s.name) + '</button>'; }).join('') + '</div>' : '') +
           '<form class="sp-add" data-sp-add="' + ty.id + '"><input name="name" maxlength="80" placeholder="Add a ' + e(ty.label.toLowerCase().replace(/s$/, '').replace(/ and cafés$/, '')) + ' spot" aria-label="Name"><input name="place" maxlength="120" placeholder="Where (optional)" aria-label="Where"><input name="url" maxlength="300" placeholder="Link (optional)" aria-label="Link">' +
           (up ? '<label class="inline small"><input type="checkbox" name="voteAsk"> Ask the group to vote</label>' : '') + '<button class="btn small">Add idea</button></form></div>' : '') + '</div>'; }).join('') + '</div></section>'; }).join(''); }
+  // Votes (Logan 2026-12-07 04:35Z: "add button here for votes"): upcoming trips only. What the group is voting on, best
+  // first; the traveller's own ideas, each with "Ask the group to vote"; and a form to propose a spot for a vote.
+  function votesView(t) { var x = X(), e = x.esc, all = spotsOf(t);
+    var asked = all.filter(function (i) { return i.voteAsk; }).sort(function (a, b) { return score(t, b) - score(t, a); }), quiet = all.filter(function (i) { return !i.voteAsk && i.plan === 'idea' && mine(i); });
+    return '<p class="small">Propose a place and the group votes 👍 🤔 👎. Only whoever proposed a spot can put it to a vote. Pick a winner to put it on a day.</p>' +
+      '<form class="sp-add sp-vote-add" data-sp-propose><select name="type" aria-label="Kind of spot">' + TYPES.map(function (y) { return '<option value="' + y.id + '">' + y.icon + ' ' + e(y.label) + '</option>'; }).join('') + '</select>' +
+      '<input name="name" maxlength="80" placeholder="Name" required aria-label="Name"><input name="place" maxlength="120" placeholder="Where (optional)" aria-label="Where"><input name="url" maxlength="300" placeholder="Link (optional)" aria-label="Link"><button class="btn small">Put to a vote</button></form>' +
+      '<h4>Being voted on</h4>' + (asked.length ? '<div class="sp-body">' + asked.map(function (i) { return row(t, i, true); }).join('') + '</div>' : '<p class="empty">Nothing is up for a vote yet.</p>') +
+      (quiet.length ? '<h4>Your ideas</h4><div class="sp-body">' + quiet.map(function (i) { return row(t, i, true); }).join('') + '</div>' : ''); }
   function row(t, i, up) { var x = X(), e = x.esc, n = votesOn(t, i), ds = days(t), sb = suggestBooking(i);
     var who = i.byName && !mine(i) ? ' · from ' + i.byName : '';
     return '<div class="sp-row' + (i.plan === 'idea' ? ' idea' : '') + '" data-sp-row="' + e(i.id) + '"><div class="sp-main"><span class="title">' + e(i.name) + '</span>' + (i.plan === 'idea' ? ' <span class="pill">Idea</span>' : '') +
@@ -220,8 +230,8 @@
     var legs0 = X().db.legs.filter(function (l) { return l.tripId === t.id; }).sort(function (a, b) { return (a.depart || '') < (b.depart || '') ? -1 : 1; }), home0 = legs0[0] && legs0[0].from, prevW = '';
     p.days.forEach(function (d) { var it = itin[d.date]; if (!it) return; if (it.where && home0 && it.where === home0 && d.travel.leaveAt && prevW) it.where = prevW; prevW = it.where || prevW; });
     var open = 0; p.days.forEach(function (d) { SLOTS.forEach(function (s) { if (!d.slots[s[0]].length && slotOpen(t, d.date, s[0])) open++; }); });
-    return '<div class="sp-arr"><button type="button" class="btn" data-sp-arrange>Arrange my days</button><span class="small">' + open + ' open slot' + (open === 1 ? '' : 's') + ' across ' + p.days.length + ' day' + (p.days.length === 1 ? '' : 's') +
-      '. Press + Add on any open slot, or let Arrange my days put your picked spots in the slots that suit them.</span></div>' +
+    return '<div class="sp-arr"><span class="small">' + open + ' open slot' + (open === 1 ? '' : 's') + ' across ' + p.days.length + ' day' + (p.days.length === 1 ? '' : 's') +
+      '. Press + Add on any open slot to fill it.</span></div>' +
       (p.loose.length ? '<p class="small">Not on a day yet: ' + p.loose.map(function (i) { return chip(i, t); }).join(' ') + '</p>' : '') + addPanel(t, p) +
       '<div class="sp-cal-wrap"><table class="sp-cal"><thead><tr><th scope="col" class="sp-cal-c">Part of the day</th>' + p.days.map(function (d, k) { var tr = d.travel;
         return '<th scope="col"><span class="sp-cal-d">Day ' + (k + 1) + '</span><br>' + e(x.fmtDate(d.date)) + (itin[d.date] && itin[d.date].where ? '<br><span class="small">in ' + e(itin[d.date].where) + '</span>' : '') + (tr.landAt ? '<br><span class="pill">lands ' + e(tr.landAt) + '</span>' : '') + (tr.leaveAt ? '<br><span class="pill">leaves ' + e(tr.leaveAt) + '</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
@@ -248,7 +258,7 @@
       (hint.length ? '<h4>Worth booking</h4><div class="list">' + hint.map(function (i) { return '<div class="row" data-sp-row="' + e(i.id) + '"><span class="ico">' + typeOf(i).icon + '</span><div><span class="title">' + e(i.name) + '</span><br><span class="meta">' + e(suggestBooking(i).why) + '</span></div><span class="acts"><button type="button" class="btn small" data-sp-needs>Needs booking</button></span></div>'; }).join('') + '</div>' : ''); }
   function show(id) { var t = tripOf(id), r = ensure(); cur = id;
     if (!t) { r.innerHTML = '<div class="empty">Open a trip in <a href="#app">the app</a> and choose Daily Itinerary.</div>'; return; }
-    var p = plan(t); r.innerHTML = head(t, p) + '<div class="sp-view">' + (view === 'days' ? daysView(t, p) : view === 'book' ? bookView(t) : cats(t, p)) + '</div>'; }
+    var p = plan(t); r.innerHTML = head(t, p) + '<div class="sp-view">' + (view === 'book' ? bookView(t) : view === 'votes' && TA.group && TA.group.votable(t) ? votesView(t) : daysView(t, p)) + '</div>'; }
 
   // ---- events --------------------------------------------------------------------------------------------------------
   function item(el) { var r = el.closest('[data-sp-row]'); if (!r) return null; var id = r.getAttribute('data-sp-row'); return X().db.items.filter(function (i) { return i.id === id; })[0] || null; }
@@ -279,6 +289,9 @@
   function onSubmit(ev) { var pf = ev.target.closest('[data-sp-addslot]');
     if (pf) { ev.preventDefault(); var pt = tripOf(cur), pty = BY[pf.elements.namedItem('type').value]; if (!pt || !pty || !pending) return;
       var ni = addSpot(pt, pty, { name: pf.elements.namedItem('name').value, place: pf.elements.namedItem('place').value, pick: true }); if (ni) { ni.date = pending.date; ni.slot = pending.slot; pending = null; done(); } return; }
+    var vf = ev.target.closest('[data-sp-propose]');
+    if (vf) { ev.preventDefault(); var vt = tripOf(cur), vty = BY[vf.elements.namedItem('type').value]; if (!vt || !vty) return;
+      if (addSpot(vt, vty, { name: vf.elements.namedItem('name').value, place: vf.elements.namedItem('place').value, url: vf.elements.namedItem('url').value, voteAsk: true })) show(cur); return; }
     var f = ev.target.closest('[data-sp-add]'); if (!f) return; ev.preventDefault(); var t = tripOf(cur), ty = BY[f.dataset.spAdd]; if (!t || !ty) return;
     var g = function (n) { var el = f.elements.namedItem(n); return el ? (el.type === 'checkbox' ? el.checked : el.value) : ''; };
     if (addSpot(t, ty, { name: g('name'), place: g('place'), url: g('url'), voteAsk: g('voteAsk') })) { open[ty.id] = true; show(cur); } }
