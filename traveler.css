@@ -154,3 +154,8 @@ nav.primary a .rem-badge { margin-left: 2px; line-height: 18px; vertical-align: 
 .cloud-shared h4 { margin: 0 0 8px; font-size: .95rem; }
 .cloud-shared .cloud-trip + .cloud-trip { margin-top: 8px; }
 .acct-sync { margin: 6px 0 10px; }
+
+/* profile pictures (2026-12-07): the photo fills the round avatar; your own avatar is a button that changes it */
+.tp-avatar { overflow: hidden; } .tp-avatar img.tp-pic, .row .ico img.tp-pic { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+.row .ico img.tp-pic { width: 34px; height: 34px; }
+button.tp-avatar-btn { border: 0; padding: 0; cursor: pointer; font: inherit; font-size: 44px; } button.tp-avatar-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
