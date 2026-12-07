@@ -651,7 +651,7 @@
   // ---- Rova: answers from the saved log only ----------------------------------------------------------------------
   var rovaPose = { right: null, until: 0, alert: false };
   function say(who, text) { var log = $('#chat-log'), d = document.createElement('div'); d.className = 'msg' + (who === 'me' ? ' me' : '');
-    d.innerHTML = '<span class="who">' + (who === 'me' ? 'You' : 'Rova · AI agent') + '</span><p>' + esc(text) + '</p>'; log.appendChild(d); log.scrollTop = log.scrollHeight; }
+    d.innerHTML = '<span class="who">' + (who === 'me' ? 'You' : 'Rova · AI agent') + '</span><p>' + esc(text) + '</p>'; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
   function nextTrip() { return db.trips.filter(function (t) { return tripStatus(t) !== 'past'; }).sort(function (a, b) { return (a.start || '9').localeCompare(b.start || '9'); })[0]; }
   function nextLegs(n) { return db.legs.filter(function (l) { return legWhen(l) === 'future'; }).sort(function (a, b) { return (a.depart + a.departTime).localeCompare(b.depart + b.departTime); }).slice(0, n); }
   function legLine(l) { var m = modeOf(l.mode); var d = daysBetween(today(), l.depart); return m.icon + ' ' + m.label + ' ' + l.from + ' → ' + l.to + ', ' + fmtDate(l.depart) + (l.departTime ? ' ' + l.departTime : '') + (d === 0 ? ' (today)' : d === 1 ? ' (tomorrow)' : ' (in ' + d + ' days)'); }
@@ -684,11 +684,19 @@
     if (/hello|hi\b|hey|who are you|what are you/.test(s)) return ['Hi, I am Rova, the Traveler Ai agent. I am an AI, not a person. I answer from the trips and journeys saved in this browser, and I never book, pay or send anything.', 'wave'];
     return ['I can only answer from your log. Try: what is next, how much have I spent, how far have I gone by train, where have I been, what should I pack, which countries have I been to, or check my trip.', 'point', true];
   }
-  // Rova Live (Windows app only, Rev 3): a question Rova's own rules do not cover goes to the Windows app's local model through the
-  // app (hook.ask); it answers from the log it keeps, on the laptop. On the website there is no hook, nothing is sent.
+  // Rova Live (Rev 3; learning model 2026-12-07): a question Rova's own rules do not cover goes to Traveler Ai's own model,
+  // through the Windows app (hook.ask) or, when signed in on the website, through the account's Rova mailbox
+  // (TravelerAi.rovaLive, rova-live.js). The reply can be rated: 👍/👎 teach Rova which answers to keep.
+  function rate(d, meta) { if (!meta || !meta.id) return; var r = document.createElement('div'); r.className = 'rate';
+    r.innerHTML = '<button type="button" data-v="1" aria-label="Good answer">👍</button><button type="button" data-v="-1" aria-label="Not helpful">👎</button>';
+    r.addEventListener('click', function (e) { var v = e.target.getAttribute('data-v'); if (!v) return; r.innerHTML = '<span class="small">' + (v === '1' ? 'Thanks, Rova will keep answers like this.' : 'Thanks, Rova will learn from that.') + '</span>';
+      if (hook && hook.event) { try { hook.event('rova_vote', { answer: meta.id, vote: +v }); } catch (er) { /* the Windows app's log only */ } }
+      else if (window.TravelerAi.rovaLive && window.TravelerAi.rovaLive.rate) window.TravelerAi.rovaLive.rate(meta.id, +v); });
+    d.appendChild(r); }
   function ask(q) { q = String(q || '').trim().slice(0, 300); if (!q) return; say('me', q); var a = answer(q);
-    if (a[2] && hook && hook.ask) { say('rova', 'Let me think about that with the Windows app\'s local model…'); rovaPose = { right: 'compass', until: performance.now() / 1000 + 20 };
-      hook.ask(q, function (text) { say('rova', text || a[0]); rovaPose = { right: text ? 'thumb' : a[1], until: performance.now() / 1000 + 6 }; }); return; }
+    var live = hook && hook.ask ? hook.ask : (!DEMO && window.TravelerAi.rovaLive && window.TravelerAi.rovaLive.ready() ? window.TravelerAi.rovaLive.ask : null);
+    if (a[2] && live) { say('rova', hook ? 'Let me think about that with the Windows app\'s local model…' : 'Let me think about that…'); rovaPose = { right: 'compass', until: performance.now() / 1000 + 20 };
+      live(q, function (text, meta) { rate(say('rova', text || a[0]), text ? meta : null); rovaPose = { right: text ? 'thumb' : a[1], until: performance.now() / 1000 + 6 }; }); return; }
     say('rova', a[0]); rovaPose = { right: a[1], until: performance.now() / 1000 + 6 }; }
   var CHIPS = ['What is next?', 'How much have I spent?', 'How far by train?', 'Where have I been?', 'What should I pack?'];
   $('#chips').innerHTML = CHIPS.map(function (c) { return '<button type="button">' + esc(c) + '</button>'; }).join('');
