@@ -159,3 +159,6 @@ nav.primary a .rem-badge { margin-left: 2px; line-height: 18px; vertical-align: 
 .tp-avatar { overflow: hidden; } .tp-avatar img.tp-pic, .row .ico img.tp-pic { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
 .row .ico img.tp-pic { width: 34px; height: 34px; }
 button.tp-avatar-btn { border: 0; padding: 0; cursor: pointer; font: inherit; font-size: 44px; } button.tp-avatar-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* Trips together on Friends (2026-12-07) */
+.tp-tog-who { margin: .9rem 0 .35rem; font-size: 16px; font-family: var(--body); font-weight: 700; }
+.tp-together .row a.title { text-decoration: none; }

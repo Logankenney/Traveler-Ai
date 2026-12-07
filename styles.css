@@ -4,7 +4,7 @@
    in Traveler Ai's own colours: paper ground, ink text, Rova's orchid darkened for paper, and the route map's blues. */
 :root {
   --bg: #f7f4f6; --bg-2: #efe9ee; --fg: #1d1622; --fg-2: #5a5060; --rule: rgba(29,22,34,.14);
-  --accent: #a0308f; --accent-2: #0b3d91; --accent-soft: #f6dff2; --sky: #2b7bbf; --good: #2f7d4f; --warn: #b4541f;
+  --accent: #a0308f; --accent-2: #0b3d91; --accent-soft: #f6dff2; --go-soft: #e2eefa; --share-soft: #e3f2e8; --sky: #2b7bbf; --good: #2f7d4f; --warn: #b4541f;
   --display: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif; --body: "Nunito", "Segoe UI", Helvetica, Arial, sans-serif;
   color-scheme: light;
 }

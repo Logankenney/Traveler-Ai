@@ -359,6 +359,8 @@
     return '<h2 id="traveler-h">Profile Settings</h2>' +
       '<div class="tp-card"><div class="tp-head"><button type="button" class="tp-avatar tp-avatar-btn" data-tp="picture" title="Change your profile picture" aria-label="Change your profile picture">' + avatar({ p: t.pic, e: t.emoji }, '🧭') + '</button><div><h3>' + esc(t.name || 'No name yet') + '</h3>' + (t.handle ? '<p class="tp-handle">@' + esc(t.handle) + '</p>' : '<p class="small">No handle yet</p>') + '</div></div>' +
         '<p class="small">Handle, name, picture, bio, home city and social links.</p><div class="acts tp-acts"><button type="button" class="btn small" data-tp="edit">Edit details</button><button type="button" class="btn small ghost" data-tp="picture">' + (t.pic ? 'Change picture' : 'Upload a picture') + '</button>' + (t.pic ? '<button type="button" class="btn small ghost" data-tp="nopic">Use the emoji instead</button>' : '') + '</div><p class="small">Your picture is shown to everyone, with your handle.</p></div>' +
+      (window.TA_THEME ? '<h3 class="tp-sec">Appearance</h3><div class="tp-pv"><span>Theme</span><span class="tp-units" role="group" aria-label="Theme">' + [['dark', 'Dark'], ['light', 'Light'], ['device', 'Match my device']].map(function (o) {
+        return '<button type="button" data-tp="theme" data-v="' + o[0] + '" aria-pressed="' + (window.TA_THEME.get() === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</span></div>' : '') +
       '<h3 class="tp-sec">Distance units</h3><div class="tp-pv"><span>Show distances in</span><span class="tp-units" role="group" aria-label="Distance units"><button type="button" data-tp="units" data-u="mi" aria-pressed="' + (u === 'mi') + '">Miles</button><button type="button" data-tp="units" data-u="km" aria-pressed="' + (u === 'km') + '">Kilometres</button></span></div>' +
       privacyHtml(t) + '<p class="small">To check the result, use See it as on your profile.</p>';
   }
@@ -374,9 +376,15 @@
     var t = me(), s = confirmed(), u = units();
     if (shown) {                                               // someone's card, from a link
       var f = t.friends.filter(function (x) { return x.h === shown.h; })[0], self = t.handle && shown.h === t.handle;
-      root.innerHTML = '<p class="small"><a href="#traveler/friends">← Friends</a></p><div class="tp-card">' + cardHtml(shown) + '</div>' +
-        (self ? '<p class="small">This is your own card.</p>' : '<div class="acts tp-acts">' + (f ? '<span class="pill current">' + (f.status === 'friends' ? 'Friends' : f.status === 'incoming' ? 'Wants to be friends' : 'Saved') + '</span> <button type="button" class="btn small ghost" data-tp="refresh-friend">Update their card</button>'
-          : '<button type="button" class="btn" data-tp="add-friend">Add @' + esc(shown.h) + ' as a friend</button>') + '</div>' + shared(shown)) +
+      // Logan 2026-12-07 11:08-11:10Z: "Update their card" only for the admin ("make that action an admin edit feature only"),
+      // no sync or refresh button, the friends-since date shown, and the top link goes to the home page
+      var tog = f ? together(f) : [];
+      root.innerHTML = '<p class="small"><a href="#features">← Home</a></p><div class="tp-card">' + cardHtml(shown) + '</div>' +
+        (self ? '<p class="small">This is your own card.</p>' : '<div class="acts tp-acts">' + (f ? '<span class="pill current">' + (f.status === 'friends' ? 'Friends' : f.status === 'incoming' ? 'Wants to be friends' : 'Saved') + '</span>' +
+            (f.since ? ' <span class="small">' + (f.status === 'friends' ? 'Friends since ' : 'Saved on ') + esc(longDay(f.since)) + '</span>' : '') +
+            (isAdmin() ? ' <button type="button" class="btn small ghost" data-tp="refresh-friend" title="Admin only">Update their card</button>' : '')
+          : '<button type="button" class="btn" data-tp="add-friend">Add @' + esc(shown.h) + ' as a friend</button>') + '</div>' +
+          (tog.length ? '<h3 class="tp-sec">Trips together</h3>' + togetherList(tog) : '') + shared(shown)) +
         '<p class="small">This card was made on ' + esc(shown.at || 'an unknown day') + ' by its owner, who chose what it shows.</p>';
       return;
     }
@@ -484,11 +492,30 @@
       : '<p class="small">Recommendations come from your friends\' friends' + (cloud.ready() ? ', travellers who have been where you have' : '') + ' and the people you invite to trips. Add a friend to get started.</p>');
     var h3 = t.invites.length ? '<h3 class="tp-sec">Trip invites sent</h3><div class="list">' + t.invites.slice().reverse().map(function (v) { var trip = X().db.trips.filter(function (x) { return x.id === v.tripId; })[0];
       return '<div class="row"><div class="ico" aria-hidden="true">🧳</div><div><div class="title">' + esc(trip ? trip.name : v.tripName || 'A trip') + '</div><div class="meta">' + esc(v.email) + ' · sent ' + esc(v.sent) + '</div></div><div class="acts"><span class="pill ' + (v.status === 'accepted' ? 'current' : 'upcoming') + '">' + (v.status === 'accepted' ? 'Joined' : 'Invited') + '</span></div></div>'; }).join('') + '</div>' : '';
-    return h0 + friendList(t, s) + h2 + h3 + (cloud.ready() ? '' : '<p class="small">Sign in to see what friends share with friends, and to add friends from the results.</p>');
+    return h0 + friendList(t, s) + togetherHtml(t) + h2 + h3 + (cloud.ready() ? '' : '<p class="small">Sign in to see what friends share with friends, and to add friends from the results.</p>');
   }
   function personRow(c, acts, s, why) { var st = c.st, n = s ? Object.keys(s.countries).filter(function (k) { return (c.cc || []).indexOf(k) >= 0; }).length : 0;
     return '<div class="row"><div class="ico" aria-hidden="true">' + avatar(c, '🙂') + '</div><div><div class="title">' + (c.n ? esc(c.n) + ' <span class="small">@' + esc(c.h) + '</span>' : '@' + esc(c.h)) + '</div><div class="meta">' +
       [why || '', st ? st.c + ' countries · ' + dist(st.km) : '', n ? n + ' countries in common' : ''].filter(Boolean).map(esc).join(' · ') + '</div></div><div class="acts">' + acts + '</div></div>'; }
+  // Trips together (Logan 2026-12-07): the trips a friend is on with you, matched by their handle, their card's name or the
+  // part of the invite address before the @, newest first
+  function together(f) { var c = f.card || {}, h = String(f.h || '').toLowerCase(), n = String(c.n || '').trim().toLowerCase();
+    return (X().db.trips || []).filter(function (tr) { return (tr.invites || []).some(function (i) {
+      var hh = String(i.handle || '').replace(/^@/, '').toLowerCase(), nm = String(i.name || '').trim().toLowerCase(), em = String(i.email || '').split('@')[0].toLowerCase();
+      return (hh && hh === h) || (n && nm === n) || (em && em === h); }); })
+      .sort(function (a, b) { return String(b.start || '').localeCompare(String(a.start || '')); }); }
+  function togetherList(trips) { var today = X().today();
+    return '<div class="list tp-together">' + trips.map(function (tr) { var when = tr.end && tr.end < today ? 'past' : tr.start && tr.start > today ? 'upcoming' : 'current';
+      return '<div class="row"><div class="ico" aria-hidden="true">🧳</div><div><a class="title" href="#trip/' + esc(tr.id) + '">' + esc(tr.name || tr.destination || 'A trip') + '</a>' +
+        '<div class="meta">' + [tr.destination || '', tr.start ? longDay(tr.start) + (tr.end ? ' to ' + longDay(tr.end) : '') : ''].filter(Boolean).map(esc).join(' · ') + '</div></div>' +
+        '<div class="acts"><span class="pill ' + when + '">' + (when === 'past' ? 'Past' : when === 'upcoming' ? 'Upcoming' : 'Under way') + '</span></div></div>'; }).join('') + '</div>'; }
+  function togetherHtml(t) { var any = false;
+    var h = t.friends.filter(function (f) { return f.status === 'friends' || f.status === 'saved'; }).map(function (f) { var tr = together(f); if (!tr.length) return ''; any = true;
+      return '<h4 class="tp-tog-who">' + esc((f.card && f.card.n) || '@' + f.h) + ' <span class="small">@' + esc(f.h) + ' · ' + tr.length + (tr.length === 1 ? ' trip' : ' trips') + '</span></h4>' + togetherList(tr); }).join('');
+    return '<h3 class="tp-sec">Trips together</h3>' + (any ? h : '<p class="empty">No trips with friends yet. Invite a friend in Edit trip and the trip shows here.</p>'); }
+  function isAdmin() { try { return !!(TA._account && TA._account().admin); } catch (e) { return false; } }
+  function longDay(d) { var m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return String(d || '');
+    return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1] + ' ' + (+m[3]) + ', ' + m[1]; }
   function friendList(t, s) {
     var fr = t.friends.filter(function (f) { return f.status !== 'incoming'; }).slice().sort(function (a, b) { var o = { incoming: 0, friends: 1, requested: 2, saved: 3 }; return (o[a.status] || 3) - (o[b.status] || 3) || a.h.localeCompare(b.h); });
     var h = '<h3 class="tp-sec">Your friends <span class="small">' + fr.filter(function (f) { return f.status === 'friends' || f.status === 'saved'; }).length + '</span></h3>' +
@@ -496,9 +523,9 @@
       (fr.length ? '<div class="list tp-friends">' + fr.map(function (f) { var c2 = f.card || {}, st = c2.st, n = Object.keys(s.countries).filter(function (k) { return (c2.cc || []).indexOf(k) >= 0; }).length;
         return '<div class="row" data-name="' + esc(((c2.n || '') + ' ' + f.h).toLowerCase()) + '"><div class="ico" aria-hidden="true">' + avatar(c2, '🙂') + '</div><div><button type="button" class="open title" data-tp="open-friend" data-h="' + esc(f.h) + '">' + esc(c2.n || '@' + f.h) + '</button> <span class="small">@' + esc(f.h) + '</span>' +
           (f.status === 'incoming' ? ' <span class="pill upcoming">Wants to be friends</span>' : f.status === 'requested' ? ' <span class="pill past">Request sent</span>' : '') +
-          '<div class="meta">' + [st ? st.c + ' countries · ' + dist(st.km) : '', n ? n + ' in common' : '', f.since ? 'since ' + esc(f.since) : ''].filter(Boolean).join(' · ') + '</div></div><div class="acts">' +
+          '<div class="meta">' + [st ? st.c + ' countries · ' + dist(st.km) : '', n ? n + ' in common' : '', f.since ? 'friends since ' + esc(longDay(f.since)) : ''].filter(Boolean).join(' · ') + '</div></div><div class="acts">' +
           (f.status === 'incoming' ? '<button type="button" class="btn small" data-tp="accept" data-h="' + esc(f.h) + '">Accept</button>' : '') +
-          '<button type="button" class="btn small ghost" data-tp="unfriend" data-h="' + esc(f.h) + '">Remove</button></div></div>'; }).join('') + '</div>'
+          '</div></div>'; }).join('') + '</div>'      // no Remove on the list (Logan 2026-12-07)
         : '<p class="empty">No friends yet. Find them above, or send your card link.</p>');
     return h;
   }
@@ -523,12 +550,13 @@
     else if (a === 'acct-show') { rArch = !rArch; draw(); }
     else if (a === 'export') { var x = document.getElementById('export-open'); if (x) x.click(); }
     else if (a === 'units') setUnits(b.dataset.u);
+    else if (a === 'theme') { if (window.TA_THEME) { window.TA_THEME.set(b.dataset.v); t.theme = b.dataset.v; store('traveler_theme', { theme: b.dataset.v }); draw(); } }
     else if (a === 'request') { var rh = b.dataset.h; b.disabled = true; cloud.request(rh).then(function (st) { addFriend((found || []).concat((sugg || []).map(function (g) { return g.c; })).filter(function (c) { return c.h === rh; })[0] || { v: 1, h: rh }, st === 'accepted' ? 'friends' : 'requested'); syncFriends(); }, function (e) { b.disabled = false; alertNote(e.message); }); }
     else if (a === 'sync') syncFriends();
     else if (a === 'copy') { var ta = document.querySelector('.tp-link'); if (ta) { ta.select(); (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(function () { b.textContent = 'Copied'; }, function () { try { document.execCommand('copy'); b.textContent = 'Copied'; } catch (e) { /* select and copy by hand */ } }); } }
     else if (a === 'native-share') { var l = document.querySelector('.tp-link'); if (l) navigator.share({ title: 'My Traveler Ai profile', text: 'Travel with me on Traveler Ai: @' + t.handle, url: l.value }).catch(function () {}); }
     else if (a === 'add-friend' && shown) { addFriend(shown, 'saved'); }
-    else if (a === 'refresh-friend' && shown) { addFriend(shown, 'saved'); }
+    else if (a === 'refresh-friend' && shown && isAdmin()) { addFriend(shown, 'saved'); }
     else if (a === 'open-friend') { location.hash = '#traveler/@' + b.dataset.h; }
     else if (a === 'accept') { var h = b.dataset.h; cloud.respond(h, true).then(syncFriends, function (e) { alertNote(e.message); }); }
     else if (a === 'unfriend') { var g = t.friends.filter(function (x) { return x.h === b.dataset.h; })[0]; if (!g || !confirm('Remove @' + g.h + ' from your friends?')) return;
