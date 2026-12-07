@@ -224,6 +224,10 @@
     var w = W.day(pl[1], pl[2], d); if (!w) return W.allowed() ? ' <span class="sp-wx small">weather…</span>' : '';
     return ' <span class="sp-wx" title="' + x.esc((w.typical ? 'Typical for ' + pl[0] + ' on this date (average of the last 3 years)' : 'Forecast for ' + pl[0]) + ' · Open-Meteo') + '">' + w.icon + ' ' + w.hi + '°/' + w.lo + w.unit +
       '<span class="small"> ' + x.esc(w.word.toLowerCase()) + (w.rain != null ? ', rain ' + w.rain + '%' : w.wet >= 50 && !/rain|drizzle|shower|storm|snow/i.test(w.word) ? ', rain likely' : '') + (w.typical ? ' · typical' : '') + '</span></span>'; }
+  // "Fri Apr 2, '27": the weekday first and a short year (Logan 2026-12-07 04:44Z: "show the day of the week before the date,
+  // ex Mon, Tues, Wed, etc and show year as '27")
+  var WD = ['Sun', 'Mon', 'Tues', 'Wed', 'Thurs', 'Fri', 'Sat'], MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function dayDate(d) { var t = new Date(d + 'T12:00:00'); return WD[t.getDay()] + ' ' + MO[t.getMonth()] + ' ' + t.getDate() + ", '" + String(t.getFullYear()).slice(2); }
   function daysView(t, p) { var x = X(), e = x.esc;
     if (!p.days.length) return '<p class="empty">Give the trip its dates and the days show here, each with its breakfast, sights, lunch, dinner and night.</p>';
     var fl = {}; p.flags.forEach(function (f) { (fl[f.date] = fl[f.date] || []).push(f); });
@@ -239,7 +243,7 @@
       '. Press + Add on any open slot to fill it.</span></div>' +
       (p.loose.length ? '<p class="small">Not on a day yet: ' + p.loose.map(function (i) { return chip(i, t); }).join(' ') + '</p>' : '') + addPanel(t, p) +
       '<div class="sp-cal-wrap"><table class="sp-cal"><thead><tr><th scope="col" class="sp-cal-c">Part of the day</th>' + p.days.map(function (d, k) { var tr = d.travel;
-        return '<th scope="col"><span class="sp-cal-d">Day ' + (k + 1) + '</span>' + wx(t, d.date, itin[d.date] && itin[d.date].where) + '<br>' + e(x.fmtDate(d.date)) + (itin[d.date] && itin[d.date].where ? '<br><span class="small">in ' + e(itin[d.date].where) + '</span>' : '') + (tr.landAt ? '<br><span class="pill">lands ' + e(tr.landAt) + '</span>' : '') + (tr.leaveAt ? '<br><span class="pill">leaves ' + e(tr.leaveAt) + '</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        return '<th scope="col"><span class="sp-cal-d">Day ' + (k + 1) + '</span>' + wx(t, d.date, itin[d.date] && itin[d.date].where) + '<br>' + e(dayDate(d.date)) + (itin[d.date] && itin[d.date].where ? '<br><span class="small">in ' + e(itin[d.date].where) + '</span>' : '') + (tr.landAt ? '<br><span class="pill">lands ' + e(tr.landAt) + '</span>' : '') + (tr.leaveAt ? '<br><span class="pill">leaves ' + e(tr.leaveAt) + '</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
       '<tr class="sp-cal-it"><th scope="row" class="sp-cal-c"><span class="sp-l">Journeys and stays</span></th>' + p.days.map(function (d) { var it = itin[d.date];
         return '<td>' + (it && it.events.length ? it.events.map(function (v) { return '<div class="sp-ev">' + (v.time && v.kind !== 'checkin' && v.kind !== 'checkout' ? '<span class="sp-t">' + e(v.time) + '</span> ' : '') + '<span aria-hidden="true">' + P.evIcon(v) + '</span> ' + e(P.evText(v)) + '</div>'; }).join('') : '') + '</td>'; }).join('') + '</tr>' +
       SLOTS.map(function (s) { return '<tr><th scope="row" class="sp-cal-c"><span class="sp-l">' + s[1] + '</span> <span class="sp-t">' + s[2] + '</span></th>' + p.days.map(function (d) {
