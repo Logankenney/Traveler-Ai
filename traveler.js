@@ -134,15 +134,24 @@
   var cloud = (function () {
     var C = window.TA_ACCOUNT || {}, on = !!(C.url && C.key) && !HOOK && !DEMO, t0 = 0;
     function sess() { try { var s = JSON.parse(localStorage.getItem('ta.session') || 'null'); return s && s.token && Date.now() < s.until ? s : null; } catch (e) { return null; } }
-    function call(path, body, method) { var s = sess(); if (!on || !s) return Promise.reject(new Error('Sign in to use this.'));
-      return fetch(C.url + path, { method: method || 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
-        headers: { apikey: C.key, Authorization: 'Bearer ' + s.token, 'Content-Type': 'application/json', Prefer: 'return=minimal,resolution=merge-duplicates' }, body: body ? JSON.stringify(body) : undefined })
+    // a live token: the account's own refresh when it has one (an hour-old token is renewed, not skipped)
+    function token() { var A = TA.account; if (A && A.fresh) return A.fresh().then(function (s) { return s && s.token; }, function () { return null; });
+      var s = sess(); return Promise.resolve(s && s.token); }
+    function signed() { try { var s = JSON.parse(localStorage.getItem('ta.session') || 'null'); return !!(s && (s.refresh || (s.token && Date.now() < s.until))); } catch (e) { return false; } }
+    function call(path, body, method) { if (!on) return Promise.reject(new Error('Sign in to use this.'));
+      return token().then(function (tk) { if (!tk) throw new Error('Sign in to use this.');
+        return fetch(C.url + path, { method: method || 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
+          headers: { apikey: C.key, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json', Prefer: 'return=minimal,resolution=merge-duplicates' }, body: body ? JSON.stringify(body) : undefined }); })
         .then(function (r) { return r.text().then(function (x) { var d = null; try { d = x ? JSON.parse(x) : null; } catch (e) { d = x; } if (!r.ok) throw new Error((d && (d.message || d.msg)) || 'Error ' + r.status); return d; }); }); }
     return {
-      ready: function () { return on && !!sess(); },
+      ready: function () { return on && signed(); },
       free: function (h) { return this.ready() ? call('/rest/v1/rpc/ta_handle_free', { h: h, p_profile: pid() }) : Promise.resolve(null); },
-      publish: function () { var t = me(); if (!this.ready() || !t.handle) return; clearTimeout(t0);
-        t0 = setTimeout(function () { call('/rest/v1/rpc/ta_profile_publish', { h: t.handle, card_public: card('public'), card_friends: card('friends'), p_profile: pid(), p_vis: visOut(t) }).catch(function () { /* tried again on the next change */ }); }, 1500); },
+      // every save: the full profile goes to the account (only its owner can read it), the cards go out under the handle
+      publish: function () { var t = me(), id = pid(); if (!this.ready() || !t.updated) return; clearTimeout(t0);
+        t0 = setTimeout(function () { if (id !== pid()) return;
+          call('/rest/v1/rpc/ta_profile_keep', { p_profile: id, p_own: t, p_at: t.updated }).catch(function () { /* tried again on the next change or sign-in */ });
+          if (t.handle) call('/rest/v1/rpc/ta_profile_publish', { h: t.handle, card_public: card('public'), card_friends: card('friends'), p_profile: id, p_vis: visOut(t) }).catch(function () { /* tried again on the next change */ }); }, 1500); },
+      mine: function () { return call('/rest/v1/rpc/ta_profile_mine', { p_profile: pid() }); },
       request: function (h) { return call('/rest/v1/rpc/ta_friend_request', { h: h, p_from: pid() }); },
       respond: function (h, yes) { return call('/rest/v1/rpc/ta_friend_respond', { h: h, accept: !!yes, p_as: pid() }); },
       friends: function () { return this.ready() ? call('/rest/v1/rpc/ta_my_friends', { p_profile: pid() }) : Promise.resolve(null); },
@@ -165,6 +174,24 @@
         var st = r.status === 'accepted' ? 'friends' : r.direction === 'in' ? 'incoming' : 'requested';
         if (!f) { t.friends.push({ h: c.h, card: c, status: st, since: (r.since || '').slice(0, 10) }); changed = true; } else if (f.status !== st || JSON.stringify(f.card) !== JSON.stringify(c)) { f.status = st; f.card = c; changed = true; } });
       if (changed) { store(); draw(); } }, function () { /* offline: the saved cards stand */ });
+  }
+
+  // the profile kept with the account (Logan 2026-12-07 "once saved make sure it links to the user account"): at sign-in,
+  // on load and on a profile switch, the newer copy wins. A profile built while signed out goes up to the account; on
+  // another device the account's copy comes down. Friends saved on this device are kept either way.
+  var pulled = {};
+  function pullOwn(force) { if (!cloud.ready()) return; var id = pid(); if (pulled[id] && !force) return; pulled[id] = true;
+    cloud.mine().then(function (d) { if (id !== pid()) return; var t = me(), srv = d && d.own && typeof d.own === 'object' ? d.own : null;
+      var at = d && d.at ? Date.parse(d.at) : 0, mineAt = t.updated ? Date.parse(t.updated) : 0;
+      if (srv && at > mineAt) {
+        var keep = t.friends.filter(function (f) { return !(srv.friends || []).some(function (g) { return g && g.h === f.h; }); });
+        all.byProfile[id] = srv; t = me(); t.friends = t.friends.concat(keep); t.updated = t.updated || new Date(at).toISOString();
+        if (!DEMO) { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) { /* kept for this visit */ } }
+        if (keep.length) store(); draw();
+      } else if (!srv && !mineAt && d && d.handle) {               // published before the full copy existed: take what the account has
+        t.handle = String(d.handle); if (!t.name && d.name && d.name !== 'My travels') t.name = d.name; if (!t.home && d.home) t.home = d.home; store(); draw();
+      } else if (mineAt && mineAt > at) cloud.publish();            // this device is newer (or the profile was made signed out)
+    }, function () { pulled[id] = false; /* offline: tried again next time */ });
   }
 
   // ---- the page ---------------------------------------------------------------------------------------------------
@@ -413,7 +440,7 @@
     else if (/^#traveler$/.test(location.hash)) { shown = null; viewAs = 'me'; }
     draw(); }
   window.addEventListener('hashchange', route);
-  TA.hooks.push(function () { draw(); });                       // a new journey, trip or profile switch updates the page
+  TA.hooks.push(function () { pullOwn(); draw(); });                       // a new journey, trip or profile switch updates the page
 
   // the profile, to the trip form (email invites), Rova and the Windows app
   TA.traveler = {
@@ -445,5 +472,6 @@
     if (/countr/.test(s)) return 'You have been to ' + c.countries.length + ' ' + (c.countries.length === 1 ? 'country' : 'countries') + (c.countries.length ? ': ' + c.countries.map(countryName).join(', ') : '') + '.';
     if (/friend/.test(s)) return t.friends.length ? 'Your friends: ' + t.friends.map(function (f) { return '@' + f.h; }).join(', ') + '.' : 'No friends yet. Choose Add a friend on your Traveler Profile.';
     return t.handle ? 'You are @' + t.handle + '. Open your Traveler Profile to edit it or add friends.' : 'You have no handle yet. Set one up in your Traveler Profile.'; });
-  route(); syncFriends();
+  if (TA.account && Array.isArray(TA.account.onChange)) TA.account.onChange.push(function (on) { if (on) { pulled = {}; pullOwn(true); syncFriends(); } });
+  route(); syncFriends(); pullOwn();
 })();
