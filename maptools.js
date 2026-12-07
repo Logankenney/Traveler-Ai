@@ -51,6 +51,7 @@
     idle = play.getAttribute('aria-pressed') !== 'true' && +seek.value >= +seek.max ? idle + 1 : 0;
     if (idle >= 3) { idle = 0; again.click(); }
   }, 1000);
+  TA.mapOwn = function () { if (TA.sampling()) end(false); off = true; };   // one of the traveller's own trips asked for on the map: the demo ends
   TA.mapPlan = function () { if (TA.sampling()) end(false); off = true; open('stop', ''); };   // "Plan on the map" on an upcoming trip (map.js): no demo, the add form on that trip
   if (bar) bar.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-s]'); if (!b) return;
     if (b.getAttribute('data-s') === 'mine') end(true); else open('stop', ''); });

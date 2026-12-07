@@ -66,10 +66,12 @@
     var hdr = document.querySelector('.site-header .hdr-spacer'); if (!hdr) return false;
     btn = el('button', { type: 'button', id: 'acct-btn', class: 'btn small ghost acct-btn' }); hdr.parentNode.insertBefore(btn, hdr.nextSibling);
     dlg = el('dialog', { id: 'acct-dlg', class: 'acct-dlg', 'aria-labelledby': 'acct-h' }); document.body.appendChild(dlg);
-    btn.addEventListener('click', open); return true;
+    // it opens the Traveler Profile; signing in and out and the account's data are on that page (traveler.js)
+    btn.addEventListener('click', function () { if (location.hash === '#traveler') { try { window.dispatchEvent(new Event('hashchange')); } catch (e) { /* old browser */ } } else location.hash = '#traveler'; }); return true;
   }
   function paint() { var s = session(); try { window.dispatchEvent(new CustomEvent('ta:account', { detail: { on: !!s } })); } catch (e) { /* old browser */ }
-    if (!btn) return; btn.textContent = s ? 'Account' : 'Sign in'; btn.title = s ? 'Signed in as ' + s.email : 'Sign in to Traveler Ai'; }
+    // the header button is always Profile (Logan 2026-12-07 06:21Z "Change account to profile", 06:26Z "just make it profile")
+    if (!btn) return; btn.textContent = 'Profile'; btn.title = s ? 'Your Traveler Profile (signed in as ' + s.email + ')' : 'Your Traveler Profile'; }
   function open() { var s = session(); if (s) signedIn(s); else signInForm(); if (!dlg.open) dlg.showModal(); }
   function clear() { while (dlg.firstChild) dlg.removeChild(dlg.firstChild); var x = el('button', { type: 'button', class: 'tm-x', 'aria-label': 'Close' }, '×'); x.onclick = function () { dlg.close(); }; dlg.appendChild(x); }
   function say(msg, bad) { var p = dlg.querySelector('.acct-msg'); if (p) { p.textContent = msg; p.classList.toggle('bad', !!bad); } }
@@ -106,7 +108,8 @@
     dlg.appendChild(el('p', {}, 'Signed in as ' + s.email + '.'));
     var cs = TA.cloud && TA.cloud.status ? TA.cloud.status() : null;
     dlg.appendChild(el('p', { class: 'small acct-sync' }, cs ? cs.text : 'Your travel profiles and log are kept in your account.'));
-    var row = el('div', { class: 'acct-acts' }), out = el('button', { type: 'button', class: 'btn small ghost' }, 'Sign out'); row.appendChild(out);
+    var row = el('div', { class: 'acct-acts' }), out = el('button', { type: 'button', class: 'btn small ghost' }, 'Sign out');
+    row.appendChild(out);
     if (TA.cloud && TA.cloud.syncNow) { var sy = el('button', { type: 'button', class: 'btn small' }, 'Sync now'); row.insertBefore(sy, out);
       sy.onclick = function () { sy.disabled = true; TA.cloud.syncNow().then(function () { signedIn(session()); }, function (e) { say(e.message, true); sy.disabled = false; }); }; }
     var mine = el('p', { class: 'small acct-alt' }), dl = el('button', { type: 'button', class: 'link' }, 'Download my data'), del = el('button', { type: 'button', class: 'link' }, 'Archive my account');
@@ -238,6 +241,6 @@
   TA.sendInvite = function (o) { o.profile = profile() || 'me'; return (TA.cloud && TA.cloud.syncNow ? TA.cloud.syncNow() : Promise.resolve()).then(fresh).then(function (s) { if (!s) throw new Error('Sign in to send invites.');
     return call('/functions/v1/trip-invite', { method: 'POST', body: o }, s.token); }); };
   // for cloudsync.js: a live token, and calls to the account service
-  TA.account = { fresh: fresh, call: call, signIn: function () { if (!session()) open(); }, onChange: [] };
+  TA.account = { fresh: fresh, call: call, signIn: function () { if (!session()) open(); }, open: function () { if (dlg) open(); }, on: function () { return !!session(); }, onChange: [] };
   TA.signedIn = function () { return !!session(); };
 })();

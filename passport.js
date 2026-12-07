@@ -180,7 +180,8 @@
     var x0 = null; dlg.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });   // swipe to turn the page
     dlg.addEventListener('touchend', function (e) { if (x0 == null || !dlg.querySelector('.pp-pop').hidden) return; var dx = e.changedTouches[0].clientX - x0; x0 = null;
       if (Math.abs(dx) > 50) { if (dx < 0 && !dlg.querySelector('[data-pp="next"]').disabled) step(1); else if (dx > 0 && at > 0) step(-1); } });
-    dlg.addEventListener('close', function () { freeUrls(); pop = null; });
+    dlg.addEventListener('close', function () { freeUrls(); pop = null;
+      if (location.hash === '#passport') try { history.replaceState(null, '', '#traveler'); window.dispatchEvent(new Event('hashchange')); } catch (e) { /* file pages */ } });
     window.addEventListener('resize', function () { if (dlg.open) show(); });
   }
   TA.passport = {
@@ -189,5 +190,11 @@
       if (HOOK && HOOK.event) { try { HOOK.event('passport_open', { stamps: list.length }); } catch (e) { /* never stops the app */ } } },
     stamps: stamps
   };
+  // Passport in the header (Logan 2026-12-07 06:35Z: "add passport to header"): #passport opens it over the profile page;
+  // closing it goes back to #traveler, so the header link opens it again
+  function fromHash() { if (location.hash === '#passport' && !(dlg && dlg.open)) setTimeout(function () { TA.passport.open(); }, 0); }
+  window.addEventListener('hashchange', fromHash); fromHash();
+  document.addEventListener('click', function (e) { var a = e.target && e.target.closest ? e.target.closest('a[href="#passport"]') : null;   // pressed again while the address is still #passport
+    if (a && location.hash === '#passport') { e.preventDefault(); if (!(dlg && dlg.open)) TA.passport.open(); } });
   TA.traveler.redraw();                                         // the profile page shows its Add to Passport button
 })();

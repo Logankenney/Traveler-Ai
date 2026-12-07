@@ -28,6 +28,9 @@
     import('./vendor/maplibre/maplibre-gl.mjs').then(function (m) { ml = m.default || m; if (!refused()) init(); }, off);
   }
   window.addEventListener('ta:consent', function () { start(); });
+  // the drawn map is only a stand-in: back online, or back on the page after the globe could not load, it tries again
+  window.addEventListener('online', function () { if (!map) start(); });
+  document.addEventListener('visibilitychange', function () { if (!map && document.visibilityState === 'visible' && navigator.onLine !== false) start(); });
   start();
 
   function webgl() { try { var c = document.createElement('canvas'); return !!(window.WebGL2RenderingContext && c.getContext('webgl2')); } catch (e) { return false; } }

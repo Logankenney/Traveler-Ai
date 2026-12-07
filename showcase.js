@@ -168,7 +168,7 @@ window.TravelerAiRovaChat = function (btn, act) {
       if (talk.open || (page && !page.classList.contains('active'))) return;
       var mark = function (what) { if (row && C.tipMark) C.tipMark(row.id, what).catch(function () { /* learning only: never stops the page */ }); };
       var places = row && Array.isArray(row.places) ? row.places.filter(function (p) { return typeof p === 'string' && p.trim(); }).slice(0, 3) : [];
-      talk.tip(row && row.tip ? String(row.tip).slice(0, 600) : newTripTip(), ['Plan a Trip', '#app/trips'], row ? { chips: places,
+      talk.tip(row && row.tip ? String(row.tip).slice(0, 600) : newTripTip(), ['Plan a Trip', '#app/new'], row ? { chips: places,
         chip: function (p) { mark('planned'); planTo(p); }, go: function () { mark('opened'); }, done: function () { mark('dismissed'); } } : null);
       mark('shown'); act = { pose: 'map', until: performance.now() + 6000 }; }); });
   function planTo(p) {                                   // Plan a Trip, its new trip form open with the place filled in
