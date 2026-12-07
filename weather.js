@@ -2,7 +2,7 @@
 // location in the top of the day detail"). Open-Meteo (open-meteo.com, no key, CC BY 4.0): the forecast for days up to 15
 // days ahead, and for later days the typical weather, the average of the same dates over the last three years (its
 // historical archive), marked "typical". Only a city's coordinates and the dates are sent, never anything from the log,
-// and only when the traveller allowed outside services on the cookie note or is signed in; never in demo mode. Answers
+// for everyone, signed in or not and whatever the cookie choice (Logan 2026-12-07 04:50Z); never in demo mode. The place is the trip's own city for that day, never the visitor's location. Answers
 // are kept in memory for the visit only (nothing is written to the browser's storage). Each answer that arrives fires
 // "ta:weather" so the page can draw it.
 (function () {
@@ -11,8 +11,9 @@
   var FC = 'https://api.open-meteo.com/v1/forecast', AR = 'https://archive-api.open-meteo.com/v1/archive', YEARS = 3, AHEAD = 15;
   var cache = {}, want = {}, busy = {}, timer = null;
   function demo() { return !!window.TA_DEMO; }
-  function signedIn() { try { var s = JSON.parse(localStorage.getItem('ta.session') || 'null'); return !!(s && s.token && Date.now() < s.until); } catch (e) { return false; } }
-  function allowed() { try { return !!window.fetch && !demo() && (localStorage.getItem('ta-consent') === 'yes' || signedIn()); } catch (e) { return false; } }
+  // Logan 2026-12-07 04:49Z: "once logged in remove cookie allow requirement, otherwise use the project information to pull the
+  // location for the weather"; 04:50Z (card): weather for everyone, "device only" too. Only the trip's own city and dates go out.
+  function allowed() { return !!window.fetch && !demo(); }
   function f() { var x = TA.ext && TA.ext(); return !(x && x.unit && x.unit() === 'km'); }          // miles by default, so °F by default
   function iso(d) { return d.toISOString().slice(0, 10); }
   function add(d, n) { var t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return iso(t); }
