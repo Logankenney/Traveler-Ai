@@ -84,6 +84,19 @@
     if (s === 'late' && tr.earlyNext) return false; return true; }
   function plus(hm, m) { var p = hm.split(':'), v = +p[0] * 60 + +p[1] + m; v = Math.max(0, Math.min(v, 1439)); return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); }
   function minus(hm, m) { return plus(hm, -m); }
+  // 12-hour times by default, "8:30 AM" (Logan 2026-12-07 07:15Z: "change times to am and pm by default (show as local to
+  // the trip desination)"). Every time on the page is the wall-clock time where the trip is that day; nothing is converted.
+  function ampm(hm) { var m = /^(\d{1,2}):(\d{2})/.exec(hm || ''); if (!m) return hm || ''; var h = +m[1]; return (h % 12 || 12) + ':' + m[2] + ' ' + (h < 12 ? 'AM' : 'PM'); }
+  // getting from one spot to the next that day (Logan 07:15Z: "also add a travel between each activity"): a straight line
+  // stretched by a third for streets; on foot up to 1.2 miles (3 mph), else by car or transit (12 mph plus 10 minutes).
+  // With no map pin on either spot it only says to allow time, never a made-up distance.
+  function hop(a, b) { var x = X(), pa = a.lat != null && a.lat !== '' && a.lon != null && a.lon !== '' ? where(a) : null, pb = b.lat != null && b.lat !== '' && b.lon != null && b.lon !== '' ? where(b) : null;
+    if (!pa || !pb) { var ca = a.place && x.place(a.place), cb = b.place && x.place(b.place);
+      if (ca && cb && x.haversine(ca, cb) > 15) { pa = ca; pb = cb; }
+      else return { icon: '🚶', text: a.place && b.place && a.place.trim().toLowerCase() === b.place.trim().toLowerCase() ? 'same place' : 'allow ~20 min', guess: true }; }
+    var km = x.haversine(pa, pb) * 1.33, mi = km * 0.621371, walk = mi <= 1.2, min = Math.max(1, Math.round(walk ? mi / 3 * 60 : mi / 12 * 60 + 10));
+    var d = x.unit && x.unit() === 'km' ? km : mi, ds = (d < 10 ? Math.round(d * 10) / 10 : Math.round(d)) + ' ' + (x.unit && x.unit() === 'km' ? 'km' : 'mi');
+    return { icon: walk ? '🚶' : '🚕', text: (min >= 60 ? Math.floor(min / 60) + ' h ' + (min % 60 ? min % 60 + ' min' : '') : min + ' min') + ' ' + (walk ? 'walk' : 'ride') + ' · ' + ds, guess: false }; }
   function where(i) { if (i.lat != null && i.lon != null && i.lat !== '' && i.lon !== '') return ['', +i.lat, +i.lon]; var p = i.place && X().place(i.place); return p || null; }
   // the plan: each day's slots with their spots in order, and what needs a look
   function plan(t) { var x = X(), ds = days(t), picked = spotsOf(t).filter(function (i) { return i.plan !== 'idea'; }), out = { days: [], loose: [], flags: [] };
@@ -213,17 +226,23 @@
   function slotTypes(s) { return TYPES.filter(function (y) { return y.slots.indexOf(s) >= 0; }); }
   function addPanel(t, p) { var x = X(), e = x.esc; if (!pending) return '';
     var k = p.days.map(function (d) { return d.date; }).indexOf(pending.date); if (k < 0) { pending = null; return ''; }
+    if (pending.slot === 'stay') { var left = Math.max(1, p.days.length - 1 - k);
+      return '<form class="sp-pend" data-sp-addstay><b>Day ' + (k + 1) + ' · ' + e(x.fmtDate(pending.date)) + ' · Stay from this night</b>' +
+        '<input name="name" placeholder="Hotel, rental or friend\'s place" maxlength="80" required aria-label="Stay name"><input name="place" placeholder="Place (optional)" maxlength="120" aria-label="Place">' +
+        '<label class="small">Nights <select name="nights" aria-label="Nights">' + Array.apply(null, Array(Math.min(left, 30))).map(function (_, n) { return '<option value="' + (n + 1) + '"' + (n + 1 === left ? ' selected' : '') + '>' + (n + 1) + '</option>'; }).join('') + '</select></label>' +
+        '<button class="btn small">Add stay</button><button type="button" class="btn small ghost" data-sp-pclose>Cancel</button></form>'; }
     var tys = slotTypes(pending.slot), ty = BY[pending.type] && tys.indexOf(BY[pending.type]) >= 0 ? BY[pending.type] : tys[0], sug = suggest(t, ty);
-    return '<form class="sp-pend" data-sp-addslot><b>Day ' + (k + 1) + ' · ' + e(x.fmtDate(pending.date)) + ' · ' + e(SLOT[pending.slot].label) + ' (' + SLOT[pending.slot].time + ')</b>' +
+    return '<form class="sp-pend" data-sp-addslot><b>Day ' + (k + 1) + ' · ' + e(x.fmtDate(pending.date)) + ' · ' + e(SLOT[pending.slot].label) + ' (' + ampm(SLOT[pending.slot].time) + ')</b>' +
       '<select name="type" data-sp-ptype aria-label="Kind of spot">' + tys.map(function (y) { return '<option value="' + y.id + '"' + (y === ty ? ' selected' : '') + '>' + y.icon + ' ' + e(y.label) + '</option>'; }).join('') + '</select>' +
       '<input name="name" placeholder="Name" maxlength="80" required aria-label="Name"><input name="place" placeholder="Place (optional)" maxlength="120" aria-label="Place">' +
       '<button class="btn small">Add</button><button type="button" class="btn small ghost" data-sp-pclose>Cancel</button>' +
       (sug.length ? '<div class="sp-sug"><span class="small">Rova suggests:</span> ' + sug.map(function (g, n) { return '<button type="button" class="pill" data-sp-psug="' + n + '" title="' + e(g.why || '') + '">' + e(g.name) + '</button>'; }).join(' ') + '</div>' : '') + '</form>'; }
-  // the day's weather right next to the day (Logan 2026-12-07 04:39Z and 04:43Z: "put the predicted weather right next to the day"), from weather.js: the forecast, or "typical"
+  // the day's weather right next to the day (Logan 2026-12-07 04:39Z and 04:43Z: "put the predicted weather right next to the day"), from weather.js:
+  // the forecast, or the usual weather for the date; no "typical" after it (Logan 07:15Z), the tooltip and the note under the grid say which
   function wx(t, d, where) { var W = TA.weather, x = X(), pl = x.place(where || t.destination); if (!W || !pl) return '';
     var w = W.day(pl[1], pl[2], d); if (!w) return W.allowed() ? ' <span class="sp-wx small">weather…</span>' : '';
     return ' <span class="sp-wx" title="' + x.esc((w.typical ? 'Typical for ' + pl[0] + ' on this date (average of the last 3 years)' : 'Forecast for ' + pl[0]) + ' · Open-Meteo') + '">' + w.icon + ' ' + w.hi + '°/' + w.lo + w.unit +
-      '<span class="small"> ' + x.esc(w.word.toLowerCase()) + (w.rain != null ? ', rain ' + w.rain + '%' : w.wet >= 50 && !/rain|drizzle|shower|storm|snow/i.test(w.word) ? ', rain likely' : '') + (w.typical ? ' · typical' : '') + '</span></span>'; }
+      '<span class="small"> ' + x.esc(w.word.toLowerCase()) + (w.rain != null ? ', rain ' + w.rain + '%' : w.wet >= 50 && !/rain|drizzle|shower|storm|snow/i.test(w.word) ? ', rain likely' : '') + '</span></span>'; }
   // "Fri Apr 2, '27": the weekday first and a short year (Logan 2026-12-07 04:44Z: "show the day of the week before the date,
   // ex Mon, Tues, Wed, etc and show year as '27")
   var WD = ['Sun', 'Mon', 'Tues', 'Wed', 'Thurs', 'Fri', 'Sat'], MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -242,19 +261,29 @@
     return '<div class="sp-arr"><span class="small">' + open + ' open slot' + (open === 1 ? '' : 's') + ' across ' + p.days.length + ' day' + (p.days.length === 1 ? '' : 's') +
       '. Press + Add on any open slot to fill it.</span></div>' +
       (p.loose.length ? '<p class="small">Not on a day yet: ' + p.loose.map(function (i) { return chip(i, t); }).join(' ') + '</p>' : '') + addPanel(t, p) +
-      '<div class="sp-cal-wrap"><table class="sp-cal"><thead><tr><th scope="col" class="sp-cal-c">Part of the day</th>' + p.days.map(function (d, k) { var tr = d.travel;
-        return '<th scope="col"><span class="sp-cal-d">Day ' + (k + 1) + '</span>' + wx(t, d.date, itin[d.date] && itin[d.date].where) + '<br>' + e(dayDate(d.date)) + (itin[d.date] && itin[d.date].where ? '<br><span class="small">in ' + e(itin[d.date].where) + '</span>' : '') + (tr.landAt ? '<br><span class="pill">lands ' + e(tr.landAt) + '</span>' : '') + (tr.leaveAt ? '<br><span class="pill">leaves ' + e(tr.leaveAt) + '</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      '<tr class="sp-cal-it"><th scope="row" class="sp-cal-c"><span class="sp-l">Journeys and stays</span></th>' + p.days.map(function (d) { var it = itin[d.date];
-        return '<td>' + (it && it.events.length ? it.events.map(function (v) { return '<div class="sp-ev">' + (v.time && v.kind !== 'checkin' && v.kind !== 'checkout' ? '<span class="sp-t">' + e(v.time) + '</span> ' : '') + '<span aria-hidden="true">' + P.evIcon(v) + '</span> ' + e(P.evText(v)) + '</div>'; }).join('') : '') + '</td>'; }).join('') + '</tr>' +
-      SLOTS.map(function (s) { return '<tr><th scope="row" class="sp-cal-c"><span class="sp-l">' + s[1] + '</span> <span class="sp-t">' + s[2] + '</span></th>' + p.days.map(function (d) {
+      '<div class="sp-cal-wrap"><table class="sp-cal"><thead><tr><th scope="col" class="sp-cal-c">Part of the day<br><span class="small sp-tz">local time' + tzOf(t) + '</span></th>' + p.days.map(function (d, k) { var tr = d.travel;
+        return '<th scope="col"><span class="sp-cal-d">Day ' + (k + 1) + '</span>' + wx(t, d.date, itin[d.date] && itin[d.date].where) + '<br>' + e(dayDate(d.date)) + (itin[d.date] && itin[d.date].where ? '<br><span class="small">in ' + e(itin[d.date].where) + '</span>' : '') + (tr.landAt ? '<br><span class="pill">lands ' + e(ampm(tr.landAt)) + '</span>' : '') + (tr.leaveAt ? '<br><span class="pill">leaves ' + e(ampm(tr.leaveAt)) + '</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      // "Stays" (Logan 07:15Z: "Change the journeys and stays label to just stays and add the feature to open and add there as
+      // well"): the day's check-ins, check-outs and journeys, and "Open · + Add" on a night with no stay yet
+      '<tr class="sp-cal-it sp-cal-stay"><th scope="row" class="sp-cal-c"><span class="sp-l">Stays</span></th>' + p.days.map(function (d, k) { var it = itin[d.date], night = k < p.days.length - 1, on = pending && pending.date === d.date && pending.slot === 'stay';
+        return '<td class="' + (night && !(it && it.stay) ? 'open' : '') + (on ? ' on' : '') + '">' + (it && it.events.length ? it.events.map(function (v) { return '<div class="sp-ev">' + (v.time && v.kind !== 'checkin' && v.kind !== 'checkout' ? '<span class="sp-t">' + e(ampm(v.time)) + '</span> ' : '') + '<span aria-hidden="true">' + P.evIcon(v) + '</span> ' + e(P.evText(v)) + '</div>'; }).join('') : '') +
+          (night && !(it && it.stay) ? '<button type="button" class="sp-plus" data-sp-slotadd="' + d.date + '|stay" aria-label="Add a stay, ' + e(x.fmtDate(d.date)) + '">Open · + Add</button>' : '') + '</td>'; }).join('') + '</tr>' +
+      SLOTS.map(function (s, n) { return (n ? travelRow(t, p, n) : '') + '<tr><th scope="row" class="sp-cal-c"><span class="sp-l">' + s[1] + '</span> <span class="sp-t">' + ampm(s[2]) + '</span></th>' + p.days.map(function (d) {
           var list = d.slots[s[0]], ok = slotOpen(t, d.date, s[0]), on = pending && pending.date === d.date && pending.slot === s[0], room = ok && list.length < SLOT[s[0]].cap;
           return '<td class="' + (list.length ? 'full' : ok ? 'open' : 'shut') + (on ? ' on' : '') + '">' + list.map(function (i) { return chip(i, t); }).join(' ') +
             (room ? '<button type="button" class="sp-plus" data-sp-slotadd="' + d.date + '|' + s[0] + '" aria-label="Add to ' + e(s[1]) + ', ' + e(x.fmtDate(d.date)) + '">' + (list.length ? '+' : 'Open · + Add') + '</button>' : '') +
             (!ok && !list.length ? '<span class="small">' + (s[0] === 'late' && d.travel.earlyNext ? 'early start tomorrow' : 'travelling') + '</span>' : '') + '</td>'; }).join('') + '</tr>'; }).join('') +
       '<tr class="sp-cal-it"><th scope="row" class="sp-cal-c"><span class="sp-l">Night</span></th>' + p.days.map(function (d, k) { var it = itin[d.date];
         return '<td>' + (it && it.stay && k < p.days.length - 1 ? '🛏 ' + e(it.stay.name) : '') + '</td>'; }).join('') + '</tr>' +
-      '</tbody></table></div>' + (TA.weather ? '<p class="small sp-wx-note">' + 'Weather: the forecast up to 15 days ahead, then the typical weather for the date (the last 3 years), for each day\'s city. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a>.' + '</p>' : '') +
+      '</tbody></table></div>' + (TA.weather ? '<p class="small sp-wx-note">' + 'Times are local to each day\'s city. Weather: the forecast up to 15 days ahead, further out the usual weather for the date (the last 3 years), for each day\'s city. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a>.' + '</p>' : '') +
       (p.flags.length ? '<ul class="sp-flags">' + p.days.map(function (d, k) { return (fl[d.date] || []).map(function (f) { return '<li class="' + f.kind + '">Day ' + (k + 1) + ': ' + e(f.text) + '</li>'; }).join(''); }).join('') + '</ul>' : ''); }
+  // the travel row between two parts of the day: from the last spot before it to the first spot after it, that day
+  function tzOf(t) { var W = TA.weather, pl = W && W.tz && X().place(t.destination), z = pl ? W.tz(pl[1], pl[2]) : ''; return z ? ' (' + X().esc(z) + ')' : ''; }
+  function travelRow(t, p, n) { var e = X().esc;
+    return '<tr class="sp-cal-go"><th scope="row" class="sp-cal-c"><span class="small">Travel</span></th>' + p.days.map(function (d) {
+      var a = null, b = d.slots[SLOTS[n][0]][0]; for (var j = n - 1; j >= 0 && !a; j--) { var l = d.slots[SLOTS[j][0]]; if (l.length) a = l[l.length - 1]; }
+      var h = a && b ? hop(a, b) : null;
+      return '<td>' + (h ? '<span class="sp-go' + (h.guess ? ' guess' : '') + '" title="From ' + e(a.name) + ' to ' + e(b.name) + (h.guess ? ' (add a map pin to each for a better estimate)' : ' (an estimate)') + '"><span aria-hidden="true">' + h.icon + '</span> ' + e(h.text) + '</span>' : '<span class="sp-go-none" aria-hidden="true">↓</span>') + '</td>'; }).join('') + '</tr>'; }
   function bookView(t) { var x = X(), e = x.esc, b = bookings(t);
     var hint = spotsOf(t).filter(function (i) { var s = suggestBooking(i); return i.plan !== 'idea' && !i.reserve && s && s.reserve; });
     return '<p class="small">Rova never books, pays or sends anything: each spot\'s own link does the booking. Mark it booked here and the plan knows.</p>' +
@@ -295,7 +324,12 @@
     if (el.hasAttribute('data-sp-day')) i.date = el.value; else if (el.hasAttribute('data-sp-slot')) i.slot = el.value;
     else if (el.hasAttribute('data-sp-reserve')) { i.reserve = el.value; if (el.value === 'needed' && !i.reserveBy && i.date) i.reserveBy = addDays(i.date, -((suggestBooking(i) || {}).days || 3)); } else return;
     if (i.date && !i.slot) i.slot = typeOf(i).slots[0]; done(); }
-  function onSubmit(ev) { var pf = ev.target.closest('[data-sp-addslot]');
+  function onSubmit(ev) { var sf = ev.target.closest('[data-sp-addstay]');
+    if (sf) { ev.preventDefault(); var st = tripOf(cur), x = X(), nm = String(sf.elements.namedItem('name').value || '').trim().slice(0, 80); if (!st || !pending || !nm) return;
+      x.db.items.push({ id: x.uid(), tripId: st.id, category: 'hotel', name: nm, place: String(sf.elements.namedItem('place').value || '').slice(0, 120), date: pending.date,
+        endDate: addDays(pending.date, Math.max(1, +sf.elements.namedItem('nights').value || 1)), cost: '', currency: st.currency || 'USD', rating: '', notes: '' });
+      pending = null; return done(); }
+    var pf = ev.target.closest('[data-sp-addslot]');
     if (pf) { ev.preventDefault(); var pt = tripOf(cur), pty = BY[pf.elements.namedItem('type').value]; if (!pt || !pty || !pending) return;
       var ni = addSpot(pt, pty, { name: pf.elements.namedItem('name').value, place: pf.elements.namedItem('place').value, pick: true }); if (ni) { ni.date = pending.date; ni.slot = pending.slot; pending = null; done(); } return; }
     var vf = ev.target.closest('[data-sp-propose]');
@@ -308,8 +342,8 @@
   function text(t) { var x = X(), p = plan(t), out = [t.name + ': Daily Itinerary'];
     p.days.forEach(function (d, k) { out.push('', 'Day ' + (k + 1) + ', ' + x.fmtDate(d.date));
       var it = TA.plan && TA.plan.days ? TA.plan.days(t).filter(function (q) { return q.date === d.date; })[0] : null;
-      if (it) it.events.filter(function (v) { return v.leg || v.kind === 'checkin' || v.kind === 'checkout' || (v.item && !typeOf(v.item)); }).forEach(function (v) { out.push('  ' + (v.time && v.kind !== 'checkin' && v.kind !== 'checkout' ? v.time + '  ' : '') + TA.plan.evText(v)); });
-      SLOTS.forEach(function (s) { d.slots[s[0]].forEach(function (i) { out.push('  ' + s[2] + '  ' + i.name + (i.place ? ' (' + i.place + ')' : '') + (i.reserve === 'confirmed' ? ' [booked]' : i.reserve === 'needed' ? ' [book it]' : '')); }); }); });
+      if (it) it.events.filter(function (v) { return v.leg || v.kind === 'checkin' || v.kind === 'checkout' || (v.item && !typeOf(v.item)); }).forEach(function (v) { out.push('  ' + (v.time && v.kind !== 'checkin' && v.kind !== 'checkout' ? ampm(v.time) + '  ' : '') + TA.plan.evText(v)); });
+      SLOTS.forEach(function (s) { d.slots[s[0]].forEach(function (i) { out.push('  ' + ampm(s[2]) + '  ' + i.name + (i.place ? ' (' + i.place + ')' : '') + (i.reserve === 'confirmed' ? ' [booked]' : i.reserve === 'needed' ? ' [book it]' : '')); }); }); });
     return out.join('\n'); }
 
   // ---- wiring: #plan/<id>, a "Plan the days" link on each open trip, Rova's answers ----------------------------------
@@ -329,14 +363,14 @@
     if (/book|reserv/.test(s)) return bk.length ? 'To book for ' + t.name + ': ' + bk.slice(0, 5).map(function (b) { return b.i.name + (b.by ? ' (by ' + x.fmtDate(b.by) + ')' : ''); }).join('; ') + '. I never book: use each spot\'s own link.' : 'Nothing on ' + t.name + ' needs booking yet.';
     var d = /tomorrow/.test(s) ? p.days.filter(function (q) { return q.date === addDays(x.today(), 1); })[0] : p.days.filter(function (q) { return q.date >= x.today(); })[0] || p.days[0];
     if (!d) return 'Give ' + t.name + ' its dates and I will lay out each day.';
-    var lines = []; SLOTS.forEach(function (sl) { d.slots[sl[0]].forEach(function (i) { lines.push(sl[2] + ' ' + i.name); }); });
+    var lines = []; SLOTS.forEach(function (sl) { d.slots[sl[0]].forEach(function (i) { lines.push(ampm(sl[2]) + ' ' + i.name); }); });
     var gaps = p.flags.filter(function (f) { return f.date === d.date && f.kind === 'gap'; }).map(function (f) { return f.slot; });
     return x.fmtDate(d.date) + ' on ' + t.name + ': ' + (lines.length ? lines.join(', ') : 'nothing planned yet') + (gaps.length ? '. Still open: ' + gaps.join(', ') + '.' : '.') + ' Open the Daily Itinerary for the rest.'; });
-  TA.spots = { TYPES: TYPES, SLOTS: SLOTS, typeOf: typeOf, plan: plan, arrange: arrange, bookings: bookings, suggest: suggest, suggestBooking: suggestBooking, add: addSpot, text: text, show: show };
+  TA.spots = { TYPES: TYPES, SLOTS: SLOTS, ampm: ampm, hop: hop, typeOf: typeOf, plan: plan, arrange: arrange, bookings: bookings, suggest: suggest, suggestBooking: suggestBooking, add: addSpot, text: text, show: show };
   ensure(); fromHash();
   if (/^#plan\//.test(location.hash)) window.dispatchEvent(new HashChangeEvent('hashchange'));   // the page exists now: let the router show it
   // planner.js (TA.plan: journeys, stays, where each night is) loads after this file: draw again once every script has run,
-  // so a reload or a pasted #plan/<trip> link shows the Journeys and stays row and the "in <city>" lines too
+  // so a reload or a pasted #plan/<trip> link shows the Stays row and the "in <city>" lines too
   window.addEventListener('ta:weather', function () { if (cur && /^#plan\//.test(location.hash) && view === 'days') show(cur); });
   function late() { if (cur && /^#plan\//.test(location.hash)) show(cur); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', late); else setTimeout(late, 0);
