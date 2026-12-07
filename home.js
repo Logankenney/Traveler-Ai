@@ -14,9 +14,11 @@
   // What it does is the home page (Logan 2026-12-06 12:06Z: "make the what it does the home page, and remove the what it does
   // header link")
   function show() {
-    var id = (location.hash || '#' + first).slice(1), asked = id;   // asked: the address as given, for the header's current link (#app/trips is Plan a Trip)
+    var id = (location.hash || '#' + first).slice(1), asked = id;   // asked: the address as given, for the header's current link (#app/trips is Trips, #app/new is Plan a Trip)
     if (id === 'how' || id === 'home' || /^features\/\d$/.test(id)) id = 'features';   // How it works is folded in (09:54Z); #features/<n> opens scene n (showcase.js)
-    if (id === 'app/trips') { id = 'app'; if (window.TravelerAi && window.TravelerAi.tab) window.TravelerAi.tab('tab-trips'); }   // Plan a Trip in the header (Logan 03:07Z): the app, on its trips
+    if (id === 'app/trips' || id === 'app/new') { var fresh = id === 'app/new'; id = 'app'; if (window.TravelerAi && window.TravelerAi.tab) window.TravelerAi.tab('tab-trips');
+      // Plan a Trip opens the new trip form at once (Logan 2026-12-07 06:27Z: "make plan a trip button open a new trip pop up"); Trips is the list
+      if (fresh) setTimeout(function () { var b = document.getElementById('new-trip'), d = document.querySelector('dialog[open]'); if (b && !d) b.click(); }, 0); }   // Plan a Trip in the header (Logan 03:07Z): the app, on its trips
     if (/^trip\//.test(id)) id = 'trip';                               // #trip/<id>: a trip's breakdown page (trip.js)
     if (/^plan\//.test(id)) id = 'plan-days';                               // #plan/<id>: plan the days of a trip (spots.js)
     if (/^journey\//.test(id)) id = 'journey';                         // #journey/<id>: a journey's page (journey.js)
@@ -48,7 +50,7 @@
     var t = app.querySelector('[role="tab"][aria-selected="true"]'), trips = !t || t.id === 'tab-trips', want = trips ? '#app/trips' : '#app';
     if (location.hash !== want) try { history.replaceState(null, '', want); } catch (e) { /* file pages: the address stays */ }
     links.forEach(function (a) { a.setAttribute('aria-current', trips && a.getAttribute('href') === '#app/trips' ? 'true' : 'false'); });
-    document.title = 'Traveler Ai · ' + (trips ? 'Plan a Trip' : label(t)); }
+    document.title = 'Traveler Ai · ' + (trips ? 'Trips' : label(t)); }
   ['click', 'keyup'].forEach(function (ev) { document.addEventListener(ev, function () { setTimeout(appNav, 0); }); });
   window.addEventListener('hashchange', function () { setTimeout(appNav, 0); });
   show(); appNav();
