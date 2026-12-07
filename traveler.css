@@ -154,3 +154,31 @@ nav.primary a .rem-badge { margin-left: 2px; line-height: 18px; vertical-align: 
 .cloud-shared h4 { margin: 0 0 8px; font-size: .95rem; }
 .cloud-shared .cloud-trip + .cloud-trip { margin-top: 8px; }
 .acct-sync { margin: 6px 0 10px; }
+/* Passport, 2026-12-07 07:02Z: Add Stamp in the top bar, a badge for every entry and exit, a page for each country, and the
+   private travel papers on the holder page (papers.js) */
+.pp-addbtn { flex: none; margin-right: 40px; }   /* left of the close button, which sits in the corner */
+.pp-badges { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.pp-badge { width: 26px; height: 26px; padding: 0; border: 0; background: none; border-radius: 50%; display: inline-grid; place-items: center; position: relative; flex: none; }
+button.pp-badge { cursor: pointer; transition: transform .15s ease; } button.pp-badge:hover, button.pp-badge:focus-visible { transform: scale(1.18); }
+.pp-badge svg { width: 100%; height: 100%; display: block; }
+.pp-badge.has-photo::after { content: ''; position: absolute; right: -1px; top: -1px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px #fffdf7; }
+.pp-badges.mini .pp-badge { width: 16px; height: 16px; } .pp-badges.mini { gap: 2px; vertical-align: -3px; margin-left: 2px; }
+.pp-badges.big { gap: 12px; margin: 6px 0; } .pp-badges.big .pp-badge { width: 44px; height: 44px; }
+.pp-bitem { display: grid; justify-items: center; gap: 2px; } .pp-bitem small { font: 700 10px var(--body); color: #8a7d64; letter-spacing: .04em; }
+.pp-more { font: 700 11px var(--body); color: var(--fg-2); }
+.pp-clist { display: grid; gap: 8px; overflow: auto; max-height: 400px; align-content: start; }
+.pp-crow { display: grid; gap: 4px; padding: 8px 10px; background: rgba(255,255,255,.7); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--rule); }
+.pp-cname { font: 700 14px var(--body); border: 0; background: none; padding: 0; text-align: left; cursor: pointer; color: var(--fg); } .pp-cname:hover { color: var(--accent); }
+.pp-cname small { font-weight: 400; color: var(--fg-2); margin-left: 4px; }
+.pp-ctitle { margin: 0 34px 4px 0; } .pp-cadd { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 4px 0; } .pp-cadd select { font: inherit; font-size: 13px; max-width: 260px; }
+.pp-ph-item figcaption { color: var(--fg-2); } .pp-pop .pp-photos { align-items: start; }
+.tp-country { border: 0; font: inherit; font-size: 13px; cursor: pointer; } .tp-country:hover, .tp-country:focus-visible { box-shadow: inset 0 0 0 1.5px var(--accent-2); }
+.pp-papers { margin-top: auto; background: rgba(255,255,255,.78); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--rule); padding: 10px 12px; display: grid; gap: 6px; }
+.pa-lock, .pp-ph .pa-lock { font: 700 10px var(--body); letter-spacing: .04em; text-transform: none; color: var(--fg-2); background: var(--bg-2); border-radius: 99px; padding: 1px 8px; margin-left: 6px; }
+.pa-list { display: grid; gap: 2px; max-height: 212px; overflow: auto; }
+.pa-row { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: 13px; line-height: 1.35; padding: 3px 0; border-top: 1px dashed var(--rule); } .pa-row:first-child { border-top: 0; }
+.pa-row.is-arch { opacity: .55; } .pa-ico { font-size: 18px; } .pa-acts { display: flex; gap: 8px; }
+.pill.pa-due { background: #fbe9df; color: var(--warn); } .pill.pa-late { background: var(--warn); color: #fff; }
+.pa-add { display: flex; flex-wrap: wrap; gap: 6px; } .pa-note { margin: 0; }
+.tp-papers { background: #fff; border-radius: 18px; box-shadow: 0 0 0 1px var(--rule); padding: 14px 22px; margin-top: 12px; display: grid; gap: 6px; justify-items: start; } .tp-papers h3 { margin: 0; }
+.pa-item { display: inline-block; margin-right: 12px; }

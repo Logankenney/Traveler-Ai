@@ -4,6 +4,8 @@
 // Traveler Ai works out from the log (online check-in, a trip a few days off, the passport six-month rule, packing not
 // done). They can go to the traveller's own calendar as an .ics file with alarms, and show as a notice on this device
 // while the page is open, if the traveller allows it. Nothing is sent anywhere.
+// The travel papers on the profile (papers.js: passport, TSA PreCheck, Global Entry, other clearances, visas) join in the
+// same way: their renewals are worked out from their dates, and the passport's date feeds the six-month check.
 (function () {
   'use strict';
   var TA = window.TravelerAi; if (!TA || !TA.ext) return;
@@ -19,10 +21,11 @@
   var NUMBERISH = /\d[\d \-]{7,}\d|\b[A-Z]{1,2}\d{6,9}\b/;
 
   function addDays(d, n) { var t = new Date(d + 'T12:00:00'); t.setDate(t.getDate() + n); return t.toISOString().slice(0, 10); }
-  function passportDates() { return X().db.reminders.filter(function (r) { return r.kind === 'passport' && r.date && !r.done; }).map(function (r) { return r.date; }).sort(); }
+  function passportDates() { return X().db.reminders.filter(function (r) { return r.kind === 'passport' && r.date && !r.done; }).map(function (r) { return r.date; })
+    .concat(TA.papers && TA.papers.dates ? TA.papers.dates('passport') : []).sort(); }   // a passport reminder, or the passport in the profile's travel papers
   function passportIssues(t) { var x = X(), P = TA.plan, out = []; if (!P || !P.international(t)) return out;
     var ends = t.end || (P.span(t) || {}).to; var ds = passportDates();
-    if (!ds.length) out.push('An international trip and no passport date in Reminders: add when your passport expires, so Traveler Ai can check the six-month rule.');
+    if (!ds.length) out.push('An international trip and no passport date yet: add when your passport expires (your Passport, under Travel papers, or Reminders), so Traveler Ai can check the six-month rule.');
     else if (ends && ds[ds.length - 1] < addDays(ends, 182)) out.push('Your passport expires ' + x.fmtDate(ds[ds.length - 1]) + ', less than six months after this trip ends (' + x.fmtDate(ends) + '). Many countries refuse entry: renew it first.');
     return out; }
   // reminders worked out from the log, never stored
@@ -51,6 +54,7 @@
       var named = cs.filter(function (c) { return EA[c.code]; }), by = addDays(t.start, -42); if (by < td) by = td;
       out.push({ auto: true, key: 'visa-' + t.id, icon: '📄', title: 'Visa or entry approval for ' + t.name + ': check and apply', date: by, trip: t.id, act: 'check',
         note: (named.length ? named.map(function (c) { return c.country + ' asks many visitors for ' + EA[c.code]; }).join('; ') + '. ' : 'Check ' + cs.map(function (c) { return c.country; }).join(', ') + ' for your passport. ') + 'Apply only on the official government site; approvals can take days or weeks. Add a visa reminder with your own date to replace this one.' }); });
+    if (TA.papers && TA.papers.reminders) { try { out = out.concat(TA.papers.reminders()); } catch (e) { /* the log's own reminders still show */ } }
     var gone = {}; x.db.reminders.forEach(function (r) { if (r.autoKey) gone[r.autoKey] = 1; });
     out.forEach(function (r) { if (!r.key) r.key = (r.icon + r.title + (r.trip || '')).replace(/\s+/g, ' ').slice(0, 120); });
     return out.filter(function (r) { return !gone[r.key]; }); }
@@ -67,10 +71,10 @@
       '<p class="small">Dates only: never type a passport, visa, licence or card number here. Traveler Ai keeps no document numbers.</p>' +
       (list.length ? '<div class="list">' + list.map(function (r) { var soon = !r.done && r.date && (r.date <= addDays(td, 14) || (r.alertOn && r.alertOn <= td)), late = !r.done && r.date && r.date < td;
         return '<div class="row rem' + (r.done ? ' done' : '') + (late ? ' late' : soon ? ' soon' : '') + (r.warn ? ' late' : '') + '"><span class="ico" aria-hidden="true">' + r.icon + '</span><div><span class="title">' + esc(r.title) + '</span>' +
-          (r.auto ? ' <span class="pill">from your log</span>' : '') + (late ? ' <span class="pill past">passed</span>' : soon ? ' <span class="pill upcoming">soon</span>' : '') + '<br><span class="meta">' +
+          (r.auto ? ' <span class="pill">' + (r.src === 'profile' ? 'from your travel papers' : 'from your log') + '</span>' : '') + (late ? ' <span class="pill past">passed</span>' : soon ? ' <span class="pill upcoming">soon</span>' : '') + '<br><span class="meta">' +
           esc([r.date ? x.fmtDate(r.date) + ' (' + when(r) + ')' : 'no date', r.tripName ? 'Trip: ' + r.tripName : '', r.kind && r.alertOn && !r.done ? 'reminds you from ' + x.fmtDate(r.alertOn) : ''].filter(Boolean).join(' · ')) + '</span>' +
           (r.note ? '<br><span class="meta">' + esc(r.note) + '</span>' : '') + '</div><span class="acts">' +
-          (r.auto ? (r.act && r.trip ? '<button class="btn small" data-go="' + esc(r.trip) + '" data-sec="' + esc(r.act) + '">Open</button>' : '') + '<button class="btn small ghost" data-auto-done="' + esc(r.key) + '">Done</button>' :
+          (r.auto ? (r.act === 'papers' ? '<button class="btn small" data-papers="1">Open</button>' : r.act && r.trip ? '<button class="btn small" data-go="' + esc(r.trip) + '" data-sec="' + esc(r.act) + '">Open</button>' : '') + '<button class="btn small ghost" data-auto-done="' + esc(r.key) + '">Done</button>' :
             '<button class="btn small ghost" data-done="' + esc(r.id) + '">' + (r.done ? 'Undo' : 'Done') + '</button><button class="btn small ghost" data-edit="' + esc(r.id) + '">Edit</button><button class="btn small ghost" data-del="' + esc(r.id) + '">Delete</button>') + '</span></div>'; }).join('') + '</div>'
         : '<div class="empty">No reminders yet. Add your passport\'s expiry date to start: Traveler Ai then checks the six-month rule for every trip abroad.</div>'); }
 
@@ -103,10 +107,11 @@
     else if (b.dataset.autoDone) { var k = b.dataset.autoDone; x.db.reminders.push({ id: x.uid(), kind: 'custom', title: 'Done', date: x.today(), done: true, autoKey: k.slice(0, 200) }); x.save(); x.render(); }
     else if (b.dataset.edit) dialog(find(b.dataset.edit));
     else if (b.dataset.del) { var d = find(b.dataset.del); if (d && confirm('Delete this reminder?')) { x.db.reminders.splice(x.db.reminders.indexOf(d), 1); x.save(); x.render(); } }
+    else if (b.dataset.papers) { if (TA.passport) TA.passport.open({ page: 1 }); }
     else if (b.dataset.go && TA.plan) TA.plan.show(b.dataset.go, b.dataset.sec === 'pack' ? 'pack' : 'check'); });
 
   TA.hooks.push(function () { badge(); if (!$('#view-reminders').hidden) render(); });
   var tb = document.getElementById('tab-reminders'); if (tb) tb.addEventListener('click', render);
-  TA.docs = { passportIssues: passportIssues, events: events, due: due, all: all, when: when, KINDS: KINDS };
+  TA.docs = { passportIssues: passportIssues, events: events, due: due, all: all, when: when, KINDS: KINDS, refresh: function () { badge(); if (!$('#view-reminders').hidden) render(); } };
   render(); badge(); notifyDue();
 })();

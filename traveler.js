@@ -20,8 +20,9 @@
   var TA = window.TravelerAi; if (!TA || !TA.ext) return;
   var root = document.getElementById('traveler-root'); if (!root) return;
   var DEMO = typeof window.TA_DEMO === 'function', HOOK = DEMO ? null : (window.TA_HOOK || null);
-  var KEY = 'ta.traveler', UKEY = 'ta.units', X = function () { return TA.ext(); }, esc = function (s) { return X().esc(s); };
+  var KEY = 'ta.traveler', UKEY = 'ta.units', MAX_PAPERS = 60, X = function () { return TA.ext(); }, esc = function (s) { return X().esc(s); };
   var HANDLE = /^(?!.*\.\.)(?!\.)(?!.*\.$)[a-z0-9_.]{3,24}$/, RESERVED = /^(admin|administrator|support|help|traveler|travelerai|traveler_ai|rova|staff|official|root|system|me|you|null|undefined|about|privacy|security)$/;
+  var NUMBERISH = /(?:\d[ \-]?){6,}\d|\b[A-Za-z]{1,3}\d{5,9}\b/;   // a run of seven or more digits, or letters then digits: a document or membership number
   var LEVELS = [{ id: 'public', label: 'Public', icon: '🌍' }, { id: 'friends', label: 'Friends', icon: '🤝' }, { id: 'private', label: 'Only me', icon: '🔒' }];
   var FIELDS = [['name', 'Name and picture', 'public'], ['bio', 'Bio', 'public'], ['home', 'Home city', 'friends'], ['socials', 'Social links', 'public'],
     ['stats', 'Travel stats', 'public'], ['places', 'Countries and cities', 'public'], ['badges', 'Badges', 'public'], ['trips', 'Past trips', 'friends'],
@@ -43,7 +44,7 @@
     return { handle: '', name: p.name && p.name !== 'My travels' ? p.name : '', emoji: p.emoji || '🧭', bio: '', home: p.homeCity || '', socials: {}, vis: vis, friends: [], invites: [], created: '', updated: '' }; }
   function me() { var id = pid(), t = all.byProfile[id]; if (!t) t = all.byProfile[id] = blank();
     FIELDS.forEach(function (f) { if (!t.vis || !LEVELS.some(function (l) { return l.id === t.vis[f[0]]; })) { t.vis = t.vis || {}; t.vis[f[0]] = f[2]; } });
-    t.friends = Array.isArray(t.friends) ? t.friends : []; t.invites = Array.isArray(t.invites) ? t.invites : []; t.stamps = Array.isArray(t.stamps) ? t.stamps : []; t.socials = t.socials || {}; return t; }
+    t.friends = Array.isArray(t.friends) ? t.friends : []; t.invites = Array.isArray(t.invites) ? t.invites : []; t.stamps = Array.isArray(t.stamps) ? t.stamps : []; t.papers = Array.isArray(t.papers) ? t.papers : []; t.socials = t.socials || {}; return t; }
   function store(event, detail) {
     var t = me(), now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'); t.updated = now; if (!t.created) t.created = now;
     if (!DEMO) { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) { /* private mode: kept for this visit */ } }
@@ -269,19 +270,24 @@
     cloud.mine().then(function (d) { if (id !== pid()) return; pulled[id] = 'done';
       var t = me(), srv = d && d.own && typeof d.own === 'object' ? d.own : null, c = (d && d.card) || {}, changed = false;
       var at = d && d.at ? Date.parse(d.at) : 0, mineAt = t.updated ? Date.parse(t.updated) : 0, blank = !t.handle;
+      // travel papers (papers.js) are joined from both copies, the newer save of each winning, so neither device loses one
+      var mineP = t.papers.slice(), srvP = srv && Array.isArray(srv.papers) ? srv.papers.filter(function (p) { return p && typeof p.id === 'string'; }) : [], joinP = function (into) { var n = 0;
+        mineP.concat(srvP).forEach(function (p) { var i = -1; into.forEach(function (q, k) { if (q.id === p.id) i = k; });
+          if (i < 0) { if (into.length < MAX_PAPERS) { into.push(p); n++; } } else if (String(p.at || '') > String(into[i].at || '')) { into[i] = p; n++; } }); return n; };
       // a device without a handle never wins over the account (2026-12-07 09:37Z "my name is not saved to profile")
       if (srv && (at > mineAt || (blank && srv.handle))) {
         var keep = t.friends.filter(function (f) { return !(srv.friends || []).some(function (g) { return g && g.h === f.h; }); });
         all.byProfile[id] = srv; t = me(); t.friends = t.friends.concat(keep); t.updated = t.updated || new Date(at).toISOString();
+        var moreP = joinP(t.papers) > 0;                             // a paper this device has that the account's copy lacks, or has older
         if (!DEMO) { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) { /* kept for this visit */ } }
-        changed = keep.length > 0;
+        changed = keep.length > 0 || moreP;
       } else if (blank && d && d.handle) {                          // the account has a handle this device lacks: take it, and its card
         t.handle = String(d.handle);
         if (!t.name) t.name = c.n || (d.name && d.name !== 'My travels' ? d.name : '') || '';
         if (!t.bio && c.b) t.bio = c.b; if (!t.home) t.home = c.hc || d.home || '';
         if (!Object.keys(t.socials).length && c.s && typeof c.s === 'object') t.socials = c.s;
         if (c.e && t.emoji === '🧭') t.emoji = c.e; changed = true;
-      } else if (!blank && mineAt > at) cloud.publish();            // this device is newer (or the profile was made signed out)
+      } else if (!blank && mineAt > at) { if (joinP(t.papers)) changed = true; else cloud.publish(); }   // this device is newer (or the profile was made signed out)
       if (!me().name && d && d.account) { me().name = d.account; changed = true; }   // the name given at sign-up
       if (changed) store(); draw();
     }, function () { pulled[id] = false; /* offline: tried again next time */ });
@@ -314,7 +320,7 @@
       (ns ? '<div class="tp-socials">' + socialLinks(c.s) + '</div>' : '<p class="small">No social links yet.</p>') + (mine && c.fx ? c.fx : '') + '</details>';
     if (c.st) h += (mine ? '<h3>Confirmed travel' + tag('stats') + '</h3>' : '') + tiles(c.st);
     if (c.bd) h += '<h3>Badges' + tag('badges') + '</h3>' + badgeList(c.bd);
-    if (c.cc) h += '<h3>Countries' + tag('places') + '</h3>' + stamps(c.cc) + (c.ci && c.ci.length ? '<p class="small tp-cities">' + c.ci.map(esc).join(' · ') + '</p>' : '');
+    if (c.cc) h += '<h3>Countries' + tag('places') + '</h3>' + (mine && TA.passport && TA.passport.chips ? TA.passport.chips(c.cc) : stamps(c.cc)) + (c.ci && c.ci.length ? '<p class="small tp-cities">' + c.ci.map(esc).join(' · ') + '</p>' : '');
     if (c.tr) h += '<h3>Past trips' + tag('trips') + '</h3>' + (c.tr.length ? '<ul class="tp-trips">' + c.tr.map(function (x) { return '<li><b>' + esc(x.n) + '</b>' + (x.d ? ' · ' + esc(x.d) : '') + (x.m ? ' <span class="small">' + esc(month(x.m)) + '</span>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="small">None yet.</p>');
     if (c.up) h += '<h3>Coming up' + tag('upcoming') + '</h3>' + (c.up.length ? '<ul class="tp-trips">' + c.up.map(function (x) { return '<li>' + esc(x.d) + (x.m ? ' <span class="small">' + esc(month(x.m)) + '</span>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="small">Nothing planned yet.</p>');
     if (c.fr && !mine) h += '<h3>Friends</h3><p class="small">' + (c.fr.length ? c.fr.map(function (x) { return '@' + esc(x); }).join(' · ') : 'None yet.') + '</p>';
@@ -384,6 +390,7 @@
     var next = BADGES.filter(function (b) { return mineCard.bd.indexOf(b[0]) < 0; }).slice(0, 3);
     var h = head + (t.handle ? '' : '<div class="tp-start"><p><b>Choose a handle to start.</b> It is how friends find you, and it is the only part of your profile that is always public.</p><button type="button" class="btn" data-tp="edit">Set up my profile</button></div>') +
       '<div class="tp-card">' + cardHtml(mineCard, true) + '</div>' +
+      (TA.papers && TA.papers.summary ? TA.papers.summary() : '') +   // travel papers: only on my own page, never on a card
       (next.length ? '<p class="small tp-next">Next badges: ' + next.map(function (b) { return b[1] + ' ' + esc(b[2]) + ' (' + esc(b[3]) + ')'; }).join(' · ') + '</p>' : '') +
       '<div class="acts tp-acts"><a class="btn small" href="#traveler/settings"><span aria-hidden="true">⚙</span> Profile Settings</a>' +
       '<a class="btn small ghost" href="#traveler/accounts"><span aria-hidden="true">🎟</span> Rewards &amp; bookings accounts</a>' +
@@ -478,6 +485,8 @@
     var b = ev.target.closest && ev.target.closest('[data-tp]'); if (!b) return; var t = me(), a = b.dataset.tp;
     if (a === 'edit') editDialog();
     else if (a === 'passport') { if (TA.passport) TA.passport.open(); }
+    else if (a === 'country') { if (TA.passport) TA.passport.open({ country: b.dataset.cc }); }
+    else if (a === 'papers') { if (TA.passport) TA.passport.open({ page: 1 }); }
     else if (a === 'account') { if (TA.account && TA.account.open) TA.account.open(); }
     else if (a === 'acct-add') acctDialog(b.dataset.k, null, b.dataset.c);
     else if (a === 'acct-quick') acctDialog(b.dataset.k, null, b.dataset.c, b.dataset.n);
@@ -515,11 +524,13 @@
       findMsg = found.length ? '' : 'No traveller found for "' + q + '".'; draw(); }, function (e) { findMsg = e.message; draw(); }); });
   // each word typed that names a country ("japan", "JP", "new zealand") gets its code, in the word's place, so travellers
   // who have been there are found; the server pairs cc[i] with word i
-  function countryOf(t) { var C = window.TA_PLACES && window.TA_PLACES.COUNTRY, best = ''; if (!C || !t) return '';
+  // a country's code from a typed word. It has its own name: as a second countryOf it replaced the one above (a later function
+  // of the same name wins), so no journey found its country and the profile showed no countries, no flag and no stamps.
+  function countryCode(t) { var C = window.TA_PLACES && window.TA_PLACES.COUNTRY, best = ''; if (!C || !t) return '';
     Object.keys(C).some(function (k) { var nm = String(C[k][0] || '').toLowerCase(); if (k.toLowerCase() === t || nm === t) { best = k; return true; } if (!best && t.length >= 4 && nm.indexOf(t) === 0) best = k; return false; });
     return best; }
   function countriesNamed(q) { var w = q.toLowerCase().trim().split(/\s+/).slice(0, 4), out = w.map(function () { return ''; });
-    w.forEach(function (x, i) { var two = i + 1 < w.length ? countryOf(x + ' ' + w[i + 1]) : ''; if (two) { out[i] = out[i + 1] = two; } else if (!out[i]) out[i] = countryOf(x); });
+    w.forEach(function (x, i) { var two = i + 1 < w.length ? countryCode(x + ' ' + w[i + 1]) : ''; if (two) { out[i] = out[i + 1] = two; } else if (!out[i]) out[i] = countryCode(x); });
     return out; }
   // what this profile searched, newest first, kept with the profile on this device (every save tied to a profile)
   function remember(q) { var t = me(), k = q.toLowerCase(); t.recent = [q].concat((Array.isArray(t.recent) ? t.recent : []).filter(function (x) { return String(x).toLowerCase() !== k; })).slice(0, 12);
@@ -574,11 +585,30 @@
     confirmed: function () { var s = confirmed(); return { journeys: s.journeys, km: Math.round(s.km), countries: Object.keys(s.countries).sort(), cities: Object.keys(s.cities).sort(), trips: s.trips.length, badges: earned(s).map(function (b) { return b[2]; }) }; },
     units: units, setUnits: setUnits, dist: dist, countryOf: countryOf,
     holder: function () { var t = me(), s = confirmed(), hc = t.home ? countryOf(t.home) : null; return { handle: t.handle, name: t.name, emoji: t.emoji, home: t.home, homeCC: hc ? hc.code : '', since: s.first, countries: Object.keys(s.countries).length }; },
-    // passport stamps added by hand (travel from before the log): country code, city, date; the rest come from the log
+    // passport stamps added by hand (travel from before the log): country code, city, date, entry (the default) or exit; the rest come from the log
     stamps: { list: function () { return JSON.parse(JSON.stringify(me().stamps)); },
-      add: function (cc, city, date) { var P = window.TA_PLACES, t = me(); if (!P || !P.COUNTRY[cc] || !/^\d{4}-\d\d-\d\d$/.test(date || '') || t.stamps.length >= 500) return null;
-        var st = { id: X().uid(), cc: cc, city: clean(city, 60), date: date }; t.stamps.push(st); store('passport_stamp_add', { cc: cc }); return st.id; },
+      add: function (cc, city, date, type) { var P = window.TA_PLACES, t = me(); if (!P || !P.COUNTRY[cc] || !/^\d{4}-\d\d-\d\d$/.test(date || '') || t.stamps.length >= 500) return null;
+        var st = { id: X().uid(), cc: cc, city: clean(city, 60), date: date }; if (type === 'exit') st.type = 'exit'; t.stamps.push(st); store('passport_stamp_add', { cc: cc }); return st.id; },
       remove: function (id) { var t = me(), n = t.stamps.length; t.stamps = t.stamps.filter(function (x) { return x.id !== id; }); if (t.stamps.length !== n) store('passport_stamp_remove'); return t.stamps.length !== n; } },
+    // travel papers (papers.js; Logan 2026-12-07 07:02Z: "passport info - viewable only by the user ... attach all details to the
+    // profile details file"): the booklet, trusted-traveller programs, entry approvals and visas of this travel profile, as a
+    // kind, a country and dates. They sit in the profile's own record, which never goes on a card: signed in, it is the copy
+    // only the owner can read. Never a document number: a note that holds one is refused. Nothing is deleted (archive).
+    papers: { list: function (arch) { return JSON.parse(JSON.stringify(me().papers.filter(function (p) { return arch || !p.archived; }))); },
+      put: function (o) { var P = window.TA_PLACES, t = me(), day = /^\d{4}-\d\d-\d\d$/, now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'); o = o || {};
+        var r = o.id ? t.papers.filter(function (p) { return p.id === o.id; })[0] : null, txt = [o.label, o.note].join(' ').replace(/\b\d{4}-\d\d-\d\d\b/g, '');
+        if (o.id && !r) return { error: 'That one is no longer here.' };
+        if (!/^[a-z_]{2,20}$/.test(o.kind || '')) return { error: 'Choose what it is.' };
+        if (o.cc && !(P && P.COUNTRY[o.cc])) return { error: 'Choose a country from the list.' };
+        if ((o.issued && !day.test(o.issued)) || (o.expires && !day.test(o.expires))) return { error: 'Give the dates as dates.' };
+        if (o.issued && o.expires && o.expires < o.issued) return { error: 'It expires after it is issued.' };
+        if (NUMBERISH.test(txt)) return { error: 'That looks like a document number. Leave it out: Traveler Ai keeps dates, never passport, ID or membership numbers.' };
+        if (!r && t.papers.length >= MAX_PAPERS) return { error: 'A profile keeps up to ' + MAX_PAPERS + ' travel papers.' };
+        if (!r) { r = { id: 'pa-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), added: now }; t.papers.push(r); }
+        Object.assign(r, { kind: o.kind, label: clean(o.label, 60), cc: o.cc || '', issued: o.issued || '', expires: o.expires || '', note: clean(o.note, 200), at: now, by: pid() });
+        store('travel_paper_save', { kind: r.kind }); return { id: r.id }; },
+      archive: function (id, on) { var r = me().papers.filter(function (p) { return p.id === id; })[0]; if (!r) return false;
+        if (on === false) delete r.archived; else r.archived = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'); r.at = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'); store('travel_paper_' + (on === false ? 'restore' : 'archive'), { kind: r.kind }); return true; } },
     redraw: function () { draw(); },
     _test: { readCard: readCard, enc: enc, dec: dec, card: card, HANDLE: HANDLE }
   };
