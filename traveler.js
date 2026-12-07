@@ -22,6 +22,12 @@
   var DEMO = typeof window.TA_DEMO === 'function', HOOK = DEMO ? null : (window.TA_HOOK || null);
   var KEY = 'ta.traveler', UKEY = 'ta.units', X = function () { return TA.ext(); }, esc = function (s) { return X().esc(s); };
   var HANDLE = /^(?!.*\.\.)(?!\.)(?!.*\.$)[a-z0-9_.]{3,24}$/, RESERVED = /^(admin|administrator|support|help|traveler|travelerai|traveler_ai|rova|staff|official|root|system|me|you|null|undefined|about|privacy|security)$/;
+  // profile pictures (Logan 2026-12-07 11:59Z "a profile picture upload feature for each account profile, it will be displayed
+  // to everyone"): a square JPEG made on this device (so no camera or location data goes up), kept in the public avatars
+  // bucket under the account's own folder; an older picture is never removed, a new one is a new file
+  var PIC = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[a-z0-9][a-z0-9-]{0,39}-\d{10,14}\.jpg$/;
+  function picUrl(p) { var C = window.TA_ACCOUNT || {}; return C.url && PIC.test(p || '') ? C.url + '/storage/v1/object/public/avatars/' + p : ''; }
+  function avatar(c, fallback) { var u = c && picUrl(c.p); return u ? '<img class="tp-pic" src="' + esc(u) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : esc((c && c.e) || fallback || '🧭'); }
   var LEVELS = [{ id: 'public', label: 'Public', icon: '🌍' }, { id: 'friends', label: 'Friends', icon: '🤝' }, { id: 'private', label: 'Only me', icon: '🔒' }];
   var FIELDS = [['name', 'Name and picture', 'public'], ['bio', 'Bio', 'public'], ['home', 'Home city', 'friends'], ['socials', 'Social links', 'public'],
     ['stats', 'Travel stats', 'public'], ['places', 'Countries and cities', 'public'], ['badges', 'Badges', 'public'], ['trips', 'Past trips', 'friends'],
@@ -181,7 +187,7 @@
   // ---- the card another traveller sees ------------------------------------------------------------------------------
   function clean(v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n); }
   function card(level) {                                       // level: 'public' or 'friends'; only the fields that level may see
-    var t = me(), s = confirmed(), ok = function (f) { var v = t.vis[f]; return v === 'public' || (level === 'friends' && v === 'friends'); }, c = { v: 1, h: t.handle, lv: level, at: s.today };
+    var t = me(), s = confirmed(), ok = function (f) { var v = t.vis[f]; return v === 'public' || (level === 'friends' && v === 'friends'); }, c = { v: 1, h: t.handle, lv: level, at: s.today }; if (t.pic && PIC.test(t.pic)) c.p = t.pic;   // the picture is shown to everyone
     if (ok('name')) { c.n = t.name; c.e = t.emoji; }
     if (ok('bio')) c.b = t.bio; if (ok('home')) c.hc = t.home;
     if (ok('socials')) { c.s = {}; SOCIAL.forEach(function (n) { if (t.socials[n[0]]) c.s[n[0]] = t.socials[n[0]]; }); }
@@ -198,7 +204,7 @@
   function readCard(o) {                                       // a card from a link is someone else's text: every field checked
     if (!o || typeof o !== 'object' || !HANDLE.test(String(o.h || ''))) return null;
     var c = { v: 1, h: o.h, lv: o.lv === 'friends' ? 'friends' : 'public', at: /^\d{4}-\d\d-\d\d$/.test(o.at) ? o.at : '' };
-    if (o.n) c.n = clean(o.n, 40); if (o.e) c.e = clean(o.e, 8); if (o.b) c.b = clean(o.b, 280); if (o.hc) c.hc = clean(o.hc, 80);
+    if (o.n) c.n = clean(o.n, 40); if (o.e) c.e = clean(o.e, 8); if (typeof o.p === 'string' && PIC.test(o.p)) c.p = o.p; if (o.b) c.b = clean(o.b, 280); if (o.hc) c.hc = clean(o.hc, 80);
     if (o.s && typeof o.s === 'object') { c.s = {}; SOCIAL.forEach(function (n) { var v = clean(o.s[n[0]], 220); if (v && n[3].test(v)) c.s[n[0]] = v; }); }
     if (o.st && typeof o.st === 'object') { c.st = {}; ['j', 'km', 't', 'c', 'ci', 'co'].forEach(function (k) { var n = Math.max(0, Math.min(1e8, Math.round(+o.st[k] || 0))); c.st[k] = n; }); c.st.y = /^\d{4}$/.test(o.st.y) ? o.st.y : ''; }
     if (Array.isArray(o.cc)) c.cc = o.cc.filter(function (k) { var P = window.TA_PLACES; return /^[A-Z]{2}$/.test(k) && (!P || !P.COUNTRY || P.COUNTRY[k]); }).slice(0, 250);
@@ -237,6 +243,15 @@
           call('/rest/v1/rpc/ta_profile_keep', { p_profile: id, p_own: t, p_at: t.updated }).catch(function () { /* tried again on the next change or sign-in */ });
           if (t.handle) call('/rest/v1/rpc/ta_profile_publish', { h: t.handle, card_public: card('public'), card_friends: card('friends'), p_profile: id, p_vis: visOut(t) }).catch(function () { /* tried again on the next change */ }); }, 1500); },
       mine: function () { return call('/rest/v1/rpc/ta_profile_mine', { p_profile: pid() }); },
+      // a picture: the file goes to <account>/<profile>-<time>.jpg, then the profile row points at it (null: back to the emoji)
+      upload: function (blob) { var id = pid(), uid = (sess() || JSON.parse(localStorage.getItem('ta.session') || '{}')).uid || '';
+        if (!/^[0-9a-f-]{36}$/.test(uid)) return Promise.reject(new Error('Sign in again to add a picture.'));
+        var path = uid + '/' + id + '-' + Date.now() + '.jpg';
+        return token().then(function (tk) { if (!tk) throw new Error('Sign in to add a picture.');
+          return fetch(C.url + '/storage/v1/object/avatars/' + path, { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
+            headers: { apikey: C.key, Authorization: 'Bearer ' + tk, 'Content-Type': 'image/jpeg', 'x-upsert': 'false', 'cache-control': '31536000' }, body: blob }); })
+          .then(function (r) { if (!r.ok) return r.text().then(function (x) { var m = ''; try { m = JSON.parse(x).message; } catch (e) { m = x; } throw new Error(m || 'The picture was not uploaded (' + r.status + ').'); }); return path; }); },
+      picture: function (path) { var id = pid(); return call('/rest/v1/rpc/ta_profile_picture', { p_profile: id, p_path: path }); },
       request: function (h) { return call('/rest/v1/rpc/ta_friend_request', { h: h, p_from: pid() }); },
       respond: function (h, yes) { return call('/rest/v1/rpc/ta_friend_respond', { h: h, accept: !!yes, p_as: pid() }); },
       friends: function () { return this.ready() ? call('/rest/v1/rpc/ta_my_friends', { p_profile: pid() }) : Promise.resolve(null); },
@@ -303,7 +318,7 @@
   // a card, as anyone (me, a friend, the public) sees it
   function cardHtml(c, mine) {
     var tag = function (f) { if (!mine) return ''; var l = lvl(me().vis[f]); return ' <span class="tp-vis" title="Who sees this: ' + l.label + '">' + l.icon + ' ' + l.label + '</span>'; };
-    var h = '<div class="tp-head"><div class="tp-avatar" aria-hidden="true">' + esc(c.e || '🧭') + '</div><div><h2 id="traveler-h">' + (c.n || c.h ? esc(c.n || '@' + c.h) : '<span class="tp-placeholder">Your name</span>') + '</h2>' +
+    var h = '<div class="tp-head"><div class="tp-avatar" aria-hidden="true">' + avatar(c, '🧭') + '</div><div><h2 id="traveler-h">' + (c.n || c.h ? esc(c.n || '@' + c.h) : '<span class="tp-placeholder">Your name</span>') + '</h2>' +
       (c.h ? '<p class="tp-handle">@' + esc(c.h) + (mine ? ' <span class="tp-vis">🌍 Always public</span>' : '') + '</p>' : '') + '</div></div>';
     if (c.b) h += '<p class="tp-bio">' + esc(c.b) + '</p>';
     if (c.hc) h += '<p class="tp-home"><span aria-hidden="true">📍</span> ' + esc(c.hc) + tag('home') + '</p>';
@@ -342,8 +357,8 @@
   // Profile Settings (#traveler/settings; Logan 02:10Z "put the privacy options within a pass through window that goes to Profile Settings")
   function settingsHtml(t) { var u = units();
     return '<h2 id="traveler-h">Profile Settings</h2>' +
-      '<div class="tp-card"><div class="tp-head"><div class="tp-avatar" aria-hidden="true">' + esc(t.emoji || '🧭') + '</div><div><h3>' + esc(t.name || 'No name yet') + '</h3>' + (t.handle ? '<p class="tp-handle">@' + esc(t.handle) + '</p>' : '<p class="small">No handle yet</p>') + '</div></div>' +
-        '<p class="small">Handle, name, picture, bio, home city and social links.</p><div class="acts tp-acts"><button type="button" class="btn small" data-tp="edit">Edit details</button></div></div>' +
+      '<div class="tp-card"><div class="tp-head"><button type="button" class="tp-avatar tp-avatar-btn" data-tp="picture" title="Change your profile picture" aria-label="Change your profile picture">' + avatar({ p: t.pic, e: t.emoji }, '🧭') + '</button><div><h3>' + esc(t.name || 'No name yet') + '</h3>' + (t.handle ? '<p class="tp-handle">@' + esc(t.handle) + '</p>' : '<p class="small">No handle yet</p>') + '</div></div>' +
+        '<p class="small">Handle, name, picture, bio, home city and social links.</p><div class="acts tp-acts"><button type="button" class="btn small" data-tp="edit">Edit details</button><button type="button" class="btn small ghost" data-tp="picture">' + (t.pic ? 'Change picture' : 'Upload a picture') + '</button>' + (t.pic ? '<button type="button" class="btn small ghost" data-tp="nopic">Use the emoji instead</button>' : '') + '</div><p class="small">Your picture is shown to everyone, with your handle.</p></div>' +
       '<h3 class="tp-sec">Distance units</h3><div class="tp-pv"><span>Show distances in</span><span class="tp-units" role="group" aria-label="Distance units"><button type="button" data-tp="units" data-u="mi" aria-pressed="' + (u === 'mi') + '">Miles</button><button type="button" data-tp="units" data-u="km" aria-pressed="' + (u === 'km') + '">Kilometres</button></span></div>' +
       privacyHtml(t) + '<p class="small">To check the result, use See it as on your profile.</p>';
   }
@@ -423,6 +438,24 @@
       });
     var b = document.getElementById('dlg-ok'); if (b) b.textContent = 'Save';
   }
+  // choose a photo, crop it to a centred square of 400 px, re-encode it as JPEG (no camera or location data), upload it
+  function pickPicture() {
+    if (!cloud.ready()) { alertNote('Sign in to add a profile picture. It is kept with your account and shown to everyone with your handle.'); return; }
+    if (!me().handle) { alertNote('Choose a handle first (Edit details). Your picture is shown with it.'); return; }
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/jpeg,image/png,image/webp,image/heic,image/heif';
+    inp.onchange = function () { var f = inp.files && inp.files[0]; if (!f) return;
+      if (f.size > 25 * 1024 * 1024) { alertNote('That photo is over 25 MB. Choose a smaller one.'); return; }
+      square(f).then(function (blob) { return cloud.upload(blob); }).then(function (path) { return cloud.picture(path).then(function () { return path; }); })
+        .then(function (path) { var t = me(); if (t.pic) t.pics = (Array.isArray(t.pics) ? t.pics : []).concat([t.pic]).slice(-50); t.pic = path; store('traveler_picture', { action: 'upload' }); draw(); },
+          function (e) { alertNote('Your picture was not saved: ' + e.message); }); };
+    inp.click();
+  }
+  function square(file) { return new Promise(function (ok, no) { var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () { var s = Math.min(img.naturalWidth, img.naturalHeight); if (!s) { URL.revokeObjectURL(url); return no(new Error('That file is not a picture.')); }
+      var n = Math.min(400, s), cv = document.createElement('canvas'); cv.width = cv.height = n; var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, n, n);
+      g.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, n, n); URL.revokeObjectURL(url);
+      (function enc(q) { cv.toBlob(function (b) { if (!b) return no(new Error('That picture could not be read.')); if (b.size > 480 * 1024 && q > 0.5) return enc(q - 0.1); ok(b); }, 'image/jpeg', q); })(0.86); };
+    img.onerror = function () { URL.revokeObjectURL(url); no(new Error('That file could not be opened as a picture. Try a JPEG or PNG.')); }; img.src = url; }); }
   function suggest(name) { var s = String(name || 'traveler').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 18); return (s.length >= 3 ? s : 'traveler') + '_' + (new Date().getFullYear() % 100); }
   function alertNote(text) { var x = X(); if (x.openDialog) x.openDialog('Traveler Profile', '<p>' + esc(text) + '</p>', function () { return null; }); }
   function friendsHtml(t, s) {
@@ -454,14 +487,14 @@
     return h0 + friendList(t, s) + h2 + h3 + (cloud.ready() ? '' : '<p class="small">Sign in to see what friends share with friends, and to add friends from the results.</p>');
   }
   function personRow(c, acts, s, why) { var st = c.st, n = s ? Object.keys(s.countries).filter(function (k) { return (c.cc || []).indexOf(k) >= 0; }).length : 0;
-    return '<div class="row"><div class="ico" aria-hidden="true">' + esc(c.e || '🙂') + '</div><div><div class="title">' + (c.n ? esc(c.n) + ' <span class="small">@' + esc(c.h) + '</span>' : '@' + esc(c.h)) + '</div><div class="meta">' +
+    return '<div class="row"><div class="ico" aria-hidden="true">' + avatar(c, '🙂') + '</div><div><div class="title">' + (c.n ? esc(c.n) + ' <span class="small">@' + esc(c.h) + '</span>' : '@' + esc(c.h)) + '</div><div class="meta">' +
       [why || '', st ? st.c + ' countries · ' + dist(st.km) : '', n ? n + ' countries in common' : ''].filter(Boolean).map(esc).join(' · ') + '</div></div><div class="acts">' + acts + '</div></div>'; }
   function friendList(t, s) {
     var fr = t.friends.filter(function (f) { return f.status !== 'incoming'; }).slice().sort(function (a, b) { var o = { incoming: 0, friends: 1, requested: 2, saved: 3 }; return (o[a.status] || 3) - (o[b.status] || 3) || a.h.localeCompare(b.h); });
     var h = '<h3 class="tp-sec">Your friends <span class="small">' + fr.filter(function (f) { return f.status === 'friends' || f.status === 'saved'; }).length + '</span></h3>' +
       (fr.length > 6 ? '<input type="search" class="tp-filter" data-tp="filter" placeholder="Search your friends" aria-label="Search your friends">' : '') +
       (fr.length ? '<div class="list tp-friends">' + fr.map(function (f) { var c2 = f.card || {}, st = c2.st, n = Object.keys(s.countries).filter(function (k) { return (c2.cc || []).indexOf(k) >= 0; }).length;
-        return '<div class="row" data-name="' + esc(((c2.n || '') + ' ' + f.h).toLowerCase()) + '"><div class="ico" aria-hidden="true">' + esc(c2.e || '🙂') + '</div><div><button type="button" class="open title" data-tp="open-friend" data-h="' + esc(f.h) + '">' + esc(c2.n || '@' + f.h) + '</button> <span class="small">@' + esc(f.h) + '</span>' +
+        return '<div class="row" data-name="' + esc(((c2.n || '') + ' ' + f.h).toLowerCase()) + '"><div class="ico" aria-hidden="true">' + avatar(c2, '🙂') + '</div><div><button type="button" class="open title" data-tp="open-friend" data-h="' + esc(f.h) + '">' + esc(c2.n || '@' + f.h) + '</button> <span class="small">@' + esc(f.h) + '</span>' +
           (f.status === 'incoming' ? ' <span class="pill upcoming">Wants to be friends</span>' : f.status === 'requested' ? ' <span class="pill past">Request sent</span>' : '') +
           '<div class="meta">' + [st ? st.c + ' countries · ' + dist(st.km) : '', n ? n + ' in common' : '', f.since ? 'since ' + esc(f.since) : ''].filter(Boolean).join(' · ') + '</div></div><div class="acts">' +
           (f.status === 'incoming' ? '<button type="button" class="btn small" data-tp="accept" data-h="' + esc(f.h) + '">Accept</button>' : '') +
@@ -477,6 +510,8 @@
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('[data-tp]'); if (!b) return; var t = me(), a = b.dataset.tp;
     if (a === 'edit') editDialog();
+    else if (a === 'picture') pickPicture();
+    else if (a === 'nopic') { if (t.pic) { t.pics = (Array.isArray(t.pics) ? t.pics : []).concat([t.pic]).slice(-50); t.pic = ''; store('traveler_picture', { action: 'emoji' }); cloud.picture(null).catch(function () {}); draw(); } }
     else if (a === 'passport') { if (TA.passport) TA.passport.open(); }
     else if (a === 'account') { if (TA.account && TA.account.open) TA.account.open(); }
     else if (a === 'acct-add') acctDialog(b.dataset.k, null, b.dataset.c);
