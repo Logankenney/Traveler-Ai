@@ -732,7 +732,7 @@
   TA.showMap = function (tripId) { fillTrips(); sel.value = tripId || 'all'; build(true); toPage(); show(); };
   // "Plan on the map" (Logan 2026-12-07 04:28Z: "change this to a plan on the map feature and button, remove animation unitl
   // the trip is finalized"): an upcoming trip opens on the map still, the whole route drawn and no animation, with the add
-  // form (maptools.js) open on that trip. The route plays from "Play route on map" once the trip has started.
+  // form (maptools.js) open on that trip. The route plays from "Play route on map" once the trip is finalized (app.js isFinal: Finalize trip, or its start date).
   TA.planOnMap = function (tripId) {
     fillTrips(); sel.value = tripId && sel.querySelector && sel.querySelector('option[value="' + String(tripId).replace(/"/g, '') + '"]') ? tripId : 'all';
     build(true); jumped = toPage(); started = true; shownLeg = -2; t = total; setPlaying(false); draw();
