@@ -19,6 +19,7 @@
     if (id === 'app/trips' || id === 'app/new') { var fresh = id === 'app/new'; id = 'app'; if (window.TravelerAi && window.TravelerAi.tab) window.TravelerAi.tab('tab-trips');
       // Plan a Trip opens the new trip form at once (Logan 2026-12-07 06:27Z: "make plan a trip button open a new trip pop up"); Trips is the list
       if (fresh) setTimeout(function () { var b = document.getElementById('new-trip'), d = document.querySelector('dialog[open]'); if (b && !d) b.click(); }, 0); }   // Plan a Trip in the header (Logan 03:07Z): the app, on its trips
+    if (id === 'passport') id = 'traveler';                           // #passport: the Passport (passport.js) over the profile page
     if (/^trip\//.test(id)) id = 'trip';                               // #trip/<id>: a trip's breakdown page (trip.js)
     if (/^plan\//.test(id)) id = 'plan-days';                               // #plan/<id>: plan the days of a trip (spots.js)
     if (/^journey\//.test(id)) id = 'journey';                         // #journey/<id>: a journey's page (journey.js)
