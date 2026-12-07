@@ -28,7 +28,10 @@
   // the trip's travellers: you, then everyone invited (by name, or the part of the address before the @)
   function travellers(t) { var out = [{ who: meId(), name: meName(), me: true }], seen = {}; seen[meId()] = 1;
     (t.invites || []).forEach(function (i) { var who = i.handle ? '@' + i.handle : String(i.name || String(i.email || '').split('@')[0] || '').slice(0, 40);
-      if (who && !seen[who]) { seen[who] = 1; out.push({ who: who, name: who.charAt(0) === '@' ? who : who.charAt(0).toUpperCase() + who.slice(1) }); } }); return out; }
+      if (who && !seen[who]) { seen[who] = 1; out.push({ who: who, name: who.charAt(0) === '@' ? who : who.charAt(0).toUpperCase() + who.slice(1), invite: i.status || '' }); } }); return out; }
+  // beside each invited traveller: has the invite been accepted? (Logan 2026-12-07 10:54Z)
+  var ACC = { joined: ['✓ accepted', 'ok'], sent: ['not accepted yet', 'wait'], waiting: ['invite not sent yet', 'wait'], sending: ['sending…', 'wait'], failed: ['invite not sent', 'no'], expired: ['invite expired', 'no'], revoked: ['withdrawn', 'no'] };
+  function accepted(p, e) { var a = !p.me && ACC[p.invite]; return a ? ' <span class="g-acc ' + a[1] + '">' + e(a[0]) + '</span>' : ''; }
   function nameOf(t, who) { var p = travellers(t).filter(function (q) { return q.who === who; })[0]; return p ? p.name : String(who || 'Someone'); }
 
   // ---- votes ------------------------------------------------------------------------------------------------------
@@ -85,9 +88,11 @@
     var acts = vis
       .map(function (i) { return { i: i, n: tally(votesOf(t.id, i.id)) }; }).filter(function (o) { return o.n.up + o.n.maybe + o.n.down; })
       .sort(function (a, b) { return b.n.score - a.n.score; }).slice(0, 3);
-    var bal = balances(t), pay = settle(bal), money = function (a, c) { return x.money(a, c, true); }   // with today's conversion beside it (12:57Z), sec = document.createElement('div');
+    // with today's conversion beside each amount (12:57Z). The panel was not drawn since that change: the comment had swallowed
+    // "sec = …", so the panel stopped with an error (found 2026-12-07 10:58Z while adding invite acceptance).
+    var bal = balances(t), pay = settle(bal), money = function (a, c) { return x.money(a, c, true); }, sec = document.createElement('div');
     sec.className = 'sub group'; sec.id = 'trip-group';
-    sec.innerHTML = '<div class="detail-head"><h3>Together</h3><span class="g-ppl">' + ppl.map(function (p) { return '<span class="g-who' + (p.me ? ' me' : '') + '">' + e(p.name) + '</span>'; }).join('') + '</span></div>' +
+    sec.innerHTML = '<div class="detail-head"><h3>Together</h3><span class="g-ppl">' + ppl.map(function (p) { return '<span class="g-who' + (p.me ? ' me' : '') + '">' + e(p.name) + accepted(p, e) + '</span>'; }).join('') + '</span></div>' +
       '<div class="g-cols">' + (up ? '<div><h4>Votes</h4><label class="inline">Voting as <select id="g-voter">' + ppl.map(function (p) { return '<option value="' + e(p.who) + '"' + (p.who === v ? ' selected' : '') + '>' + e(p.name) + '</option>'; }).join('') + '</select></label>' +
       (acts.length ? '<ol class="g-picks">' + acts.map(function (o) { return '<li><b>' + e(o.i.name) + '</b> <span class="meta">👍 ' + o.n.up + ' · 🤔 ' + o.n.maybe + ' · 👎 ' + o.n.down + '</span></li>'; }).join('') + '</ol>'
         : '<p class="small">When whoever proposed a place asks the group to vote (in the Daily Itinerary), vote 👍 🤔 👎 on it. The group’s picks show here.</p>') + '</div>' : '') +

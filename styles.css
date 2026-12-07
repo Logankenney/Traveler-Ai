@@ -641,6 +641,7 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .gv button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
 .gv .gv-in, .pill.gv-in { background: var(--accent); color: #fff; }
 .group .g-ppl { display: flex; flex-wrap: wrap; gap: 4px; } .g-who { padding: .15rem .6rem; border-radius: 999px; background: var(--bg-2); font-size: .82rem; } .g-who.me { background: var(--accent-soft); }
+.g-acc { font-size: .74rem; margin-left: .2rem; } .g-acc.ok { color: var(--good); font-weight: 600; } .g-acc.wait { color: var(--fg-2); } .g-acc.no { color: var(--warn); }
 .g-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; } @media (max-width: 720px) { .g-cols { grid-template-columns: 1fr; } }
 .g-cols h4 { margin: .2rem 0 .5rem; }
 .g-cols > :only-child { grid-column: 1 / -1; }          /* a trip on now or past: no votes, the split takes the row */

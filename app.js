@@ -281,11 +281,13 @@
   // Sent at once (Logan 2026-12-07 05:03Z: "send invitation immediately once someone is invited in the trip biulder/ edit
   // page"): Invite sends it there and then, each row shows how it went, a link the email could not carry can be copied, and
   // signed out the row offers to sign in (it goes out by itself after).
-  var INV = { waiting: ['Waiting to send', 'upcoming'], sending: ['Sending…', 'upcoming'], sent: ['Invite sent', 'current'], failed: ['Not sent', 'cancel'], joined: ['Joined', 'past'] };
+  // Whether each one was accepted (Logan 10:54Z): after each sync the account says Accepted, Not accepted yet or Expired.
+  var INV = { waiting: ['Waiting to send', 'upcoming'], sending: ['Sending…', 'upcoming'], sent: ['Sent · not accepted yet', 'upcoming'], failed: ['Not sent', 'cancel'], joined: ['✓ Accepted', 'current'],
+    expired: ['Expired · not accepted', 'cancel'], revoked: ['Withdrawn', 'cancel'] };
   function inviteRow(i) { var st = INV[i.status] || INV.waiting, TA = window.TravelerAi, out = !(TA.signedIn && TA.signedIn());
     return '<li data-email="' + esc(i.email) + '"><span>' + esc(i.email) + '</span> <span class="pill ' + st[1] + '"' + (i.error ? ' title="' + esc(i.error) + '"' : '') + '>' + st[0] + '</span>' +
       (i.status === 'failed' && i.link ? ' <button type="button" class="link" data-invite-copy>Copy invite link</button>' : '') +
-      (i.status === 'failed' && !i.link ? ' <button type="button" class="link" data-invite-retry>Try again</button>' : '') +
+      ((i.status === 'failed' && !i.link) || i.status === 'expired' ? ' <button type="button" class="link" data-invite-retry>' + (i.status === 'expired' ? 'Send again' : 'Try again') + '</button>' : '') +
       (i.status === 'waiting' && out && TA.account ? ' <button type="button" class="link" data-invite-signin>Sign in to send</button>' : '') +
       ' <button type="button" class="link" data-invite-del>Remove</button></li>'; }
   function profileName() {                                   // the Traveler Profile's name or handle, else the travel profile's own name
