@@ -219,6 +219,11 @@
       '<input name="name" placeholder="Name" maxlength="80" required aria-label="Name"><input name="place" placeholder="Place (optional)" maxlength="120" aria-label="Place">' +
       '<button class="btn small">Add</button><button type="button" class="btn small ghost" data-sp-pclose>Cancel</button>' +
       (sug.length ? '<div class="sp-sug"><span class="small">Rova suggests:</span> ' + sug.map(function (g, n) { return '<button type="button" class="pill" data-sp-psug="' + n + '" title="' + e(g.why || '') + '">' + e(g.name) + '</button>'; }).join(' ') + '</div>' : '') + '</form>'; }
+  // the day's weather at the top of its column (Logan 2026-12-07 04:39Z), from weather.js: the forecast, or "typical"
+  function wx(t, d, where) { var W = TA.weather, x = X(), pl = x.place(where || t.destination); if (!W || !pl) return '';
+    var w = W.day(pl[1], pl[2], d); if (!w) return W.allowed() ? '<br><span class="sp-wx small">weather…</span>' : '';
+    return '<br><span class="sp-wx" title="' + x.esc((w.typical ? 'Typical for ' + pl[0] + ' on this date (average of the last 3 years)' : 'Forecast for ' + pl[0]) + ' · Open-Meteo') + '">' + w.icon + ' ' + w.hi + '°/' + w.lo + w.unit +
+      '<span class="small"> ' + x.esc(w.word.toLowerCase()) + (w.rain != null ? ', rain ' + w.rain + '%' : w.wet >= 50 && !/rain|drizzle|shower|storm|snow/i.test(w.word) ? ', rain likely' : '') + (w.typical ? ' · typical' : '') + '</span></span>'; }
   function daysView(t, p) { var x = X(), e = x.esc;
     if (!p.days.length) return '<p class="empty">Give the trip its dates and the days show here, each with its breakfast, sights, lunch, dinner and night.</p>';
     var fl = {}; p.flags.forEach(function (f) { (fl[f.date] = fl[f.date] || []).push(f); });
@@ -234,7 +239,7 @@
       '. Press + Add on any open slot to fill it.</span></div>' +
       (p.loose.length ? '<p class="small">Not on a day yet: ' + p.loose.map(function (i) { return chip(i, t); }).join(' ') + '</p>' : '') + addPanel(t, p) +
       '<div class="sp-cal-wrap"><table class="sp-cal"><thead><tr><th scope="col" class="sp-cal-c">Part of the day</th>' + p.days.map(function (d, k) { var tr = d.travel;
-        return '<th scope="col"><span class="sp-cal-d">Day ' + (k + 1) + '</span><br>' + e(x.fmtDate(d.date)) + (itin[d.date] && itin[d.date].where ? '<br><span class="small">in ' + e(itin[d.date].where) + '</span>' : '') + (tr.landAt ? '<br><span class="pill">lands ' + e(tr.landAt) + '</span>' : '') + (tr.leaveAt ? '<br><span class="pill">leaves ' + e(tr.leaveAt) + '</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        return '<th scope="col"><span class="sp-cal-d">Day ' + (k + 1) + '</span><br>' + e(x.fmtDate(d.date)) + (itin[d.date] && itin[d.date].where ? '<br><span class="small">in ' + e(itin[d.date].where) + '</span>' : '') + wx(t, d.date, itin[d.date] && itin[d.date].where) + (tr.landAt ? '<br><span class="pill">lands ' + e(tr.landAt) + '</span>' : '') + (tr.leaveAt ? '<br><span class="pill">leaves ' + e(tr.leaveAt) + '</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
       '<tr class="sp-cal-it"><th scope="row" class="sp-cal-c"><span class="sp-l">Journeys and stays</span></th>' + p.days.map(function (d) { var it = itin[d.date];
         return '<td>' + (it && it.events.length ? it.events.map(function (v) { return '<div class="sp-ev">' + (v.time && v.kind !== 'checkin' && v.kind !== 'checkout' ? '<span class="sp-t">' + e(v.time) + '</span> ' : '') + '<span aria-hidden="true">' + P.evIcon(v) + '</span> ' + e(P.evText(v)) + '</div>'; }).join('') : '') + '</td>'; }).join('') + '</tr>' +
       SLOTS.map(function (s) { return '<tr><th scope="row" class="sp-cal-c"><span class="sp-l">' + s[1] + '</span> <span class="sp-t">' + s[2] + '</span></th>' + p.days.map(function (d) {
@@ -244,7 +249,7 @@
             (!ok && !list.length ? '<span class="small">' + (s[0] === 'late' && d.travel.earlyNext ? 'early start tomorrow' : 'travelling') + '</span>' : '') + '</td>'; }).join('') + '</tr>'; }).join('') +
       '<tr class="sp-cal-it"><th scope="row" class="sp-cal-c"><span class="sp-l">Night</span></th>' + p.days.map(function (d, k) { var it = itin[d.date];
         return '<td>' + (it && it.stay && k < p.days.length - 1 ? '🛏 ' + e(it.stay.name) : '') + '</td>'; }).join('') + '</tr>' +
-      '</tbody></table></div>' +
+      '</tbody></table></div>' + (TA.weather ? '<p class="small sp-wx-note">' + (TA.weather.allowed() ? 'Weather: the forecast up to 15 days ahead, then the typical weather for the date (the last 3 years). Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a>.' : 'Choose "allow" on the cookie note to see each day\'s weather.') + '</p>' : '') +
       (p.flags.length ? '<ul class="sp-flags">' + p.days.map(function (d, k) { return (fl[d.date] || []).map(function (f) { return '<li class="' + f.kind + '">Day ' + (k + 1) + ': ' + e(f.text) + '</li>'; }).join(''); }).join('') + '</ul>' : ''); }
   function bookView(t) { var x = X(), e = x.esc, b = bookings(t);
     var hint = spotsOf(t).filter(function (i) { var s = suggestBooking(i); return i.plan !== 'idea' && !i.reserve && s && s.reserve; });
@@ -328,6 +333,7 @@
   if (/^#plan\//.test(location.hash)) window.dispatchEvent(new HashChangeEvent('hashchange'));   // the page exists now: let the router show it
   // planner.js (TA.plan: journeys, stays, where each night is) loads after this file: draw again once every script has run,
   // so a reload or a pasted #plan/<trip> link shows the Journeys and stays row and the "in <city>" lines too
+  window.addEventListener('ta:weather', function () { if (cur && /^#plan\//.test(location.hash) && view === 'days') show(cur); });
   function late() { if (cur && /^#plan\//.test(location.hash)) show(cur); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', late); else setTimeout(late, 0);
 })();

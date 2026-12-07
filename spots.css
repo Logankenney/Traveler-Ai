@@ -64,3 +64,6 @@
 @media (max-width: 640px) { .sp-row { grid-template-columns: 1fr; } .sp-ctl { justify-content: flex-start; } }
 .sp-cal tr.sp-cal-it td { background: var(--bg-2); font-size: 13px; }
 .sp-ev { margin: 0 0 3px; }
+.sp-wx { display: inline-block; margin-top: 4px; font-weight: 600; white-space: nowrap; }
+.sp-wx .small { font-weight: 400; color: var(--fg-2); }
+.sp-wx-note { margin-top: 8px; color: var(--fg-2); }
