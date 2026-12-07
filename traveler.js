@@ -281,7 +281,9 @@
       '<div class="acts tp-acts"><a class="btn small" href="#traveler/settings"><span aria-hidden="true">⚙</span> Profile Settings</a>' +
       (TA.passport ? '<button type="button" class="btn small ghost" data-tp="passport"><span aria-hidden="true">🛂</span> Add to Passport</button>' : '') +
       // a small export on the profile (Logan 2026-12-07 04:20Z "add a small export feature to the profile page"): the log's own Export dialog (JSON, CSV, .ics) for the profile in use
-      '<button type="button" class="btn small ghost" data-tp="export" title="Download this profile’s travel log"><span aria-hidden="true">⤓</span> Export</button></div>';
+      '<button type="button" class="btn small ghost" data-tp="export" title="Download this profile’s travel log"><span aria-hidden="true">⤓</span> Export</button>' +
+      // the header's Profile button comes here (Logan 2026-12-07 06:26Z "just make it profile"): signing in, out and the account's data
+      (TA.account && TA.account.open ? '<button type="button" class="btn small ghost" data-tp="account">' + (TA.account.on() ? 'Sign-in &amp; data' : 'Sign in') + '</button>' : '') + '</div>';
     var nf = t.friends.filter(function (f) { return f.status === 'friends' || f.status === 'saved'; }).length;
     h += '<p class="small tp-fr-link"><a href="#traveler/friends">' + (nf ? nf + (nf === 1 ? ' friend' : ' friends') : 'Find friends') + ' →</a></p>';
     root.innerHTML = h;
@@ -370,6 +372,7 @@
     var b = ev.target.closest && ev.target.closest('[data-tp]'); if (!b) return; var t = me(), a = b.dataset.tp;
     if (a === 'edit') editDialog();
     else if (a === 'passport') { if (TA.passport) TA.passport.open(); }
+    else if (a === 'account') { if (TA.account && TA.account.open) TA.account.open(); }
     else if (a === 'export') { var x = document.getElementById('export-open'); if (x) x.click(); }
     else if (a === 'units') setUnits(b.dataset.u);
     else if (a === 'request') { var rh = b.dataset.h; b.disabled = true; cloud.request(rh).then(function (st) { addFriend((found || []).concat((sugg || []).map(function (g) { return g.c; })).filter(function (c) { return c.h === rh; })[0] || { v: 1, h: rh }, st === 'accepted' ? 'friends' : 'requested'); syncFriends(); }, function (e) { b.disabled = false; alertNote(e.message); }); }
@@ -440,6 +443,7 @@
     else if (/^#traveler$/.test(location.hash)) { shown = null; viewAs = 'me'; }
     draw(); }
   window.addEventListener('hashchange', route);
+  window.addEventListener('ta:account', function () { draw(); });          // Sign in or Sign-in & data follows the account
   TA.hooks.push(function () { pullOwn(); draw(); });                       // a new journey, trip or profile switch updates the page
 
   // the profile, to the trip form (email invites), Rova and the Windows app
