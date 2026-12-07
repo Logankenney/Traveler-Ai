@@ -121,7 +121,7 @@
       '<p class="small">' + e([x.tripRoute(t).join(' → '), t.start ? x.fmtDate(t.start) + (t.end ? ' to ' + x.fmtDate(t.end) : '') : 'dates not set'].filter(Boolean).join(' · ')) +
       (st === 'upcoming' && t.start ? ' · in ' + x.daysBetween(x.today(), t.start) + ' days' : '') + '</p></div>' +
       '<div class="tb-acts"><button class="btn small" id="tb-card">Share card</button><button class="btn small ghost" id="tb-caption">Copy caption</button>' +
-      '<button class="btn small ghost" id="tb-text">Copy itinerary</button><button class="btn small ghost" id="tb-map">Play on map</button><a class="btn small ghost" href="#plan/' + encodeURIComponent(t.id) + '">Plan the days</a><button class="btn small ghost" id="tb-edit">Edit trip</button></div></div>' +
+      '<button class="btn small ghost" id="tb-text">Copy itinerary</button><button class="btn small ghost" id="tb-map">Play on map</button><a class="btn small ghost" href="#plan/' + encodeURIComponent(t.id) + '">Daily Itinerary</a><button class="btn small ghost" id="tb-edit">Edit trip</button></div></div>' +
       '<p class="small tb-note" id="tb-note" role="status"></p>' +
       '<div class="map-stats tb-stats">' + tile(m.days, m.days === 1 ? 'day' : 'days', m.nights ? m.nights + (m.nights === 1 ? ' night' : ' nights') + ' booked' : (m.free ? m.free + ' free' : '')) +
         tile(m.places, m.places === 1 ? 'place' : 'places', m.placeNames.slice(0, 3).join(', ')) +

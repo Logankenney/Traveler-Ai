@@ -230,7 +230,9 @@
   TA.ics = ics;
 
   // ---- the tab ---------------------------------------------------------------------------------------------------
-  var SECTIONS = [['itinerary', 'Itinerary'], ['check', 'Trip check'], ['budget', 'Budget'], ['split', 'Split costs'], ['pack', 'Packing'], ['world', 'Jet lag and local facts'], ['michelin', 'Michelin stars']];
+  // Logan 2026-12-07 04:11Z: "combine this with the itinerary and call it Daily Itinerary": with spots.js loaded the
+  // itinerary opens the Daily Itinerary page (#plan/<trip>), which shows the journeys, stays and every part of each day.
+  var SECTIONS = [['itinerary', 'Daily Itinerary'], ['check', 'Trip check'], ['budget', 'Budget'], ['split', 'Split costs'], ['pack', 'Packing'], ['world', 'Jet lag and local facts'], ['michelin', 'Michelin stars']];
   function render() { var x = X(), esc = x.esc, trips = x.db.trips.slice().sort(function (a, b) { var o = { current: 0, upcoming: 1, past: 2 }; return (o[x.tripStatus(a)] - o[x.tripStatus(b)]) || (a.start || '').localeCompare(b.start || ''); });
     if (!trips.length) { root.innerHTML = '<p class="plan-back"><button type="button" class="link" data-plan-back>← Back to trips</button></p><div class="empty">Make a trip first (Trips, Plan a New Trip), or <button type="button" class="link" data-sample>load the sample trip</button>, and plan it here.</div>'; return; }
     if (!tripOf(sel)) sel = (trips.filter(function (t) { return x.tripStatus(t) !== 'past'; })[0] || trips[0]).id;
@@ -260,6 +262,7 @@
     else if (f.dataset.form === 'pack-add') { if (!v.text) return; x.db.checks.push({ id: x.uid(), tripId: t.id, text: v.text.slice(0, 100), group: 'My own', done: false }); }
     commit(); });
   root.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var x = X(), t = tripOf(sel);
+    if (b.dataset.sec === 'itinerary' && TA.spots && t) { location.hash = '#plan/' + encodeURIComponent(t.id); return; }
     if (b.dataset.sec) { section = b.dataset.sec; render(); return; }
     if (!t) return;
     if (b.dataset.uncheck) { x.db.checks = x.db.checks.filter(function (c) { return c.id !== b.dataset.uncheck; }); commit(); return; }
@@ -276,7 +279,7 @@
   // A trip's own page gets a small planner strip: the budget meter and a way into each part of the plan.
   TA.tripHooks.push(function (t, det) { var x = X(), b = budget(t), issues = check(t).filter(function (c) { return c[0] === 'warn'; }).length, strip = document.createElement('div'); strip.className = 'plan-strip';
     strip.innerHTML = (b ? '<div class="meter small-meter" aria-hidden="true"><span class="' + (b.spent > b.amount ? 'over' : '') + '" style="width:' + Math.min(100, 100 * b.spent / b.amount).toFixed(1) + '%"></span></div><span class="small">' + x.esc(x.money(b.spent, b.cur) + ' of ' + x.money(b.amount, b.cur) + ' budget') + '</span>' : '') +
-      SECTIONS.map(function (s) { return '<button type="button" class="btn small ghost" data-plan-open="' + s[0] + '">' + x.esc(s[1]) + (s[0] === 'check' && issues ? ' (' + issues + ')' : '') + '</button>'; }).join('');
+      SECTIONS.filter(function (s) { return s[0] !== 'itinerary' || !TA.spots; }).map(function (s) { return '<button type="button" class="btn small ghost" data-plan-open="' + s[0] + '">' + x.esc(s[1]) + (s[0] === 'check' && issues ? ' (' + issues + ')' : '') + '</button>'; }).join('');
     var head = det.querySelector('.totals'); if (head) head.parentNode.insertBefore(strip, head.nextSibling); else det.appendChild(strip); });
   // the Plan tab left the tab row (Logan 2026-12-06 03:45Z): the plan opens from inside a trip and goes back to it
   document.addEventListener('click', function (e) { if (!e.target.closest('[data-plan-back]')) return; var id = sel; TA.tab('tab-trips'); if (id) X().openTrip(id); });
@@ -315,7 +318,7 @@
       subs: (x.subs ? x.subs() : []).map(function (sb) { var st = [].concat.apply([], out.map(function (d) { return d.steps; })).filter(function (q) { return q.sub === sb.id; }), m = {};
         st.forEach(function (q) { if (q.cost) x.addTo(m, q.cost.currency, q.cost.amount); }); return { id: sb.id, label: sb.label, icon: sb.icon, steps: st.length, spend: m }; }).filter(function (sb) { return sb.steps; }) }; }
 
-  TA.plan = { breakdown: breakdown, tripEvents: tripEvents, setting: setting, homeGuess: homeGuess, homeCur: homeCur, homeCity: homeCity, homeCountry: homeCountry, rate: rate, inCur: inCur, check: check, budget: budget, days: days, evText: evText,
+  TA.plan = { evIcon: evIcon, breakdown: breakdown, tripEvents: tripEvents, setting: setting, homeGuess: homeGuess, homeCur: homeCur, homeCity: homeCity, homeCountry: homeCountry, rate: rate, inCur: inCur, check: check, budget: budget, days: days, evText: evText,
     span: span, countriesOf: countriesOf, international: international, packFor: packFor, checksOf: checksOf, jetlag: jetlag, legsOf: legsOf, itemsOf: itemsOf, canon: canon, balances: balances, addDays: addDays,
     current: function () { return sel; },
     show: function (tripId, sec) { if (tripId) sel = tripId; if (sec) section = sec; TA.tab('tab-plan'); render(); } };

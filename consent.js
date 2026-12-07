@@ -20,7 +20,7 @@
     var old = document.querySelector('.ta-cookie-note'); if (old) old.remove();
     var note = document.createElement('section'); note.className = 'ta-cookie-note'; note.setAttribute('role', 'region'); note.setAttribute('aria-label', 'cookie choice');
     var p = document.createElement('p');
-    p.append('no cookies here, and your travel log stays in this browser. the map tiles, a country check that sets the currency of a new trip and the exchange rates that show costs in us dollars come from outside services, which see your ip address. ');
+    p.append('no cookies here, and your travel log stays in this browser. the map tiles, a country check that sets the currency of a new trip and the exchange rates that show costs in us dollars come from outside services, which see your ip address. the weather on each trip day always comes from open-meteo, sent only the trip cities and dates. ');
     var a = document.createElement('a'); a.href = '#cookies'; a.textContent = 'cookies'; p.append(a, '.');
     var pick = document.createElement('p'); pick.className = 'pick';
     [['yes', 'allow'], ['no', 'device only']].forEach(function (b) {
