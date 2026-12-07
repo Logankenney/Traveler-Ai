@@ -326,4 +326,8 @@
   TA.spots = { TYPES: TYPES, SLOTS: SLOTS, typeOf: typeOf, plan: plan, arrange: arrange, bookings: bookings, suggest: suggest, suggestBooking: suggestBooking, add: addSpot, text: text, show: show };
   ensure(); fromHash();
   if (/^#plan\//.test(location.hash)) window.dispatchEvent(new HashChangeEvent('hashchange'));   // the page exists now: let the router show it
+  // planner.js (TA.plan: journeys, stays, where each night is) loads after this file: draw again once every script has run,
+  // so a reload or a pasted #plan/<trip> link shows the Journeys and stays row and the "in <city>" lines too
+  function late() { if (cur && /^#plan\//.test(location.hash)) show(cur); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', late); else setTimeout(late, 0);
 })();
