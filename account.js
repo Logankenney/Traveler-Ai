@@ -177,8 +177,8 @@
     return fresh().then(function (t) { return Promise.all([call('/rest/v1/rpc/ta_admin_roster', { method: 'POST', body: {} }, t.token), call('/rest/v1/rpc/ta_admin_access_log', { method: 'POST', body: { days: 3660 } }, t.token)]); })
       .then(function (r) {
         var soc = function (o) { return Object.keys(o || {}).map(function (k) { return k + ': ' + o[k]; }).join('; '); }, d = function (v) { return v ? new Date(v).toISOString().replace('T', ' ').slice(0, 19) + ' UTC' : ''; };
-        var a = [['Unique User Key', 'First Name', 'Last Name', 'Email', 'Traveler_ID', 'Profile', 'Profile Name', 'Social Site Connectors', 'Date Joined', 'Last Sign-in', 'Days Accessed', 'Every Date Accessed', 'Archived']]
-          .concat((r[0] || []).map(function (x) { return [x.member_key, x.first_name, x.last_name, x.email, x.traveler_id || '', x.profile || '', x.profile_name || '', soc(x.socials), d(x.joined), d(x.last_sign_in), x.days_accessed || 0, x.dates_accessed || '', d(x.archived)]; }));
+        var a = [['Unique User Key', 'First Name', 'Last Name', 'Email', 'Traveler_ID', 'Profile', 'Profile Name', 'Personal or Professional', 'Trips', 'Social Site Connectors', 'Date Joined', 'Last Sign-in', 'Days Accessed', 'Every Date Accessed', 'Archived']]
+          .concat((r[0] || []).map(function (x) { return [x.member_key, x.first_name, x.last_name, x.email, x.traveler_id || '', x.profile || '', x.profile_name || '', x.profile_kind || '', x.trips || 0, soc(x.socials), d(x.joined), d(x.last_sign_in), x.days_accessed || 0, x.dates_accessed || '', d(x.archived)]; }));
         var b = [['Unique User Key', 'Email', 'Profile', 'Event', 'Page', 'Detail', 'When']].concat((r[1] || []).map(function (x) { return [x.member_key, x.email, x.profile, x.event, x.page, x.detail, d(x.at)]; }));
         var blob = xlsx([['Travelers', a], ['Access log', b]]), l = document.createElement('a');
         l.href = URL.createObjectURL(blob); l.download = 'traveler-ai-roster-' + new Date().toISOString().slice(0, 10) + '.xlsx'; l.click(); setTimeout(function () { URL.revokeObjectURL(l.href); }, 4000);
@@ -241,6 +241,7 @@
   TA.sendInvite = function (o) { o.profile = profile() || 'me'; return (TA.cloud && TA.cloud.syncNow ? TA.cloud.syncNow() : Promise.resolve()).then(fresh).then(function (s) { if (!s) throw new Error('Sign in to send invites.');
     return call('/functions/v1/trip-invite', { method: 'POST', body: o }, s.token); }); };
   // for cloudsync.js: a live token, and calls to the account service
-  TA.account = { fresh: fresh, call: call, signIn: function () { if (!session()) open(); }, open: function () { if (dlg) open(); }, on: function () { return !!session(); }, onChange: [] };
+  TA.account = { fresh: fresh, call: call, signIn: function () { if (!session()) open(); }, open: function () { if (dlg) open(); },
+    signUp: function () { if (!dlg || session()) return; signInForm('up'); if (!dlg.open) dlg.showModal(); }, on: function () { return !!session(); }, onChange: [] };
   TA.signedIn = function () { return !!session(); };
 })();

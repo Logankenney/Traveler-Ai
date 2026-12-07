@@ -68,6 +68,8 @@
   // to profiles ... do not require log ins for now"): one log per profile. The index PKEY lists them and names the active
   // one; the first, "me", keeps its log in KEY as before, another in KEY + ':' + id. Sign-in links an account to a
   // profile through profiles.link(); nothing needs one now. A profile holds a display name, an emoji and a home city only.
+  var PKINDS = [{ id: 'personal', label: 'Personal', icon: '🏠' }, { id: 'professional', label: 'Professional', icon: '💼' }];   // Logan 2026-12-07: "a personal and professional account within a single user"
+  function pKind(k) { return k === 'professional' ? 'professional' : 'personal'; }
   var PKEY = 'traveler-ai-profiles', PID = /^[a-z0-9][a-z0-9-]{0,39}$/;
   var prof = (function () { try { var x = JSON.parse(localStorage.getItem(PKEY)); if (x && Array.isArray(x.profiles) && x.profiles.some(function (p) { return p.id === 'me'; })) {
     if (!x.profiles.some(function (p) { return p.id === x.active; })) x.active = 'me'; return x; } } catch (e) { /* a new index */ }
@@ -588,10 +590,12 @@
     active: function () { return prof.active; },                                   // the id; current() gives the profile
     current: function () { return JSON.parse(JSON.stringify(pFind(prof.active))); },
     use: useProfile,
-    add: function (name, emoji, homeCity) { name = pClean(name, 40); if (!name) return null; if (prof.profiles.length >= 50) return null;
-      var id = uid(); prof.profiles.push({ id: id, name: name, emoji: pClean(emoji, 8) || '🙂', homeCity: pClean(homeCity, 80), created: new Date().toISOString().slice(0, 10) }); pSave(); profileChip(); return id; },
-    rename: function (id, name, emoji, homeCity) { var p = pFind(id); if (!p) return false; if (pClean(name, 40)) p.name = pClean(name, 40); if (emoji != null) p.emoji = pClean(emoji, 8) || p.emoji;
-      if (homeCity != null) p.homeCity = pClean(homeCity, 80); pSave(); profileChip(); return true; },
+    // kind: 'personal' (the default) or 'professional'; one sign-in can hold both, each with its own log, handle and friends
+    add: function (name, emoji, homeCity, kind) { name = pClean(name, 40); if (!name) return null; if (prof.profiles.length >= 50) return null;
+      var id = uid(); prof.profiles.push({ id: id, name: name, emoji: pClean(emoji, 8) || (pKind(kind) === 'professional' ? '💼' : '🙂'), homeCity: pClean(homeCity, 80), kind: pKind(kind), created: new Date().toISOString().slice(0, 10) }); pSave(); profileChip(); return id; },
+    rename: function (id, name, emoji, homeCity, kind) { var p = pFind(id); if (!p) return false; if (pClean(name, 40)) p.name = pClean(name, 40); if (emoji != null) p.emoji = pClean(emoji, 8) || p.emoji;
+      if (homeCity != null) p.homeCity = pClean(homeCity, 80); if (kind != null) p.kind = pKind(kind); pSave(); profileChip(); return true; },
+    kind: function (id) { var p = pFind(id || prof.active); return pKind(p && p.kind); },
     remove: function (id) { if (id === 'me' || !pFind(id)) return false; if (prof.active === id) useProfile('me');
       prof.profiles = prof.profiles.filter(function (p) { return p.id !== id; }); try { localStorage.removeItem(logKey(id)); } catch (e) { /* nothing kept */ } pSave(); profileChip(); return true; },
     link: function (id, uuid) { var p = pFind(id); if (!p) return false; uuid = String(uuid || '');                 // sign-in (account.js) links an account
@@ -608,19 +612,21 @@
     openDialog('Profiles', '<p class="small">Each profile has its own trips, journeys and log. No sign-in is needed: profiles stay on this device' + (hook ? ' and sync to the Windows app' : '') + '.</p>' +
       '<div class="list">' + prof.profiles.map(function (p) { var on = p.id === prof.active, n = p.id === prof.active ? db : loadLog(p.id);
         return '<div class="row"><span class="ico" aria-hidden="true">' + esc(p.emoji || '🧭') + '</span><div><span class="title">' + esc(p.name) + '</span>' + (on ? ' <span class="pill current">Showing</span>' : '') +
-          '<br><span class="meta">' + n.trips.length + (n.trips.length === 1 ? ' trip · ' : ' trips · ') + n.legs.length + (n.legs.length === 1 ? ' journey' : ' journeys') + (p.homeCity ? ' · home ' + esc(p.homeCity) : '') + (p.account ? ' · signed in' : '') + '</span></div>' +
+          (p.kind === 'professional' ? ' <span class="pill">💼 Professional</span>' : ' <span class="pill">🏠 Personal</span>') + '<br><span class="meta">' + n.trips.length + (n.trips.length === 1 ? ' trip · ' : ' trips · ') + n.legs.length + (n.legs.length === 1 ? ' journey' : ' journeys') + (p.homeCity ? ' · home ' + esc(p.homeCity) : '') + (p.account ? ' · signed in' : '') + '</span></div>' +
           '<span class="acts">' + (on ? '' : '<button type="button" class="btn small" data-profile-use="' + esc(p.id) + '">Show</button>') +
           '<button type="button" class="btn small ghost" data-profile-edit="' + esc(p.id) + '">Rename</button>' + (p.id === 'me' ? '' : '<button type="button" class="btn small ghost" data-profile-del="' + esc(p.id) + '">Delete</button>') + '</span></div>'; }).join('') + '</div>' +
-      '<h4>Add a profile</h4><div class="three">' + field('emoji', 'Emoji', 'text', '🙂', 'maxlength="8"') + field('name', 'Name', 'text', '', 'maxlength="40" placeholder="e.g. Sam, Family, Work trips"') + field('homeCity', 'Home city (optional)', 'text', '', 'list="cities" maxlength="80"') + '</div>',
-      function (d) { if (!d.name) return null; var id = P.add(d.name, d.emoji, d.homeCity); if (!id) return 'That profile could not be added (at most 50).'; useProfile(id); return null; });
+      '<h4>Add a profile</h4><div class="three">' + field('emoji', 'Emoji', 'text', '🙂', 'maxlength="8"') + field('name', 'Name', 'text', '', 'maxlength="40" placeholder="e.g. Sam, Family, Work trips"') + field('homeCity', 'Home city (optional)', 'text', '', 'list="cities" maxlength="80"') + '</div>' +
+      '<div class="three">' + field('kind', 'Personal or professional', 'select', opts(PKINDS, prof.profiles.some(function (p) { return p.kind === 'professional'; }) ? 'personal' : 'professional')) + '</div>',
+      function (d) { if (!d.name) return null; var id = P.add(d.name, d.emoji, d.homeCity, d.kind); if (!id) return 'That profile could not be added (at most 50).'; useProfile(id); return null; });
     $('#dlg-ok').textContent = 'Add and show'; }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#profile-chip, [data-profile-use], [data-profile-edit], [data-profile-del]'); if (!b) return;
     var P = window.TravelerAi.profiles;
     if (b.id === 'profile-chip') return profilesDialog();
     if (b.dataset.profileUse) { dlg.close(); return useProfile(b.dataset.profileUse); }
     if (b.dataset.profileEdit) { var p = pFind(b.dataset.profileEdit); dlg.close();
-      return openDialog('Rename ' + p.name, '<div class="three">' + field('emoji', 'Emoji', 'text', p.emoji || '', 'maxlength="8"') + field('name', 'Name', 'text', p.name, 'required maxlength="40"') + field('homeCity', 'Home city', 'text', p.homeCity || '', 'list="cities" maxlength="80"') + '</div>',
-        function (d) { if (!d.name) return 'Give it a name.'; P.rename(p.id, d.name, d.emoji, d.homeCity); return null; }); }
+      return openDialog('Rename ' + p.name, '<div class="three">' + field('emoji', 'Emoji', 'text', p.emoji || '', 'maxlength="8"') + field('name', 'Name', 'text', p.name, 'required maxlength="40"') + field('homeCity', 'Home city', 'text', p.homeCity || '', 'list="cities" maxlength="80"') + '</div>' +
+        '<div class="three">' + field('kind', 'Personal or professional', 'select', opts(PKINDS, pKind(p.kind))) + '</div>',
+        function (d) { if (!d.name) return 'Give it a name.'; P.rename(p.id, d.name, d.emoji, d.homeCity, d.kind); return null; }); }
     if (b.dataset.profileDel) { var q = pFind(b.dataset.profileDel); if (q && confirm('Delete the profile "' + q.name + '" and its log on this device? Export it first if you want a copy.' + (hook ? ' Its copy in the Windows app is kept.' : ''))) { P.remove(q.id); dlg.close(); profilesDialog(); } } });
 
   function totals() { var t = { modes: {}, places: {}, spend: {}, cats: {}, subs: {} }, L = subs();
