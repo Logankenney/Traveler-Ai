@@ -64,8 +64,8 @@
     return '<p class="pp-ph">Travel papers <span class="pa-lock" title="Only you see these. They are never on your card.">🔒 Only you</span></p>' +
       (L.length ? '<div class="pa-list">' + L.map(row).join('') + (showArch ? arch.map(row).join('') : '') + '</div>'
         : '<p class="small">Add when your passport, TSA PreCheck, Global Entry, other clearances and visas expire. Traveler Ai reminds you ahead of each one.</p>' + (showArch && arch.length ? '<div class="pa-list">' + arch.map(row).join('') + '</div>' : '')) +
-      '<div class="pa-add">' + QUICK.filter(function (id) { return !have[id] || id === 'visa'; }).map(function (id) { return '<button type="button" class="tp-chip" data-pp="paper-add" data-kind="' + id + '">+ ' + esc(short(kindOf(id))) + '</button>'; }).join('') +
-      '<button type="button" class="tp-chip" data-pp="paper-add" data-kind="">+ Another</button></div>' +
+      '<div class="pa-add">' + QUICK.filter(function (id) { return !have[id] || id === 'visa'; }).map(function (id) { return '<button type="button" class="pa-chip" data-pp="paper-add" data-kind="' + id + '">+ ' + esc(short(kindOf(id))) + '</button>'; }).join('') +
+      '<button type="button" class="pa-chip" data-pp="paper-add" data-kind="">+ Another</button></div>' +
       '<p class="small pa-note">Dates only, never a document number. Renewals show in Reminders.' + (arch.length ? ' <button type="button" class="link small" data-pp="paper-show">' + (showArch ? 'Hide' : 'Show') + ' archived (' + arch.length + ')</button>' : '') + '</p>';
   }
   function redraw() { if (TA.passport && TA.passport.refresh) TA.passport.refresh(); X().render(); }   // the booklet's open pages, the profile page and Reminders

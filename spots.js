@@ -401,7 +401,8 @@
   function dayDate(d) { var t = new Date(d + 'T12:00:00'); return WD[t.getDay()] + ' ' + MO[t.getMonth()] + ' ' + t.getDate() + ", '" + String(t.getFullYear()).slice(2); }
   function daysView(t, p) { var x = X(), e = x.esc;
     if (!p.days.length) return '<p class="empty">Give the trip its dates and the days show here, each with its breakfast, sights, lunch, dinner and night.</p>';
-    var fl = {}; p.flags.forEach(function (f) { (fl[f.date] = fl[f.date] || []).push(f); });
+    // once the trip is over, a meal with nothing planned is no longer a to-do (check 2026-12-08)
+    var over = x.tripStatus(t) === 'past', fl = {}, shown = p.flags.filter(function (f) { return !(over && (f.kind === 'gap' || f.kind === 'book')); }); shown.forEach(function (f) { (fl[f.date] = fl[f.date] || []).push(f); });
     // the itinerary (planner.js): journeys, check-ins, check-outs and other dated entries, and where the night is
     var P = TA.plan && TA.plan.days && TA.plan.evIcon ? TA.plan : null, itin = {};
     if (P) P.days(t).forEach(function (d) { itin[d.date] = { where: d.where, stay: d.stay, events: d.events.filter(function (v) { return v.leg || v.kind === 'checkin' || v.kind === 'checkout' || (v.item && !typeOf(v.item)); }) }; });
@@ -428,7 +429,7 @@
       '<tr class="sp-cal-it"><th scope="row" class="sp-cal-c"><span class="sp-l">Night</span></th>' + p.days.map(function (d, k) { var it = itin[d.date];
         return '<td>' + (it && it.stay && k < p.days.length - 1 ? '🛏 ' + e(it.stay.name) : '') + '</td>'; }).join('') + '</tr>' +
       '</tbody></table></div>' + (TA.weather ? '<p class="small sp-wx-note">' + 'Times are local to each day\'s city. Weather: the forecast up to 15 days ahead, further out the usual weather for the date (the last 3 years), for each day\'s city. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a>.' + '</p>' : '') +
-      (p.flags.length ? '<ul class="sp-flags">' + p.days.map(function (d, k) { return (fl[d.date] || []).map(function (f) { return '<li class="' + f.kind + '">Day ' + (k + 1) + ': ' + e(f.text) + '</li>'; }).join(''); }).join('') + '</ul>' : ''); }
+      (shown.length ? '<ul class="sp-flags">' + p.days.map(function (d, k) { return (fl[d.date] || []).map(function (f) { return '<li class="' + f.kind + '">Day ' + (k + 1) + ': ' + e(f.text) + '</li>'; }).join(''); }).join('') + '</ul>' : ''); }
   // the travel row between two parts of the day: from the last spot before it to the first spot after it, that day
   function tzOf(t) { var W = TA.weather, pl = W && W.tz && X().place(t.destination), z = pl ? W.tz(pl[1], pl[2]) : ''; return z ? ' (' + X().esc(z) + ')' : ''; }
   function travelRow(t, p, n) { var e = X().esc;
