@@ -4,7 +4,7 @@
 .sp-stats span { font-size: 14px; color: var(--fg-2); }
 .sp-views { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 18px; }
 .sp-filters, .sp-filters-s { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.sp-filters { margin: -8px 0 18px; }
+.sp-filters { margin: 0 0 12px; }
 .sp-filters.sp-eatf { margin: 12px 0 10px; }
 .sp-eatf select { width: auto; max-width: 12em; }
 .sp-mich { color: #c8102e; font-size: 12px; letter-spacing: -1px; white-space: nowrap; }

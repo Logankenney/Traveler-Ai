@@ -170,15 +170,20 @@
   function michBadge(i) { var r = michOf(i); return r ? ' <span class="sp-mich" title="' + michWord(r) + '" aria-label="' + michWord(r) + '">' + '★'.repeat(r.stars) + '</span>' : ''; }
   function michSug(r) { return { name: r.name, place: [r.city, r.country].filter(Boolean).join(', '), lat: r.lat, lon: r.lon, why: '★'.repeat(r.stars) + ' Michelin' + (r.green ? ' · green star' : '') + (r.cuisine ? ' · ' + r.cuisine : ''),
     notes: '★'.repeat(r.stars) + ' Michelin' + (r.green ? ', green star' : '') + (r.cuisine ? ' · ' + r.cuisine : ''), from: 'michelin' }; }
-  function michBar() { if (!TA.michelin || !TA.michelin.find) return '';
+  function michBtns() { if (!TA.michelin || !TA.michelin.find) return '';
     var b = function (attr, label, on, title) { return '<button type="button" class="btn small' + (on ? '' : ' ghost') + '" ' + attr + ' aria-pressed="' + !!on + '"' + (title ? ' title="' + title + '"' : '') + '>' + label + '</button>'; };
-    return '<div class="sp-filters" role="group" aria-label="Filters"><span class="small">Filters</span>' + b('data-sp-mich', 'Michelin stars', mich.on, 'Show only Michelin-starred places to eat') +
-      (mich.on ? '<span class="sp-filters-s" role="group" aria-label="Stars">' + [1, 2, 3].map(function (n) { return b('data-sp-michmin="' + n + '"', '★'.repeat(n) + (n < 3 ? ' and up' : ''), mich.min === n); }).join('') + b('data-sp-michgreen', 'Green star', mich.green, 'Only restaurants with a green star') + '</span>' : '') + '</div>'; }
+    return b('data-sp-mich', 'Michelin stars', mich.on, 'Show only Michelin-starred places to eat') +
+      (mich.on ? '<span class="sp-filters-s" role="group" aria-label="Stars">' + [1, 2, 3].map(function (n) { return b('data-sp-michmin="' + n + '"', '★'.repeat(n) + (n < 3 ? ' and up' : ''), mich.min === n); }).join('') + b('data-sp-michgreen', 'Green star', mich.green, 'Only restaurants with a green star') + '</span>' : ''); }
+  var FILTERS = [{ fits: function (ty) { return MEAL.test(ty.id); }, html: michBtns }];
+  function filterBar(ty) { var h = FILTERS.map(function (f) { return f.fits(ty) ? f.html() : ''; }).join('');
+    return h ? '<div class="sp-filters" role="group" aria-label="Filters"><span class="small">Filters</span>' + h + '</div>' : ''; }
+  function openType() { if (view !== 'days' || !pending || !SLOT[pending.slot]) return null; var tys = slotTypes(pending.slot); return BY[pending.type] && tys.indexOf(BY[pending.type]) >= 0 ? BY[pending.type] : tys[0]; }
+  function michLive() { var ty = mich.on ? openType() : null; return !!ty && MEAL.test(ty.id); }
   function michSlots(t, p, r) { var P = TA.plan && TA.plan.days ? TA.plan.days(t) : [], where = {}, out = []; P.forEach(function (d) { where[d.date] = d.where; });
     p.days.forEach(function (d, k) { ['lunch', 'dinner'].forEach(function (s) { if (slotOpen(t, d.date, s) && d.slots[s].length < SLOT[s].cap) out.push({ v: d.date + '|' + s, label: 'Day ' + (k + 1) + ' · ' + SLOT[s].label, here: where[d.date] === r.near, dinner: s === 'dinner' }); }); });
     return out; }
   function michList(t) { var M = TA.michelin; try { return M.near(t, mich.min).filter(michOk); } catch (e) { return []; } }
-  function michPanel(t, p) { if (!mich.on || !TA.michelin) return ''; var x = X(), e = x.esc, M = TA.michelin, list = michList(t), have = {}, MAX = 6;
+  function michPanel(t, p) { if (!michLive() || !TA.michelin) return ''; var x = X(), e = x.esc, M = TA.michelin, list = michList(t), have = {}, MAX = 6;
     spotsOf(t, true).forEach(function (i) { have[i.name.toLowerCase()] = i; });
     var what = '★'.repeat(mich.min) + (mich.min < 3 ? ' and up' : '') + (mich.green ? ', green star' : '');
     return '<section class="sp-michp" aria-label="Michelin stars near this trip"><div class="sp-fill-h"><b>Michelin stars near this trip</b> <span class="small">' + what + ' · within ' + fmtDist(M.km || 40) + ' of its places · ' + list.length + ' found</span></div>' +
@@ -203,7 +208,7 @@
       if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); var to = bs[Math.max(0, Math.min(bs.length - 1, at + (ev.key === 'ArrowDown' ? 1 : -1)))]; if (to) to.focus(); }
       else if (ev.key === 'Escape') { ul.hidden = true; var fi = wrap.querySelector('[data-sp-find]'); if (fi) { fi.setAttribute('aria-expanded', 'false'); fi.focus(); } } }); wrap.addEventListener('submit', onSubmit); return wrap; }
   function chip(i, t) { var x = X(), e = x.esc, ty = typeOf(i), n = votesOn(t, i);
-    return '<span class="sp-chip' + (i.plan === 'idea' ? ' idea' : '') + (mich.on && !michOk(michOf(i)) ? ' dim' : '') + '" data-sp="' + e(i.id) + '">' + ty.icon + ' ' + e(i.name) + michBadge(i) + (i.reserve === 'confirmed' ? ' <span class="sp-ok" title="Booked">✓</span>' : i.reserve === 'needed' ? ' <span class="sp-warn" title="Needs booking">!</span>' : '') + (n ? ' <span class="small">👍' + n.up + '</span>' : '') + '</span>'; }
+    return '<span class="sp-chip' + (i.plan === 'idea' ? ' idea' : '') + (michLive() && !michOk(michOf(i)) ? ' dim' : '') + '" data-sp="' + e(i.id) + '">' + ty.icon + ' ' + e(i.name) + michBadge(i) + (i.reserve === 'confirmed' ? ' <span class="sp-ok" title="Booked">✓</span>' : i.reserve === 'needed' ? ' <span class="sp-warn" title="Needs booking">!</span>' : '') + (n ? ' <span class="small">👍' + n.up + '</span>' : '') + '</span>'; }
   function nightsOpen(t, p) { var P = TA.plan && TA.plan.days ? TA.plan.days(t) : null, has = {}; if (P) P.forEach(function (d) { has[d.date] = !!d.stay; });
     return p.days.filter(function (d, k) { return k < p.days.length - 1 && !(P ? has[d.date] : stayOn(t, d.date)); }); }
   function staysOpen(t, p) { return nightsOpen(t, p).length; }
@@ -227,7 +232,7 @@
       (st === 'upcoming' && t.start ? ' · in ' + x.daysBetween(x.today(), t.start) + ' days' : '') + '</p></div><div class="tb-acts"><a class="btn small ghost" href="#trip/' + encodeURIComponent(t.id) + '">Trip breakdown</a><button class="btn small ghost" data-sp-copy>Copy day plan</button></div></div>' +
       '<div class="sp-stats"><div><b>' + (all.length - ideas) + '</b><span>picked</span></div><button type="button" class="sp-todo" data-sp-todo aria-expanded="' + todoOpen + '" aria-controls="sp-todo-list"><b>' + td.count + '</b><span>To-Do</span></button><div><b>' + ideas + '</b><span>ideas</span></div><div><b>' + staysOpen(t, p) + '</b><span>' + (staysOpen(t, p) === 1 ? 'stay to book' : 'stays to book') + '</span></div><div><b>' + gaps + '</b><span>meals open</span></div></div>' + (todoOpen ? todoPanel(t, p, td) : '') +
       '<div class="sp-views" role="tablist">' + [['days', 'Day by day'], ['book', 'Bookings' + (bk ? ' (' + bk + ')' : '')]].concat(TA.group && TA.group.votable(t) ? [['votes', 'Votes' + (nv ? ' (' + nv + ')' : '')]] : []).map(function (v) {
-        return '<button type="button" role="tab" class="btn small' + (view === v[0] ? '' : ' ghost') + '" aria-selected="' + (view === v[0]) + '" data-sp-view="' + v[0] + '">' + e(v[1]) + '</button>'; }).join('') + '</div>' + (view === 'days' ? michBar() : ''); }
+        return '<button type="button" role="tab" class="btn small' + (view === v[0] ? '' : ' ghost') + '" aria-selected="' + (view === v[0]) + '" data-sp-view="' + v[0] + '">' + e(v[1]) + '</button>'; }).join('') + '</div>'; }
   function cats(t, p) { var x = X(), e = x.esc, all = spotsOf(t), nDays = p.days.length, up = TA.group && TA.group.votable(t);
     return LANES.map(function (ln) { return '<section class="sp-lane"><h3>' + e(ln[1]) + '</h3><div class="sp-cats">' + TYPES.filter(function (ty) { return ty.lane === ln[0]; }).map(function (ty) {
       var list = all.filter(function (i) { return typeOf(i).id === ty.id; }).sort(function (a, b) { return (a.plan === 'idea' ? 1 : 0) - (b.plan === 'idea' ? 1 : 0) || score(t, b) - score(t, a) || ((a.date || '9') < (b.date || '9') ? -1 : 1); });
@@ -544,7 +549,7 @@
     var on = j && (eat.cuisine || eat.price || eat.stars || eat.bib || eat.green), got = forYou((!j ? own : on ? [] : own.slice(0, 2)).concat(more.filter(function (g) { return !have[g.name.toLowerCase()] && !taken[g.name.toLowerCase()]; }))).slice(0, 6);
     if (got.length < 3 && !on) ideas(t, ty, stayOn(t, d)).forEach(function (g) { var n = g.name.toLowerCase(); if (got.length < 3 && !taken[n] && !got.some(function (q) { return q.name.toLowerCase() === n; })) got.push(g); });
     return got; }
-  function fillPanel(t, p, k) { cloudVotes(t); var x = X(), e = x.esc, d = pending.date, s = pending.slot, tys = slotTypes(s), ty = BY[pending.type] && tys.indexOf(BY[pending.type]) >= 0 ? BY[pending.type] : tys[0];
+  function fillPanel(t, p, k) { cloudVotes(t); var x = X(), e = x.esc, d = pending.date, s = pending.slot, tys = slotTypes(s), ty = openType();
     var sug = fillSug(t, ty, d), opts = optionsOf(t, d, s), hotel = stayOn(t, d), dr = pending.draft || {}, eatC = fillCenter(t, d), eatJ = !(mich.on && MEAL.test(ty.id)) && eatC && mai[maiKey(eatC)] && EATS.test(ty.id) ? mai[maiKey(eatC)] : null;
     var hp = hotel ? (pinned(hotel) ? ['', +hotel.lat, +hotel.lon] : hotel.place && x.place(hotel.place) || x.place(t.destination)) : null;
     var row = function (i, isSug, n) { var km = hotel ? gap(hotel, i) : null, wy = ways(km), fh = wy.length ? wy[0][2] : null, c = isSug ? '' : colorOf(t, i.by), v = isSug ? null : votesOn(t, i);
@@ -563,7 +568,7 @@
     var mem = members(t), legend = mem.map(function (m) { return '<span class="sp-key"><span class="sp-dot" style="--c:' + colorOf(t, m.who) + '"></span> ' + e(first(m)) + '</span>'; }).join(' ');
     setTimeout(function () { mapUpdate(t, d, s, ty, opts, sug, hotel, hp); }, 0);
     return '<section class="sp-pend sp-fill" data-sp-fill aria-label="Fill this part of the day"><div class="sp-fill-h"><b>Day ' + (k + 1) + ' · ' + e(dayDate(d)) + ' · ' + e(SLOT[s].label) + ' (' + ampm(SLOT[s].time) + ')</b>' +
-      '<button type="button" class="btn small ghost" data-sp-pclose>Close</button></div><div class="sp-fill-b"><div class="sp-fill-map"><div id="sp-map-slot" class="sp-map"></div>' +
+      '<button type="button" class="btn small ghost" data-sp-pclose>Close</button></div>' + (eatJ ? '' : filterBar(ty)) + '<div class="sp-fill-b"><div class="sp-fill-map"><div id="sp-map-slot" class="sp-map"></div>' +
       '<p class="small sp-map-key"><span class="sp-key"><span class="sp-dot sug"></span> Rova\'s suggestions</span> ' + legend + ' <span class="sp-key">🏨 ' + (hotel ? e(hotel.name) + (pinned(hotel) ? '' : ' (no pin: shown at the city centre)') : 'no stay that night') + '</span>' + (mich.on && MEAL.test(ty.id) ? ' <span class="sp-key small">Michelin stars filter on: only starred places are suggested' + (sug.length ? '' : ', and none is within ' + fmtDist((TA.michelin && TA.michelin.km) || 40) + ' of this day') + '</span>' : '') + '</p></div>' +
       '<form class="sp-fill-f" data-sp-addslot><select name="type" data-sp-ptype aria-label="Kind of spot">' + tys.map(function (y) { return '<option value="' + y.id + '"' + (y === ty ? ' selected' : '') + '>' + y.icon + ' ' + e(y.label) + '</option>'; }).join('') + '</select>' +
       '<span class="sp-findw"><input name="find" data-sp-find placeholder="' + e('Search places near ' + findWhere(t, d)) + '" maxlength="80" required autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sp-find-list" aria-label="Search places" value="' + e(dr.find || dr.name || '') + '">' +
@@ -631,7 +636,7 @@
     else P = { evIcon: function () { return ''; }, evText: function () { return ''; } };
     var legs0 = X().db.legs.filter(function (l) { return l.tripId === t.id; }).sort(function (a, b) { return (a.depart || '') < (b.depart || '') ? -1 : 1; }), home0 = legs0[0] && legs0[0].from, prevW = '';
     p.days.forEach(function (d) { var it = itin[d.date]; if (!it) return; if (it.where && home0 && it.where === home0 && d.travel.leaveAt && prevW) it.where = prevW; prevW = it.where || prevW; });
-    return (p.loose.length ? '<p class="small">Not on a day yet: ' + p.loose.map(function (i) { return chip(i, t); }).join(' ') + '</p>' : '') + michPanel(t, p) + addPanel(t, p) + (goEdit && !pending ? goPanel(t, p) : '') +
+    return (p.loose.length ? '<p class="small">Not on a day yet: ' + p.loose.map(function (i) { return chip(i, t); }).join(' ') + '</p>' : '') + addPanel(t, p) + michPanel(t, p) + (goEdit && !pending ? goPanel(t, p) : '') +
       '<div class="sp-cal-wrap"><table class="sp-cal"><thead><tr><th scope="col" class="sp-cal-c">Part of the day<br><span class="small sp-tz">local time' + tzOf(t) + '</span></th>' + p.days.map(function (d, k) { var tr = d.travel;
         return '<th scope="col"><span class="sp-cal-d">Day ' + (k + 1) + '</span>' + wx(t, d.date, itin[d.date] && itin[d.date].where) + '<br>' + e(dayDate(d.date)) + (itin[d.date] && itin[d.date].where ? '<br><span class="small">in ' + e(itin[d.date].where) + '</span>' : '') + (tr.landAt ? '<br><span class="pill">lands ' + e(ampm(tr.landAt)) + '</span>' : '') + (tr.leaveAt ? '<br><span class="pill">leaves ' + e(ampm(tr.leaveAt)) + '</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
       '<tr class="sp-cal-it sp-cal-stay"><th scope="row" class="sp-cal-c"><span class="sp-l">Stays</span></th>' + p.days.map(function (d, k) { var it = itin[d.date], night = k < p.days.length - 1, on = pending && pending.date === d.date && pending.slot === 'stay';
