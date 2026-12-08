@@ -242,6 +242,7 @@ dialog form { padding: 20px 22px; }
 .map-stats .tile b { font: 600 1.45rem/1.15 var(--display); color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .map-stats .lbl { font-size: 13px; color: var(--fg-2); }
 .map-stats .sub { font-size: 12px; color: var(--fg-2); opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-stats .sub { white-space: normal; overflow: visible; } .tb-stats .tile b { white-space: normal; overflow-wrap: anywhere; }
 .map-stats .wide { grid-column: 1 / -1; gap: 8px; }
 .map-stats .mix { display: flex; height: 10px; border-radius: 6px; overflow: hidden; background: var(--bg-2); }
 .map-stats .mix i { display: block; min-width: 3px; }

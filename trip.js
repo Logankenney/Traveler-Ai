@@ -79,7 +79,8 @@
     b.days.forEach(function (d) { d.steps.forEach(function (s) { all.push(s); if (s.cost && s.cost.amount) x.addTo(spend, s.cost.currency || t.currency, s.cost.amount, s.date);
       if (s.kind === 'journey') { kmT += s.km || 0; if (s.mode) modes[s.mode] = (modes[s.mode] || 0) + 1; }
       if (s.place && s.kind !== 'journey') places[x.cleanPlace(s.place).toLowerCase()] = x.cleanPlace(s.place);
-      if (s.kind === 'journey') String(s.title || '').split(' → ').concat(s.to ? [s.to] : []).forEach(function (p) { p = x.cleanPlace(String(p).replace(/^Around /, '')); if (p) places[p.toLowerCase()] = p; });
+      if (s.kind === 'journey') { var lab = s.mode ? x.modeOf(s.mode).label + ' ' : '', ttl = String(s.title || '');   // "Flight New York → Rome" is New York and Rome, not "Flight New York" (check 2026-12-08)
+        (ttl.indexOf(lab) === 0 ? ttl.slice(lab.length) : ttl).split(' → ').concat(s.to ? [s.to] : []).forEach(function (p) { p = x.cleanPlace(String(p).replace(/^Around /, '')); if (p) places[p.toLowerCase()] = p; }); }
       nights += s.nights || 0; if (s.nights && s.cost && (s.cost.currency || t.currency).toUpperCase() === (t.currency || 'USD').toUpperCase()) stayCost += s.cost.amount; if (s.rating) rated.push(s); }); });
     var dated = b.days.filter(function (d) { return d.date; }), days = t.start && t.end ? x.daysBetween(t.start, t.end) + 1 : dated.length;
     var main = (t.currency || 'USD').toUpperCase(), mainSpend = spend[main] || 0, count = function (k) { return all.filter(function (s) { return s.kind === k; }).length; };
@@ -96,6 +97,14 @@
   }
 
   // ---- the page ----------------------------------------------------------------------------------------------------
+  // 12-hour times, as on the Daily Itinerary (Logan 2026-12-07 07:15Z: "change times to am and pm by default")
+  function ampm(hm) { var m = /^(\d{1,2}):(\d{2})/.exec(hm || ''); if (!m) return hm || ''; var h = +m[1]; return (h % 12 || 12) + ':' + m[2] + ' ' + (h < 12 ? 'AM' : 'PM'); }
+  // the trip's whole spend: one total in the shown currency when it was paid in several (each cost at its own day's rate),
+  // with each currency's own sum under it; a day's share only when every currency has a rate
+  function spendTile(m, st) { var x = L(), F = window.TravelerAiFx, to = F && F.cur ? F.cur() : 'USD', ks = Object.keys(m.spend), mixed = Object.keys(m.other).length > 0, lbl = st === 'upcoming' ? 'planned spend' : 'spent';
+    if (!mixed) return tile(x.money(m.mainSpend, m.currency), lbl, m.perDay ? x.money(m.perDay, m.currency) + ' a day' : '');
+    var waits = Object.keys(m.spend._wait || {}).length, day = !waits && m.days && m.spend._usd ? x.money(m.spend._usd / m.days, to) + ' a day' : '';
+    return tile(x.moneyList(m.spend), lbl + ' in all', [ks.map(function (k) { return x.money(m.spend[k], k); }).join(' + '), day].filter(Boolean).join(' · ')); }
   function tile(big, lbl, sub) { var e = L().esc; return '<div class="tile"><b>' + e(big) + '</b><span class="lbl">' + e(lbl) + '</span>' + (sub ? '<span class="sub">' + e(sub) + '</span>' : '') + '</div>'; }
   // the trip file's pictures: everyone's photos in one place, each marked by who took it (Example_Trip has eight, 11:32Z)
   var WHO = { me: ['Y', 'You'], ana: ['A', 'Ana'], sam: ['S', 'Sam'] };
@@ -126,10 +135,10 @@
       '<div class="map-stats tb-stats">' + tile(m.days, m.days === 1 ? 'day' : 'days', m.nights ? m.nights + (m.nights === 1 ? ' night' : ' nights') + ' booked' : (m.free ? m.free + ' free' : '')) +
         tile(m.places, m.places === 1 ? 'place' : 'places', m.placeNames.slice(0, 3).join(', ')) +
         tile(D(m.km), 'travelled', m.journeys + ' journey' + (m.journeys === 1 ? '' : 's') + ' ' + Object.keys(m.modes).map(function (k) { return x.modeOf(k).icon; }).join('')) +
-        tile(x.money(m.mainSpend, m.currency), 'spent', [m.perDay ? x.money(m.perDay, m.currency) + ' a day' : '', Object.keys(m.other).length ? '+ ' + x.moneyList(m.other, true) : ''].filter(Boolean).join(' · ')) +
-        tile(m.activities + m.food, 'things done', m.activities + ' sights and activities · ' + m.food + ' food and drink') +
+        spendTile(m, st) +
+        tile(m.activities + m.food, st === 'upcoming' ? 'things planned' : 'things done', m.activities + ' sights and activities · ' + m.food + ' food and drink') +
         (m.rating ? tile(m.rating.toFixed(1) + ' ★', 'average rating', m.top[0] ? 'Best: ' + m.top[0].title : '') : '') +
-        (m.perNight ? tile(x.money(m.perNight, m.currency), 'a night', 'where you stayed') : '') +
+        (m.perNight ? tile(x.money(m.perNight, m.currency), 'a night', st === 'upcoming' ? 'where you are staying' : 'where you stayed') : '') +
         (m.busiest ? tile(m.busiest.steps, 'on the busiest day', x.fmtDate(m.busiest.date)) : '') +
         (m.budget ? '<div class="tile wide"><span class="lbl">Budget: ' + e(x.money(m.budget.spent, m.budget.currency)) + ' of ' + e(x.money(m.budget.total, m.budget.currency)) + '</span>' +
           '<span class="mix"><i class="mix-flight" style="width:' + Math.min(100, 100 * m.budget.spent / m.budget.total).toFixed(1) + '%"></i></span></div>' : '') + '</div>' +
@@ -152,7 +161,7 @@
           (steps.length ? '<ul>' + steps.map(function (s, k) { var head = grouped && (k === 0 || steps[k - 1].sub !== s.sub) ? '<li class="tb-subhead">' + (s.sub ? e(s.subIcon || '•') + ' ' + e(s.subLabel || s.sub) : 'Other') + '</li>' : '', icon = s.kind === 'journey' ? '<canvas class="mi" data-mode="' + e(s.mode || 'walk') + '" width="34" height="34" aria-hidden="true"></canvas>' : (s.category ? x.catOf(s.category).icon : KICON[s.kind] || '•');
             return head + '<li class="tb-step k-' + e(s.kind) + '" id="step-' + e(s.id) + '"><span class="ico" aria-hidden="true">' + icon + '</span><div><span class="title">' + e(s.title) + '</span>' +
               (s.rating ? ' <span class="stars" aria-label="' + s.rating + ' stars">' + '★'.repeat(s.rating) + '</span>' : '') + '<br><span class="meta">' +
-              e([s.time, s.kind === 'journey' && s.mode ? x.modeOf(s.mode).label : s.subLabel ? (s.category ? x.catOf(s.category).one + ', ' : '') + s.subLabel + (s.subGuessed ? ' (auto)' : '') : (s.category ? x.catOf(s.category).one : s.kind), s.place && s.kind !== 'journey' ? s.place : '', s.detail, s.km ? D(s.km) : '',
+              e([ampm(s.time), s.kind === 'journey' && s.mode ? x.modeOf(s.mode).label : s.subLabel ? (s.category ? x.catOf(s.category).one + ', ' : '') + s.subLabel + (s.subGuessed ? ' (auto)' : '') : (s.category ? x.catOf(s.category).one : s.kind), s.place && s.kind !== 'journey' ? s.place : '', s.detail, s.km ? D(s.km) : '',
                 s.cost && s.cost.amount ? x.money(s.cost.amount, s.cost.currency || t.currency, s.date || true) + (s.cost.tax || s.cost.tip || s.cost.fees ? ' (incl. ' + [s.cost.tax ? 'tax ' + x.money(s.cost.tax, s.cost.currency) : '', s.cost.tip ? 'tip ' + x.money(s.cost.tip, s.cost.currency) : '', s.cost.fees ? 'fees ' + x.money(s.cost.fees, s.cost.currency) : ''].filter(Boolean).join(', ') + ')' : '') : ''].filter(Boolean).join(' · ')) + '</span>' +
               (s.budgetShare ? '<span class="tb-share" title="Share of the trip budget"><i style="width:' + Math.min(100, s.budgetShare * 100).toFixed(1) + '%"></i></span>' : '') +
               ((s.flags || []).length ? '<br>' + s.flags.map(function (f) { return '<span class="tb-flag">' + e(f) + '</span>'; }).join(' ') : '') +
@@ -173,7 +182,7 @@
   function itinerary(b) { var x = L(), t = b.trip;
     return [t.name + (t.start ? ' (' + x.fmtDate(t.start) + (t.end ? ' to ' + x.fmtDate(t.end) : '') + ')' : '')].concat(b.days.map(function (d) {
       return '\n' + (d.date ? (d.n > 0 ? 'Day ' + d.n + ', ' : '') + x.fmtDate(d.date) : 'Any day') + (d.steps.length ? '' : ': free day') + d.steps.map(function (s) {
-        return '\n- ' + [s.time, s.title, s.kind !== 'journey' ? s.place : '', s.detail].filter(Boolean).join(' · '); }).join(''); })).join('\n'); }
+        return '\n- ' + [ampm(s.time), s.title, s.kind !== 'journey' ? s.place : '', s.detail].filter(Boolean).join(' · '); }).join(''); })).join('\n'); }
   function copy(text, done) { var note = document.getElementById('tb-note');
     var ok = function () { if (note) note.textContent = done; }, bad = function () { if (note) note.textContent = 'Copying was blocked here; select the text below instead.'; var p = document.createElement('pre'); p.className = 'tb-copy'; p.textContent = text; root.appendChild(p); };
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(ok, bad); else bad(); }
