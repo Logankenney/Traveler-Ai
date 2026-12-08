@@ -427,6 +427,7 @@
 :where(html[data-theme="dark"]) .sp-pend { border: 1px solid var(--accent); background: var(--accent-soft); }
 :where(html[data-theme="dark"]) .sp-pend input, :where(html[data-theme="dark"]) .sp-pend select { border: 1px solid var(--rule); background: #2c2029; }
 :where(html[data-theme="dark"]) .sp-cal tr.sp-cal-it td { background: var(--bg-2); }
+:where(html[data-theme="dark"]) .sp-ev-b:hover, :where(html[data-theme="dark"]) .sp-ev-b:focus-visible { color: var(--accent); }
 :where(html[data-theme="dark"]) .sp-wx .small { color: var(--fg-2); }
 :where(html[data-theme="dark"]) .sp-wx-note { color: var(--fg-2); }
 :where(html[data-theme="dark"]) .sp-cal tr.sp-cal-it td.open { background: #2c2029; }
@@ -448,6 +449,17 @@
 :where(html[data-theme="dark"]) .sp-opts thead th { background: var(--bg-2); }
 :where(html[data-theme="dark"]) .sp-opts tr.sug td { color: var(--fg-2); }
 :where(html[data-theme="dark"]) .sp-opts tr.sug td b { color: var(--fg); }
+:where(html[data-theme="dark"]) .sp-tag { background: var(--bg-2); border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .sp-tag.on { background: var(--accent); border-color: var(--accent); color: #2c2029; }
+:where(html[data-theme="dark"]) .sp-tag.warn { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .sp-opts tr.on td { background: var(--accent-soft); }
+:where(html[data-theme="dark"]) .sp-kind span { border: 1px solid var(--rule); background: #2c2029; }
+:where(html[data-theme="dark"]) .sp-kind input:checked + span { background: var(--accent); border-color: var(--accent); color: #2c2029; }
+:where(html[data-theme="dark"]) .sp-kind input:focus-visible + span { outline: 2px solid var(--accent); }
+:where(html[data-theme="dark"]) .sp-f { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .sp-f input, :where(html[data-theme="dark"]) .sp-f select { color: var(--fg); }
+:where(html[data-theme="dark"]) .sp-stay-sum { background: var(--bg-2); }
+:where(html[data-theme="dark"]) .sp-rate input { border: 1px solid var(--rule); background: #2c2029; }
 :where(html[data-theme="dark"]) .sp-cost select { border: 1px solid var(--rule); background: #2c2029; }
 /* the theme's own: the header's ground, and the drawn journey icons (navy on paper) lifted to read on night */
 :where(html[data-theme="dark"]) .site-header { background: rgba(21,16,25,.82); }
