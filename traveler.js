@@ -325,8 +325,9 @@
     // Social is a tab that opens below (Logan 2026-12-07 07:40Z: "make social a tab that opens below")
     // everything social in it on my own profile (07:42Z: "for the social, move all to there"): links, friends, requests, editing
     var ns = c.s ? Object.keys(c.s).length : 0;
-    if (ns || (mine && c.fx)) h += '<details class="tp-fold"><summary>Social' + (ns ? ' <span class="small">' + ns + '</span>' : '') + tag('socials') + '</summary>' +
-      (ns ? '<div class="tp-socials">' + socialLinks(c.s) + '</div>' : '<p class="small">No social links yet.</p>') + (mine && c.fx ? c.fx : '') + '</details>';
+    // Social is always shown, with no drop-down (Logan 2026-12-08 02:27Z: "show the socials, do not make it hidden with a drop down")
+    if (ns || (mine && c.fx)) h += '<h3>Social' + (ns ? ' <span class="small">' + ns + '</span>' : '') + tag('socials') + '</h3>' +
+      (ns ? '<div class="tp-socials">' + socialLinks(c.s) + '</div>' : '<p class="small">No social links yet.</p>') + (mine && c.fx ? c.fx : '');
     if (c.st) h += (mine ? '<h3>Confirmed travel' + tag('stats') + '</h3>' : '') + tiles(c.st);
     if (c.bd) h += '<h3>Badges' + tag('badges') + '</h3>' + badgeList(c.bd);
     if (c.cc) h += '<h3>Countries' + tag('places') + '</h3>' + stamps(c.cc) + (c.ci && c.ci.length ? '<p class="small tp-cities">' + c.ci.map(esc).join(' · ') + '</p>' : '');

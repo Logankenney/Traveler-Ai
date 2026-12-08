@@ -14,7 +14,15 @@
 (function () {
   'use strict';
   var TA = window.TravelerAi, stage = document.getElementById('view-map'), cv = document.getElementById('route-map');
-  if (!TA || !TA._engine || !stage || !cv || !cv.parentNode || navigator.onLine === false || !webgl()) return;
+  if (!TA || !TA._engine || !stage || !cv || !cv.parentNode) return;
+  // MapLibre only (Logan 2026-12-08 02:25Z: "the map is still using the old antiquated map, only use openlibre on traveler
+  // ai"): the drawn map is never shown. Until the globe is up a note covers it (loading, no connection, no WebGL 2, or could
+  // not load, with Try again), and it goes once the globe shows.
+  var note = document.createElement('div'); note.className = 'tm-wait'; note.setAttribute('role', 'status'); cv.parentNode.insertBefore(note, cv.nextSibling);
+  function waitNote(msg, retry) { note.hidden = false; note.textContent = ''; var p = document.createElement('p'); p.textContent = msg; note.appendChild(p);
+    if (retry) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small'; b.textContent = 'Try again'; b.onclick = function () { waitNote('Loading the map…'); start(); }; note.appendChild(b); } }
+  if (!webgl()) { waitNote('The map needs WebGL 2, which this browser has turned off or does not have. Turn on hardware acceleration in the browser settings, or open Traveler Ai in a current browser.'); return; }
+  waitNote(navigator.onLine === false ? 'The map needs a connection. It loads by itself when you are back online.' : 'Loading the map…');
   var TILES = 'https://tiles.openfreemap.org/styles/', LOOKS = [['satellite', 'Satellite'], ['liberty', 'Map'], ['positron', 'Light'], ['dark', 'Night']],
       SAT = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg', DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
       LIGHT = '#5d9fd8', DARK = '#0b3d91', ORCHID = '#e05cd8', DASH = { boat: [2, 2], bicycle: [1.4, 1.4], walk: [0.6, 1.2] };
@@ -41,6 +49,8 @@
   function refused() { return false; }
   function start() {
     if (map || refused()) return;
+    if (navigator.onLine === false) { waitNote('The map needs a connection. It loads by itself when you are back online.'); return; }
+    waitNote('Loading the map…');
     if (!document.querySelector('link[href="vendor/maplibre/maplibre-gl.css"]')) {
       var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'vendor/maplibre/maplibre-gl.css'; document.head.appendChild(css);
     }
@@ -58,6 +68,7 @@
     clearInterval(lyr.t); Object.keys(lyr.btn).forEach(function (id) { lyr.btn[id].hidden = true; }); if (lyr.pop) lyr.pop.remove();
     clearTimeout(timer); stage.classList.remove('tm-globe'); TA.onFrame = null; if (styleBtn) styleBtn.hidden = true;
     if (map) { try { map.remove(); } catch (e) { /* already gone */ } map = null; } if (box) box.remove(); box = null; ready = false; pins = {}; rider = null; sig = null; madeKey = '';
+    waitNote(navigator.onLine === false ? 'The map needs a connection. It loads by itself when you are back online.' : 'The map did not load.', navigator.onLine !== false);
   }
   function wrap(x) { return ((x + 180) % 360 + 360) % 360 - 180; }
   function init() {
@@ -77,7 +88,7 @@
       if (map.setSky) try { map.setSky({ 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0] }); } catch (e) { /* older style spec */ }
       layers(); sig = null; madeKey = ''; frame(); Object.keys(lyr.on).forEach(function (id) { if (lyr.on[id]) addLayer(id); });   // a new look drops them: put them back
     });
-    function go() { if (ready || !map) return; ready = true; clearTimeout(timer); stage.classList.add('tm-globe'); TA.onFrame = frame; TA._engineAct.redraw(); layerKit(); lyr.t = setInterval(layerKit, 2000); }
+    function go() { if (ready || !map) return; ready = true; clearTimeout(timer); note.hidden = true; stage.classList.add('tm-globe'); TA.onFrame = frame; TA._engineAct.redraw(); layerKit(); lyr.t = setInterval(layerKit, 2000); }
     map.on('load', go);
     map.on('style.load', function () { setTimeout(function () { if (!ready && map && document.visibilityState === 'visible') go(); }, 4000); });   // tiles slow: show the globe anyway
     map.on('move', function (e) { if (e.originalEvent && !driving) manual(); });

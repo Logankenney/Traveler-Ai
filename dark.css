@@ -348,8 +348,6 @@
 :where(html[data-theme="dark"]) .tp-soc { background: #2c2029; }
 :where(html[data-theme="dark"]) .tp-soc:hover { color: var(--accent); }
 :where(html[data-theme="dark"]) .tp-soc small { color: var(--fg-2); }
-:where(html[data-theme="dark"]) .tp-fold > summary .small { color: var(--fg-2); }
-:where(html[data-theme="dark"]) .tp-fold > summary::after { color: var(--fg-2); }
 :where(html[data-theme="dark"]) .tp-subnav { background: var(--bg-2); }
 :where(html[data-theme="dark"]) .tp-subnav a { color: var(--fg); }
 :where(html[data-theme="dark"]) .tp-subnav a[aria-current="page"] { background: var(--bg); color: var(--accent); }
@@ -371,7 +369,6 @@
 :where(html[data-theme="dark"]) .pp-dlg { background: #2c1826; color: var(--fg); }
 :where(html[data-theme="dark"]) .pp-nav { background: #2c2029; color: var(--fg); }
 :where(html[data-theme="dark"]) .pp-ph { color: #9c8f77; }
-:where(html[data-theme="dark"]) .pp-pop { background: #1c190f; }
 :where(html[data-theme="dark"]) .pp-view { background: rgba(225,216,234,0.92); }
 :where(html[data-theme="dark"]) .pp-view .tm-x { color: #2c2029; }
 :where(html[data-theme="dark"]) .tp-dot { background: var(--accent); color: #2c2029; }
