@@ -157,7 +157,7 @@
   function addSpot(t, ty, f) { var x = X(), name = String(f.name || '').trim().slice(0, 80); if (!name) return null;
     var i = { id: x.uid(), tripId: t.id, category: ty.cat, name: name, place: String(f.place || '').slice(0, 120), date: '', endDate: '', cost: '', currency: t.currency || 'USD', rating: '',
       notes: String(f.notes || '').slice(0, 300), spot: ty.id, plan: f.pick ? '' : 'idea', slot: '', reserve: '', reserveBy: '', url: /^https:\/\//.test(f.url || '') ? String(f.url).slice(0, 300) : '' };
-    if (ty.sub) i.sub = ty.sub; if (f.voteAsk && TA.group && TA.group.votable(t)) i.voteAsk = true; if (f.mapId) i.mapId = String(f.mapId).slice(0, 40); if (+f.price >= 1 && +f.price <= 5) i.price = +f.price;
+    if (ty.sub) i.sub = ty.sub; if (f.voteAsk && TA.group && TA.group.votable(t)) i.voteAsk = true; if (f.mapId) i.mapId = String(f.mapId).slice(0, 40); if (+f.price >= 1 && +f.price <= 5) i.price = +f.price; var tg = feats(f); if (tg.length) i.tags = tg.slice(0, 10);
     if (f.lat != null && f.lon != null) { i.lat = Math.round(+f.lat * 1e5) / 1e5; i.lon = Math.round(+f.lon * 1e5) / 1e5; }
     var sb = suggestBooking(i); if (sb && sb.reserve) i.reserve = sb.reserve;
     x.db.items.push(i); x.save(); x.render(); return i; }
@@ -397,6 +397,8 @@
     var c = +i.cost; if (c > 0 && (!i.currency || i.currency === 'USD')) return { n: c < 15 ? 1 : c < 30 ? 2 : c < 60 ? 3 : c < 120 ? 4 : 5, est: true };
     var k = (typeOf(i) || ty || {}).id; return PRICE_BY[k] ? { n: PRICE_BY[k], est: true } : null; }
   function dollars(n) { return '$$$$$'.slice(0, n); }
+  function otUrl(t, i, d, s, c) { var at = pinned(i) ? [+i.lat, +i.lon] : c ? [c[1], c[2]] : null, tm = SLOT[s] && /^\d\d:\d\d$/.test(SLOT[s].time) ? SLOT[s].time : '19:00';
+    return 'https://www.opentable.com/s?term=' + encodeURIComponent(i.name) + '&covers=' + Math.max(1, Math.min(20, 1 + goers(t))) + (d ? '&dateTime=' + encodeURIComponent(d + 'T' + tm) : '') + (at ? '&latitude=' + (+at[0]).toFixed(4) + '&longitude=' + (+at[1]).toFixed(4) : ''); }
   function googleUrl(t, i) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(i.name + ', ' + (i.place || t.destination || '')); }
   var OSMS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'], osmAt = 0, NEAR_R = 1500, NEAR_WIDE = 4000, near = {}, nearBusy = {}, nearFail = {};
   var NEAR_Q = { breakfast: [['amenity', 'cafe'], ['shop', 'bakery']], lunch: [['amenity', 'restaurant|fast_food|food_court']], dinner: [['amenity', 'restaurant']], restaurants: [['amenity', 'restaurant']],
@@ -515,13 +517,29 @@
   function keepDraft() { var f = wrap && wrap.querySelector('[data-sp-addslot], .sp-fill [data-sp-addstay]'); if (!f || !pending) return; pending.draft = {};
     ['name', 'place', 'url', 'nights', 'nightly', 'notes', 'kind', 'find'].forEach(function (n) { var el = f.elements.namedItem(n); if (el) pending.draft[n] = el.value; }); }
   function fillCenter(t, d) { var x = X(), h = stayOn(t, d); return h && pinned(h) ? [h.place || h.name, +h.lat, +h.lon] : (h && h.place && x.place(h.place)) || x.place(t.destination) || null; }
+  var TASTE = ['sushi', 'ramen', 'soba', 'udon', 'tempura', 'yakitori', 'izakaya', 'kaiseki', 'japanese', 'french', 'italian', 'pizza', 'pasta', 'chinese', 'dim sum', 'korean', 'thai',
+    'vietnamese', 'indian', 'mexican', 'spanish', 'tapas', 'greek', 'turkish', 'lebanese', 'vegan', 'vegetarian', 'seafood', 'steak', 'burger', 'bbq', 'noodle', 'coffee', 'cafe', 'bakery', 'brunch',
+    'dessert', 'ice cream', 'wine', 'cocktail', 'beer', 'pub', 'bar', 'rooftop', 'market', 'museum', 'gallery', 'art', 'history', 'temple', 'shrine', 'church', 'castle', 'palace', 'garden', 'park',
+    'view', 'tower', 'zoo', 'aquarium', 'theatre', 'music', 'shopping', 'district', 'street', 'hike', 'beach'];
+  function feats(g) { var w = ' ' + fold([g.name, g.why, g.notes, (g.tags || []).join(' ')].join(' ')).replace(/[^a-z0-9$]+/g, ' ') + ' ', out = [];
+    TASTE.forEach(function (k) { if (w.indexOf(' ' + k + ' ') >= 0 || w.indexOf(' ' + k + 's ') >= 0) out.push(k); }); var p = +g.price; if (p >= 1 && p <= 5) out.push('$' + p);
+    if (/★|michelin/i.test(String(g.why || '') + String(g.notes || '') + (g.tags || []).join(' '))) out.push('michelin'); if (w.indexOf(' bib gourmand ') >= 0) out.push('bib gourmand'); return out; }
+  var taste = { at: '', w: null };
+  function tasteOf() { var x = X(), items = x.db.items || [], key = items.length + '|' + (items.length ? items[items.length - 1].id : ''); if (taste.at === key && taste.w) return taste.w;
+    var sum = {}, n = {}; items.forEach(function (i) { var r = +i.rating, sig = (i.plan === 'idea' ? 0.25 : 1) + (r >= 4 ? 2 : r && r <= 2 ? -2 : 0);
+      feats(i).forEach(function (f) { sum[f] = (sum[f] || 0) + sig; n[f] = (n[f] || 0) + 1; }); });
+    var w = {}; Object.keys(sum).forEach(function (f) { w[f] = sum[f] / (n[f] + 1); }); taste.at = key; taste.w = w; return w; }
+  function forYou(list) { var w = tasteOf(); if (!Object.keys(w).length) return list;
+    var sc = list.map(function (g, k) { var s = 0; feats(g).forEach(function (f) { s += w[f] || 0; }); return { g: g, s: s, k: k }; });
+    sc.sort(function (a, b) { return b.s - a.s || a.k - b.k; });
+    return sc.map(function (q, k) { return k === 0 && q.s >= 1 && String(q.g.why || '').indexOf('For you') !== 0 ? Object.assign({}, q.g, { why: 'For you' + (q.g.why ? ' · ' + q.g.why : '') }) : q.g; }); }
   function fillSug(t, ty, d) { var taken0 = {};
     if (mich.on && MEAL.test(ty.id) && TA.michelin && TA.michelin.around) { spotsOf(t, true).forEach(function (i) { taken0[i.name.toLowerCase()] = 1; });
       return TA.michelin.around(fillCenter(t, d), mich.min).filter(function (r) { return michOk(r) && !taken0[r.name.toLowerCase()]; }).slice(0, 6).map(michSug); }
     var own = suggest(t, ty), have = {}; own.forEach(function (g) { have[g.name.toLowerCase()] = 1; });
     var taken = {}; spotsOf(t, true).forEach(function (i) { taken[i.name.toLowerCase()] = 1; });
-    var c = fillCenter(t, d), j = mapAi(ty, c), more = j ? eatSug(j, ty, c) : mai[c ? maiKey(c) : ''] === null || !TA.eats || !EATS.test(ty.id) ? wikiNear(ty, c).concat(nearby(ty, c)) : [];
-    var on = j && (eat.cuisine || eat.price || eat.stars || eat.bib || eat.green), got = (!j ? own : on ? [] : own.slice(0, 2)).concat(more.filter(function (g) { return !have[g.name.toLowerCase()] && !taken[g.name.toLowerCase()]; })).slice(0, 6);
+    var c = fillCenter(t, d), j = mapAi(ty, c), more = j ? eatSug(j, ty, c) : mai[c ? maiKey(c) : ''] === null || !TA.eats || !EATS.test(ty.id) ? nearby(ty, c).concat(wikiNear(ty, c)) : [];
+    var on = j && (eat.cuisine || eat.price || eat.stars || eat.bib || eat.green), got = forYou((!j ? own : on ? [] : own.slice(0, 2)).concat(more.filter(function (g) { return !have[g.name.toLowerCase()] && !taken[g.name.toLowerCase()]; }))).slice(0, 6);
     if (got.length < 3 && !on) ideas(t, ty, stayOn(t, d)).forEach(function (g) { var n = g.name.toLowerCase(); if (got.length < 3 && !taken[n] && !got.some(function (q) { return q.name.toLowerCase() === n; })) got.push(g); });
     return got; }
   function fillPanel(t, p, k) { cloudVotes(t); var x = X(), e = x.esc, d = pending.date, s = pending.slot, tys = slotTypes(s), ty = BY[pending.type] && tys.indexOf(BY[pending.type]) >= 0 ? BY[pending.type] : tys[0];
@@ -539,7 +557,7 @@
         '<td><ul class="sp-tips">' + tips(t, ty, s, d, i, fh).map(function (q) { return '<li>' + e(q) + '</li>'; }).join('') + '</ul></td>' +
         '<td>' + (isSug ? '<button type="button" class="btn small ghost" data-sp-psug="' + n + '">Add as option</button>'
           : (i.plan === 'idea' ? '<button type="button" class="btn small" data-sp-choose>Choose</button> ' : '') +
-            (i.reserve === 'confirmed' ? '<span class="pill">Booked</span>' : i.reserve === 'requested' ? '<span class="pill">Rova is booking</span>' : i.plan !== 'idea' ? '<button type="button" class="btn small ghost" data-sp-rbook>Have Rova book</button>' : '')) + '</td></tr>'; };
+            (i.reserve === 'confirmed' ? '<span class="pill">Booked</span>' : i.reserve === 'requested' ? '<span class="pill">Rova is booking</span>' : i.plan !== 'idea' ? '<button type="button" class="btn small ghost" data-sp-rbook>Have Rova book</button>' : '')) + (EATS.test(ty.id) ? ' <a class="small sp-ot" href="' + e(otUrl(t, i, d, s, hp)) + '" target="_blank" rel="noopener noreferrer">OpenTable</a>' : '') + '</td></tr>'; };
     var mem = members(t), legend = mem.map(function (m) { return '<span class="sp-key"><span class="sp-dot" style="--c:' + colorOf(t, m.who) + '"></span> ' + e(first(m)) + '</span>'; }).join(' ');
     setTimeout(function () { mapUpdate(t, d, s, ty, opts, sug, hotel, hp); }, 0);
     return '<section class="sp-pend sp-fill" data-sp-fill aria-label="Fill this part of the day"><div class="sp-fill-h"><b>Day ' + (k + 1) + ' · ' + e(dayDate(d)) + ' · ' + e(SLOT[s].label) + ' (' + ampm(SLOT[s].time) + ')</b>' +
