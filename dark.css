@@ -417,6 +417,7 @@
 :where(html[data-theme="dark"]) .sp-cal td.open { background: #2c2029; }
 :where(html[data-theme="dark"]) .sp-cal td.shut { background: var(--bg-2); color: var(--fg-2); }
 :where(html[data-theme="dark"]) .sp-cal td.on { outline: 2px solid var(--accent); }
+:where(html[data-theme="dark"]) .sp-cal .sp-chip:hover { outline: 1px solid var(--accent); }
 :where(html[data-theme="dark"]) .sp-plus { color: var(--accent); border: 1px dashed var(--accent); }
 :where(html[data-theme="dark"]) .sp-plus:hover, :where(html[data-theme="dark"]) .sp-plus:focus-visible { background: var(--accent-soft); }
 :where(html[data-theme="dark"]) .sp-row-e { color: var(--fg-2); }
@@ -432,6 +433,9 @@
 :where(html[data-theme="dark"]) .sp-cal tr.sp-cal-it td.open { background: #2c2029; }
 :where(html[data-theme="dark"]) .sp-cal tr.sp-cal-go th, :where(html[data-theme="dark"]) .sp-cal tr.sp-cal-go td { color: var(--fg-2); background: #161616; }
 :where(html[data-theme="dark"]) .sp-cal tr.sp-cal-go .sp-cal-c { background: #161616; }
+:where(html[data-theme="dark"]) .sp-go.chosen { color: var(--fg); }
+:where(html[data-theme="dark"]) .sp-go-e { color: var(--accent); border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .sp-go-e:hover, :where(html[data-theme="dark"]) .sp-go-e:focus-visible, :where(html[data-theme="dark"]) .sp-cal tr.sp-cal-go.on .sp-go-e { background: var(--accent-soft); border-color: var(--accent); }
 :where(html[data-theme="dark"]) .sp-tz { color: var(--fg-2); }
 :where(html[data-theme="dark"]) .sp-map { border: 1px solid var(--rule); background: #231921; }
 :where(html[data-theme="dark"]) .sp-dot { background: var(--c, var(--accent)); }

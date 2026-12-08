@@ -237,11 +237,15 @@
   function chip(i, t) { var x = X(), e = x.esc, ty = typeOf(i), n = votesOn(t, i);
     return '<span class="sp-chip' + (i.plan === 'idea' ? ' idea' : '') + (mich.on && !michOk(michOf(i)) ? ' dim' : '') + '" data-sp="' + e(i.id) + '">' + ty.icon + ' ' + e(i.name) + michBadge(i) + (i.reserve === 'confirmed' ? ' <span class="sp-ok" title="Booked">✓</span>' : i.reserve === 'needed' ? ' <span class="sp-warn" title="Needs booking">!</span>' : '') + (n ? ' <span class="small">👍' + n.up + '</span>' : '') + '</span>'; }
   // Logan 2026-12-07 04:35Z: "By category" and the Arrange my days button removed; "default always show chronilogically": the page always opens on Day by day
+  // "stays to book" (Logan 2026-12-08 05:21Z: "show as stays to book and base it on the stays for each night being filled"):
+  // the nights of the trip with no stay on the Stays row yet; things to book besides stays keep their count on the Bookings view
+  function staysOpen(t, p) { var P = TA.plan && TA.plan.days ? TA.plan.days(t) : null, has = {}; if (P) P.forEach(function (d) { has[d.date] = !!d.stay; });
+    return p.days.filter(function (d, k) { return k < p.days.length - 1 && !(P ? has[d.date] : stayOn(t, d.date)); }).length; }
   function head(t, p) { var x = X(), e = x.esc, all = spotsOf(t), ideas = all.filter(function (i) { return i.plan === 'idea'; }).length, bk = bookings(t).filter(function (b) { return b.open; }).length, nv = all.filter(function (i) { return i.voteAsk; }).length;
     var st = x.tripStatus(t), gaps = p.flags.filter(function (f) { return f.kind === 'gap'; }).length;
     return '<div class="tb-head"><div><h2 id="sp-h">' + e(t.name) + ': Daily Itinerary</h2><p class="small">' + e([x.tripRoute(t).join(' → '), t.start ? x.fmtDate(t.start) + (t.end ? ' to ' + x.fmtDate(t.end) : '') : 'dates not set'].filter(Boolean).join(' · ')) +
       (st === 'upcoming' && t.start ? ' · in ' + x.daysBetween(x.today(), t.start) + ' days' : '') + '</p></div><div class="tb-acts"><a class="btn small ghost" href="#trip/' + encodeURIComponent(t.id) + '">Trip breakdown</a><button class="btn small ghost" data-sp-copy>Copy day plan</button></div></div>' +
-      '<div class="sp-stats"><div><b>' + (all.length - ideas) + '</b><span>picked</span></div><div><b>' + ideas + '</b><span>ideas</span></div><div><b>' + bk + '</b><span>to book</span></div><div><b>' + gaps + '</b><span>meals open</span></div></div>' +
+      '<div class="sp-stats"><div><b>' + (all.length - ideas) + '</b><span>picked</span></div><div><b>' + ideas + '</b><span>ideas</span></div><div><b>' + staysOpen(t, p) + '</b><span>' + (staysOpen(t, p) === 1 ? 'stay to book' : 'stays to book') + '</span></div><div><b>' + gaps + '</b><span>meals open</span></div></div>' +
       '<div class="sp-views" role="tablist">' + [['days', 'Day by day'], ['book', 'Bookings' + (bk ? ' (' + bk + ')' : '')]].concat(TA.group && TA.group.votable(t) ? [['votes', 'Votes' + (nv ? ' (' + nv + ')' : '')]] : []).map(function (v) {
         return '<button type="button" role="tab" class="btn small' + (view === v[0] ? '' : ' ghost') + '" aria-selected="' + (view === v[0]) + '" data-sp-view="' + v[0] + '">' + e(v[1]) + '</button>'; }).join('') + '</div>' + (view === 'days' ? michBar() : ''); }
   function cats(t, p) { var x = X(), e = x.esc, all = spotsOf(t), nDays = p.days.length, up = TA.group && TA.group.votable(t);
@@ -406,7 +410,7 @@
       '<input name="name" placeholder="Name" maxlength="80" required aria-label="Name" value="' + e(dr.name || '') + '"><input name="place" placeholder="Place (optional)" maxlength="120" aria-label="Place" value="' + e(dr.place || '') + '"><input name="url" placeholder="Link (optional)" maxlength="300" aria-label="Link" value="' + e(dr.url || '') + '">' +
       '<span class="small" data-sp-pinnote>' + (pending.pin ? '📍 Pinned on the map' : 'Tap the map to pin it') + '</span>' +
       '<span class="sp-fill-btns"><button class="btn small">Add option</button><button type="button" class="btn small ghost" data-sp-addpick>Add and choose</button></span></form></div>' +
-      '<div class="sp-opts-wrap"><table class="sp-opts"><thead><tr><th scope="col">Option</th><th scope="col">From the hotel</th><th scope="col">Ways there</th><th scope="col">Cost</th><th scope="col">Google</th><th scope="col">Timing tips</th><th scope="col">Booking</th></tr></thead><tbody>' +
+      goStrip(t, p, k, s) + '<div class="sp-opts-wrap"><table class="sp-opts"><thead><tr><th scope="col">Option</th><th scope="col">From the hotel</th><th scope="col">Ways there</th><th scope="col">Cost</th><th scope="col">Google</th><th scope="col">Timing tips</th><th scope="col">Booking</th></tr></thead><tbody>' +
       opts.map(function (i) { return row(i, false); }).join('') + sug.map(function (g, n) { return row(g, true, n); }).join('') +
       (!opts.length && !sug.length ? '<tr><td colspan="7" class="small">No options yet: add one above, or several to compare and vote on.</td></tr>' : '') + '</tbody></table></div></section>'; }
   // the map, kept between draws (MapLibre and OpenFreeMap tiles, as on the Travel Map): the hotel, each option in the colour of
@@ -472,7 +476,7 @@
     var open = 0; p.days.forEach(function (d) { SLOTS.forEach(function (s) { if (!d.slots[s[0]].length && slotOpen(t, d.date, s[0])) open++; }); });
     return '<div class="sp-arr"><span class="small">' + open + ' open slot' + (open === 1 ? '' : 's') + ' across ' + p.days.length + ' day' + (p.days.length === 1 ? '' : 's') +
       '. Press Open on any slot to fill it.</span></div>' +
-      (p.loose.length ? '<p class="small">Not on a day yet: ' + p.loose.map(function (i) { return chip(i, t); }).join(' ') + '</p>' : '') + michPanel(t, p) + addPanel(t, p) +
+      (p.loose.length ? '<p class="small">Not on a day yet: ' + p.loose.map(function (i) { return chip(i, t); }).join(' ') + '</p>' : '') + michPanel(t, p) + addPanel(t, p) + (goEdit && !pending ? goPanel(t, p) : '') +
       '<div class="sp-cal-wrap"><table class="sp-cal"><thead><tr><th scope="col" class="sp-cal-c">Part of the day<br><span class="small sp-tz">local time' + tzOf(t) + '</span></th>' + p.days.map(function (d, k) { var tr = d.travel;
         return '<th scope="col"><span class="sp-cal-d">Day ' + (k + 1) + '</span>' + wx(t, d.date, itin[d.date] && itin[d.date].where) + '<br>' + e(dayDate(d.date)) + (itin[d.date] && itin[d.date].where ? '<br><span class="small">in ' + e(itin[d.date].where) + '</span>' : '') + (tr.landAt ? '<br><span class="pill">lands ' + e(ampm(tr.landAt)) + '</span>' : '') + (tr.leaveAt ? '<br><span class="pill">leaves ' + e(ampm(tr.leaveAt)) + '</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
       // "Stays" (Logan 07:15Z: "Change the journeys and stays label to just stays and add the feature to open and add there as
@@ -499,11 +503,61 @@
       (s && own ? '<button type="button" class="btn small ghost" data-sp-rowhide="' + s[0] + '"' + (used ? ' disabled title="Move or set aside what is on this row first"' : '') + '>Hide row</button>' : '') + '</span></form>'; }
   // the travel row between two parts of the day: from the last spot before it to the first spot after it, that day
   function tzOf(t) { var W = TA.weather, pl = W && W.tz && X().place(t.destination), z = pl ? W.tz(pl[1], pl[2]) : ''; return z ? ' (' + X().esc(z) + ')' : ''; }
-  function travelRow(t, p, n) { var e = X().esc;
-    return '<tr class="sp-cal-go"><th scope="row" class="sp-cal-c"><span class="small">Travel</span></th>' + p.days.map(function (d) {
-      var a = null, b = d.slots[SLOTS[n][0]][0]; for (var j = n - 1; j >= 0 && !a; j--) { var l = d.slots[SLOTS[j][0]]; if (l.length) a = l[l.length - 1]; }
+  // ---- travel between two parts of the day, chosen by the traveller ----------------------------------------------------
+  // Logan 2026-12-08 05:16Z: "add a travel edit button for each travel row in the daily itinerary that integrates into the
+  // above and below actions as options as well". Each Travel row has an Edit button: it opens that row for every day, with
+  // the spot above, the spot below and the ways between them (walk, transit, taxi or car with their estimated time and
+  // fare, bike, own car, other), minutes of the traveller's own and a note; a day with nothing above or below offers to
+  // open that part of the day. The same choice is offered inside the fill window of the part of the day above and of the
+  // one below ("Getting here", "Going on"). Kept with the trip's log as one flat setting, id "travel:<trip>", its value
+  // JSON: "<date>|<row below>" -> [way, minutes, note]. With no choice the row shows the estimate as before.
+  var goEdit = '', WAYS = [['walk', '🚶', 'Walk'], ['transit', '🚇', 'Transit'], ['taxi', '🚕', 'Taxi or car'], ['bike', '🚲', 'Bike'], ['drive', '🚗', 'Own car'], ['other', '🧭', 'Other']];
+  function goAll(t) { var r = X().db.settings.filter(function (q) { return q.id === 'travel:' + t.id; })[0], v = null, out = {}; try { v = r ? JSON.parse(r.value) : null; } catch (e) { v = null; }
+    if (v && typeof v === 'object') Object.keys(v).slice(0, 400).forEach(function (k) { var c = v[k]; if (!/^\d{4}-\d\d-\d\d\|[a-z0-9]{1,16}$/.test(k) || !Array.isArray(c)) return;
+      var w = WAYS.some(function (q) { return q[0] === c[0]; }) ? c[0] : '', m = Math.max(0, Math.min(1440, Math.round(+c[1] || 0))), nt = String(c[2] || '').slice(0, 80); if (w || m || nt) out[k] = [w, m, nt]; });
+    return out; }
+  function goSave(t, key, c) { var x = X(), id = 'travel:' + t.id, r = x.db.settings.filter(function (q) { return q.id === id; })[0], v = goAll(t);
+    if (!c || (!c[0] && !c[1] && !c[2])) delete v[key]; else v[key] = c;
+    var val = JSON.stringify(v); if (r) r.value = val; else x.db.settings.push({ id: id, value: val }); x.save(); }
+  // the spots a travel row joins on a day: the last one above it and the first one in the part of the day below it
+  function goEnds(d, n) { var a = null, b = d.slots[SLOTS[n][0]][0]; for (var j = n - 1; j >= 0 && !a; j--) { var l = d.slots[SLOTS[j][0]]; if (l.length) a = l[l.length - 1]; } return { a: a, b: b }; }
+  // every way between two spots: the three estimated ones when both have a place on the map, then bike, own car and other
+  function goWays(a, b) { var km = a && b ? gap(a, b) : null, est = {}, mi = km == null ? 0 : km * 0.621371;
+    ways(km).forEach(function (w) { est[w[1] === 'Walk' ? 'walk' : w[1] === 'Transit' ? 'transit' : 'taxi'] = w; });
+    return WAYS.map(function (w) { var q = est[w[0]], m = q ? q[2] : km == null ? 0 : w[0] === 'bike' ? Math.max(1, Math.round(mi / 9 * 60)) : w[0] === 'drive' ? mins(km, 'car') : w[0] === 'walk' ? mins(km, 'walk') : w[0] === 'transit' ? mins(km, 'transit') : 0;
+      return { id: w[0], icon: w[1], label: w[2], min: m, fare: q ? q[3] : w[0] === 'walk' || w[0] === 'bike' ? 'free' : '' }; }); }
+  function goChosen(t, d, n) { var c = goAll(t)[d.date + '|' + SLOTS[n][0]]; if (!c) return null; var en = goEnds(d, n), w = goWays(en.a, en.b).filter(function (q) { return q.id === c[0]; })[0] || { id: '', icon: '🧭', label: 'Travel', min: 0, fare: '' };
+    var m = c[1] || w.min; return { way: w, min: m, own: !!c[1], note: c[2], text: [w.label + (m ? ' ' + fmtMin(m) : ''), !c[1] && w.fare ? '(' + w.fare + ')' : ''].filter(Boolean).join(' ') }; }
+  function goSelect(t, d, n) { var en = goEnds(d, n), c = goAll(t)[d.date + '|' + SLOTS[n][0]] || ['', 0, ''], est = en.a && en.b ? hop(en.a, en.b) : null;
+    return '<select data-sp-goway="' + d.date + '|' + SLOTS[n][0] + '" aria-label="How you get from ' + X().esc(en.a ? en.a.name : 'the part of the day above') + ' to ' + X().esc(en.b ? en.b.name : 'the part of the day below') + '"><option value="">' + (est ? 'Rova\'s estimate: ' + X().esc(est.text) : 'Not chosen') + '</option>' +
+      goWays(en.a, en.b).map(function (w) { return '<option value="' + w.id + '"' + (c[0] === w.id ? ' selected' : '') + '>' + w.icon + ' ' + w.label + (w.min ? ' · ' + fmtMin(w.min) : '') + (w.fare ? ' (' + w.fare + ')' : '') + '</option>'; }).join('') + '</select>'; }
+  function goPanel(t, p) { var x = X(), e = x.esc, n = -1; SLOTS.forEach(function (s, k) { if (s[0] === goEdit) n = k; }); if (n < 1) { goEdit = ''; return ''; }
+    var all = goAll(t);
+    return '<section class="sp-pend sp-fill sp-gop" data-sp-gopanel aria-label="Edit travel"><div class="sp-fill-h"><b>Travel before ' + e(SLOTS[n][1]) + ' (' + ampm(SLOTS[n][2]) + ')</b><button type="button" class="btn small ghost" data-sp-goedit="">Close</button></div>' +
+      '<p class="small">How you get from the spot above to the spot below, day by day. Times and fares are estimates; type your own minutes to replace one.</p>' +
+      '<div class="sp-opts-wrap"><table class="sp-opts sp-got"><thead><tr><th scope="col">Day</th><th scope="col">From (above)</th><th scope="col">To (below)</th><th scope="col">Way</th><th scope="col">Minutes</th><th scope="col">Note</th></tr></thead><tbody>' +
+      p.days.map(function (d, k) { var en = goEnds(d, n), key = d.date + '|' + SLOTS[n][0], c = all[key] || ['', 0, ''], up = '';
+        for (var j = n - 1; j >= 0 && !up; j--) if (slotOpen(t, d.date, SLOTS[j][0])) up = SLOTS[j][0];
+        var open = function (sid, label) { return sid && slotOpen(t, d.date, sid) ? '<button type="button" class="sp-plus" data-sp-slotadd="' + d.date + '|' + sid + '" aria-label="Open ' + e(label) + ', ' + e(x.fmtDate(d.date)) + '">Open</button> <span class="small">' + e(label) + '</span>' : '<span class="small">–</span>'; };
+        return '<tr><td><b>Day ' + (k + 1) + '</b><br><span class="small">' + e(dayDate(d.date)) + '</span></td>' +
+          '<td>' + (en.a ? typeOf(en.a).icon + ' ' + e(en.a.name) : open(up, up ? SLOT[up].label : '')) + '</td><td>' + (en.b ? typeOf(en.b).icon + ' ' + e(en.b.name) : open(SLOTS[n][0], SLOTS[n][1])) + '</td>' +
+          '<td>' + goSelect(t, d, n) + '</td><td><input type="number" min="0" max="1440" step="1" inputmode="numeric" data-sp-gomin="' + key + '" value="' + (c[1] || '') + '" placeholder="est." aria-label="Your own minutes, day ' + (k + 1) + '"></td>' +
+          '<td><input data-sp-gonote="' + key + '" maxlength="80" value="' + e(c[2]) + '" placeholder="Line, ticket, where to meet" aria-label="Note, day ' + (k + 1) + '"></td></tr>'; }).join('') + '</tbody></table></div></section>'; }
+  // the travel row between two parts of the day: from the last spot before it to the first spot after it, that day; the
+  // traveller's own choice when there is one, else the estimate
+  function travelRow(t, p, n) { var e = X().esc, on = goEdit === SLOTS[n][0];
+    return '<tr class="sp-cal-go' + (on ? ' on' : '') + '"><th scope="row" class="sp-cal-c"><span class="small">Travel</span> <button type="button" class="sp-go-e" data-sp-goedit="' + (on ? '' : SLOTS[n][0]) + '" aria-expanded="' + on + '" aria-label="Edit travel before ' + e(SLOTS[n][1]) + '">' + (on ? 'Close' : 'Edit') + '</button></th>' + p.days.map(function (d) {
+      var en = goEnds(d, n), a = en.a, b = en.b, c = goChosen(t, d, n);
+      if (c) return '<td><span class="sp-go chosen" title="' + (a && b ? 'From ' + e(a.name) + ' to ' + e(b.name) + ': your choice' : 'Your choice') + '"><span aria-hidden="true">' + c.way.icon + '</span> ' + e(c.text) + (c.note ? ' · ' + e(c.note) : '') + '</span></td>';
       var h = a && b ? hop(a, b) : null;
       return '<td>' + (h ? '<span class="sp-go' + (h.guess ? ' guess' : '') + '" title="From ' + e(a.name) + ' to ' + e(b.name) + (h.guess ? ' (add a map pin to each for a better estimate)' : ' (an estimate)') + '"><span aria-hidden="true">' + h.icon + '</span> ' + e(h.text) + '</span>' : '<span class="sp-go-none" aria-hidden="true">↓</span>') + '</td>'; }).join('') + '</tr>'; }
+  // inside the fill window of a part of the day: how to get here from the spot above, and on to the next spot below
+  function goStrip(t, p, k, s) { var d = p.days[k], e = X().esc, n = -1, m = -1; SLOTS.forEach(function (q, j) { if (q[0] === s) n = j; }); if (n < 0 || !d) return '';
+    if (!d.slots[s].length) return '<p class="small sp-gos">Travel: choose an option below, then set how you get here and where you go on.</p>';
+    for (var j = n + 1; j < SLOTS.length && m < 0; j++) if (d.slots[SLOTS[j][0]].length) m = j;
+    var here = n > 0 && goEnds(d, n).a ? goEnds(d, n) : null, on = m > 0 ? goEnds(d, m) : null;
+    if (!here && !on) return '<p class="small sp-gos">Travel: nothing else is on this day yet, so there is no way to choose.</p>';
+    return '<div class="sp-gos" data-sp-gostrip><b class="small">Travel</b>' + (here ? '<label class="small">Getting here from ' + e(here.a.name) + ' ' + goSelect(t, d, n) + '</label>' : '') + (on ? '<label class="small">Going on to ' + e(on.b.name) + ' ' + goSelect(t, d, m) + '</label>' : '') + '</div>'; }
   function bookView(t) { var x = X(), e = x.esc, b = bookings(t);
     var hint = spotsOf(t).filter(function (i) { var s = suggestBooking(i); return i.plan !== 'idea' && !i.reserve && s && s.reserve; });
     return '<p class="small">Rova never books, pays or sends anything: each spot\'s own link does the booking. Mark it booked here and the plan knows.</p>' +
@@ -523,6 +577,10 @@
   function done() { var x = X(); x.save(); x.render(); show(cur); }
   function onClick(ev) { var b = ev.target.closest('button, [data-sp]'); if (!b) return; var t = tripOf(cur); if (!t) return; var i = item(b), x = X();
     if (b.dataset.spView) { view = b.dataset.spView; return show(cur); }
+    if (b.dataset.spGoedit != null) { goEdit = b.dataset.spGoedit; pending = null; return show(cur); }
+    // a spot on the day calendar opens its part of the day: its options, its booking and its travel
+    if (b.dataset.sp && b.closest('.sp-cal')) { var ci = x.db.items.filter(function (q) { return q.id === b.dataset.sp; })[0];
+      if (ci && ci.date && SLOT[ci.slot || (typeOf(ci) || { slots: [''] }).slots[0]]) { var cs = ci.slot || typeOf(ci).slots[0]; pending = pending && pending.date === ci.date && pending.slot === cs ? null : { date: ci.date, slot: cs, type: '' }; return show(cur); } return; }
     if (b.dataset.spRowedit != null) { rowEdit = b.dataset.spRowedit; show(cur); var rf = wrap.querySelector('.sp-row-f [name="label"]'); if (rf) { rf.focus(); rf.select(); } return; }
     if (b.dataset.spRowreset) { var rv0 = rowsOf(t); delete rv0.n[b.dataset.spRowreset]; saveRows(t, rv0); rowEdit = ''; return show(cur); }
     if (b.dataset.spRowhide) { var rv1 = rowsOf(t), hid = b.dataset.spRowhide; if (spotsOf(t, true).some(function (q) { return q.slot === hid; })) return;
@@ -552,7 +610,11 @@
     if (b.hasAttribute('data-sp-archive')) { i.archived = true; return done(); }
     if (b.hasAttribute('data-sp-needs')) { i.reserve = 'needed'; return done(); }
     if (b.hasAttribute('data-sp-remind')) { var bk = bookings(t).filter(function (o) { return o.i.id === i.id; })[0]; if (bk && remind(t, i, bk.by)) done(); b.textContent = 'Reminder set'; b.disabled = true; } }
-  function onChange(ev) { var el = ev.target; if (el.hasAttribute('data-sp-ptype') && pending) { pending.type = el.value; return show(cur); } var i = item(el); if (!i) return;
+  function onChange(ev) { var el = ev.target; if (el.hasAttribute('data-sp-ptype') && pending) { pending.type = el.value; return show(cur); }
+    var gk = el.getAttribute('data-sp-goway') || el.getAttribute('data-sp-gomin') || el.getAttribute('data-sp-gonote');
+    if (gk) { var gt = tripOf(cur); if (!gt) return; var gc = goAll(gt)[gk] || ['', 0, ''];
+      if (el.hasAttribute('data-sp-goway')) gc[0] = el.value; else if (el.hasAttribute('data-sp-gomin')) gc[1] = Math.max(0, Math.min(1440, Math.round(+el.value || 0))); else gc[2] = String(el.value || '').trim().slice(0, 80);
+      keepDraft(); goSave(gt, gk, gc); return show(cur); } var i = item(el); if (!i) return;
     if (el.hasAttribute('data-sp-price')) { if (el.value) i.price = +el.value; else delete i.price; return done(); }
     if (el.hasAttribute('data-sp-day')) i.date = el.value; else if (el.hasAttribute('data-sp-slot')) i.slot = el.value;
     else if (el.hasAttribute('data-sp-reserve')) { i.reserve = el.value; if (el.value === 'needed' && !i.reserveBy && i.date) i.reserveBy = addDays(i.date, -((suggestBooking(i) || {}).days || 3)); } else return;
