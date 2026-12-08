@@ -493,7 +493,7 @@
     // ideas and set-aside spots live in Plan the days (spots.js), not in the trip's log
     var items = db.items.filter(function (i) { return i.tripId === t.id && i.plan !== 'idea' && !i.archived && (catFilter === 'all' || i.category === catFilter); }).sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); });
     var html = '<button class="link" id="back">← All trips</button>' +
-      '<div class="detail-head"><div><h3>' + esc(t.name) + ' <span class="pill ' + st + '">' + STATUS[st] + '</span></h3><div class="meta">' + esc(tripRoute(t).join(' → ')) +
+      '<div class="detail-head"><div><h3 class="trip-name">' + esc(t.name) + ' <span class="pill ' + st + '">' + STATUS[st] + '</span></h3><div class="meta">' + esc(tripRoute(t).join(' → ')) +
       (t.start ? ' · ' + esc(fmtDate(t.start)) : '') + (t.end ? ' to ' + esc(fmtDate(t.end)) : '') + '</div>' +
       savedNote(t) + finalNote(t) + (t.notes ? '<p class="small">' + esc(t.notes) + '</p>' : '') + '</div>' +
       '<div class="acts">' + (!isFinal(t)   // Logan 2026-12-07 04:28Z and 05:48Z: planned on the map until finalized; the route plays once it is
@@ -501,7 +501,8 @@
         : '<button class="btn small" id="map-this-trip">Play route on map</button>') + ' <button class="btn small ghost" id="edit-trip">Edit trip</button> <button class="btn small ghost" id="save-trip">Save Trip</button></div></div>' +   // was Delete trip (Logan 2026-12-07 05:02Z "change purple box to Save Trip")
       '<div class="totals"><span>Total <b>' + esc(moneyList(c.all, true)) + '</b></span>' + CATS.filter(function (k) { return c.by[k.id]; }).map(function (k) { return '<span>' + k.icon + ' ' + esc(k.label) + ' <b>' + esc(moneyList(c.by[k.id], true)) + '</b></span>'; }).join('') + '</div>' +
       (Object.keys(c.subs).length ? '<div class="totals subs" aria-label="Spend by sub-category">' + subTotals(c.subs, null, true) + '</div>' : '') +
-      '<div class="sub"><div class="detail-head"><h3>Journeys</h3><button class="btn small" id="add-leg">Add a journey</button></div>' + legRows(legs, true) + '</div>' +
+      // no Journeys section here (Logan 2026-12-08 04:59Z: "remove journeys from trip page. move it to tab within the past trips in
+      // the user profile"): past journeys are on the Profile under Past trips; every journey stays on the Travel Log and the Daily Itinerary
       '<div class="sub"><div class="detail-head"><h3>Trip log</h3><button class="btn small" id="add-item">Add</button></div>' +
       '<div class="cats" role="group" aria-label="Filter by kind"><button data-cat="all" aria-pressed="' + (catFilter === 'all') + '">All</button>' +
       CATS.map(function (k) { return '<button data-cat="' + k.id + '" aria-pressed="' + (catFilter === k.id) + '">' + k.icon + ' ' + esc(k.label) + '</button>'; }).join('') + '</div>' +

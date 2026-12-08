@@ -372,6 +372,22 @@
       tile(dist(st.km), 'travelled') + tile(st.j, st.j === 1 ? 'journey' : 'journeys') + tile(st.t, st.t === 1 ? 'trip' : 'trips') + (st.y ? tile(st.y, 'travelling since') : '') + '</div>'; }
   function badgeList(ids) { var on = BADGES.filter(function (b) { return ids.indexOf(b[0]) >= 0; }); return on.length ? '<div class="tp-badges">' + on.map(function (b) { return '<span class="tp-badge" title="' + esc(b[3]) + '"><span aria-hidden="true">' + b[1] + '</span> ' + esc(b[2]) + '</span>'; }).join('') + '</div>' : '<p class="small">No badges yet.</p>'; }
   function stamps(cc) { return cc.length ? '<div class="tp-stamps">' + cc.map(function (k) { return '<span class="tp-stamp" title="' + esc(countryName(k)) + '"><span aria-hidden="true">' + flag(k) + '</span> ' + esc(countryName(k)) + '</span>'; }).join('') + '</div>' : '<p class="small">No countries yet.</p>'; }
+  // Journeys, a tab within Past trips on my own profile (Logan 2026-12-08 04:59Z: "remove journeys from trip page. move it to
+  // tab within the past trips in the user profile. we will workshop it more later"). Kept simple until then: the journeys
+  // already made, newest first, under the trip each belongs to, each a link to its page. Only I see the tab: a card that
+  // others open still lists past trips alone, so nothing more is shared. Read from the log; nothing stored or sent.
+  var ptTab = 'trips';
+  function pastLegs() { var x = TA.ext(); return x.db.legs.filter(function (l) { return x.legWhen(l) !== 'future'; }).sort(function (a, b) { return ((b.depart || '') + (b.departTime || '')).localeCompare((a.depart || '') + (a.departTime || '')); }); }
+  function pastTabs(c) { var n = pastLegs().length;
+    return '<div class="tp-rtabs" role="tablist" aria-label="Past trips">' + [['trips', 'Trips', c.tr.length], ['journeys', 'Journeys', n]].map(function (q) {
+      return '<button type="button" role="tab" data-tp="past-tab" data-c="' + q[0] + '" aria-selected="' + (ptTab === q[0]) + '">' + q[1] + (q[2] ? ' <small>' + q[2] + '</small>' : '') + '</button>'; }).join('') + '</div>'; }
+  function journeysHtml() { var x = TA.ext(), legs = pastLegs(), names = {}, order = [], by = {}; if (!legs.length) return '<p class="small">No past journeys yet. A journey shows here once its day has passed.</p>';
+    x.db.trips.forEach(function (t) { names[t.id] = t.name; });
+    legs.forEach(function (l) { var k = names[l.tripId] ? l.tripId : ''; if (!by[k]) { by[k] = []; order.push(k); } by[k].push(l); });
+    return order.map(function (k) { return '<p class="tp-jtrip"><b>' + esc(k ? names[k] : 'Not on a trip') + '</b> <span class="small">' + by[k].length + (by[k].length === 1 ? ' journey' : ' journeys') + '</span></p><ul class="tp-trips tp-journeys">' + by[k].map(function (l) {
+      var m = x.modeOf(l.mode), same = String(l.from).trim().toLowerCase() === String(l.to).trim().toLowerCase();
+      return '<li><span aria-hidden="true">' + (m.icon || '') + '</span> <a href="#journey/' + encodeURIComponent(l.id) + '"><b>' + (same ? 'Around ' + esc(l.from) : esc(l.from) + ' → ' + esc(l.to)) + '</b></a> <span class="small">' +
+        esc([m.label, l.depart ? x.fmtDate(l.depart) : '', +l.distanceKm ? dist(+l.distanceKm) : ''].filter(Boolean).join(' · ')) + '</span></li>'; }).join('') + '</ul>'; }).join(''); }
   // a card, as anyone (me, a friend, the public) sees it
   function cardHtml(c, mine) {
     var tag = function (f) { if (!mine) return ''; var l = lvl(me().vis[f]); return ' <span class="tp-vis" title="Who sees this: ' + l.label + '">' + l.icon + ' ' + l.label + '</span>'; };
@@ -388,7 +404,7 @@
     if (c.st) h += (mine ? '<h3>Confirmed travel' + tag('stats') + '</h3>' : '') + tiles(c.st);
     if (c.bd) h += '<h3>Badges' + tag('badges') + '</h3>' + badgeList(c.bd);
     if (c.cc) h += '<h3>Countries' + tag('places') + '</h3>' + (mine && TA.passport && TA.passport.chips ? TA.passport.chips(c.cc) : stamps(c.cc)) + (c.ci && c.ci.length ? '<p class="small tp-cities">' + c.ci.map(esc).join(' · ') + '</p>' : '');
-    if (c.tr) h += '<h3>Past trips' + tag('trips') + '</h3>' + (c.tr.length ? '<ul class="tp-trips">' + c.tr.map(function (x) { return '<li><b>' + esc(x.n) + '</b>' + (x.d ? ' · ' + esc(x.d) : '') + (x.m ? ' <span class="small">' + esc(month(x.m)) + '</span>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="small">None yet.</p>');
+    if (c.tr) h += '<h3>Past trips' + tag('trips') + '</h3>' + (mine ? pastTabs(c) : '') + (mine && ptTab === 'journeys' ? journeysHtml() : c.tr.length ? '<ul class="tp-trips">' + c.tr.map(function (x) { return '<li><b>' + esc(x.n) + '</b>' + (x.d ? ' · ' + esc(x.d) : '') + (x.m ? ' <span class="small">' + esc(month(x.m)) + '</span>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="small">None yet.</p>');
     if (c.up) h += '<h3>Coming up' + tag('upcoming') + '</h3>' + (c.up.length ? '<ul class="tp-trips">' + c.up.map(function (x) { return '<li>' + esc(x.d) + (x.m ? ' <span class="small">' + esc(month(x.m)) + '</span>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="small">Nothing planned yet.</p>');
     if (c.fr && !mine) h += '<h3>Friends</h3><p class="small">' + (c.fr.length ? c.fr.map(function (x) { return '@' + esc(x); }).join(' · ') : 'None yet.') + '</p>';
     return h;
@@ -606,6 +622,7 @@
     else if (a === 'acct-add') acctDialog(b.dataset.k, null, b.dataset.c);
     else if (a === 'acct-quick') acctDialog(b.dataset.k, null, b.dataset.c, b.dataset.n);
     else if (a === 'acct-tab') { rTab = b.dataset.c; draw(); }
+    else if (a === 'past-tab') { ptTab = b.dataset.c === 'journeys' ? 'journeys' : 'trips'; draw(); }
     else if (a === 'acct-atab') { aTab = b.dataset.c; draw(); }
     else if (a === 'acct-edit') { var re = rList().filter(function (r) { return r.id === b.dataset.id; })[0]; if (re) acctDialog(re.kind, re); }
     else if (a === 'acct-arch') { var ra = rList().filter(function (r) { return r.id === b.dataset.id; })[0]; if (ra) { ra.archived = !ra.archived; ra.at = rNow(); ra.by = pid(); rSave(); rPush([ra]).catch(function () { /* goes up on the next visit */ }); } }
