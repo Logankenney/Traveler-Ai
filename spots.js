@@ -157,7 +157,7 @@
   function addSpot(t, ty, f) { var x = X(), name = String(f.name || '').trim().slice(0, 80); if (!name) return null;
     var i = { id: x.uid(), tripId: t.id, category: ty.cat, name: name, place: String(f.place || '').slice(0, 120), date: '', endDate: '', cost: '', currency: t.currency || 'USD', rating: '',
       notes: String(f.notes || '').slice(0, 300), spot: ty.id, plan: f.pick ? '' : 'idea', slot: '', reserve: '', reserveBy: '', url: /^https:\/\//.test(f.url || '') ? String(f.url).slice(0, 300) : '' };
-    if (ty.sub) i.sub = ty.sub; if (f.voteAsk && TA.group && TA.group.votable(t)) i.voteAsk = true;
+    if (ty.sub) i.sub = ty.sub; if (f.voteAsk && TA.group && TA.group.votable(t)) i.voteAsk = true; if (f.mapId) i.mapId = String(f.mapId).slice(0, 40);
     if (f.lat != null && f.lon != null) { i.lat = Math.round(+f.lat * 1e5) / 1e5; i.lon = Math.round(+f.lon * 1e5) / 1e5; }
     var sb = suggestBooking(i); if (sb && sb.reserve) i.reserve = sb.reserve;
     x.db.items.push(i); x.save(); x.render(); return i; }
@@ -415,6 +415,30 @@
             why: 'Nearby' + (kind ? ': ' + kind : '') + ' · OpenStreetMap', from: 'osm', d: x.haversine(c, ['', la, lo]) + (web ? 0 : 0.3) + (g.opening_hours ? 0 : 0.2) + (g.wikidata ? -0.3 : 0) }; }).filter(Boolean);
         near[k] = list.sort(function (a, b) { return a.d - b.d; }).slice(0, 5); delete nearBusy[k];
         again(); }); return []; }
+  var EATS = /^(breakfast|lunch|dinner|restaurants|drinks|bars)$/, EAT_MEAL = { breakfast: 'breakfast', lunch: 'lunch', dinner: 'dinner', drinks: 'drinks', bars: 'drinks' }, EAT_R = 3, EAT_FAR = 15;
+  var eat = { cuisine: '', price: '', stars: '', bib: false, green: false }, mai = {}, maiBusy = {};
+  function maiKey(c) { return (+c[1]).toFixed(2) + ',' + (+c[2]).toFixed(2); }
+  function mapAi(ty, c) { if (!ty || !c || !EATS.test(ty.id) || !TA.eats || window.TA_DEMO || !window.fetch) return null; var k = maiKey(c);
+    if (k in mai) return mai[k]; if (!maiBusy[k]) { maiBusy[k] = 1; TA.eats.cityAt(+c[1], +c[2]).then(function (j) { mai[k] = j && Array.isArray(j.places) && j.places.length ? j : null; }, function () { mai[k] = null; })
+      .then(function () { delete maiBusy[k]; if (pending && pending.slot !== 'stay' && cur && /^#plan\//.test(location.hash)) { keepDraft(); show(cur); } }); }
+    return null; }
+  function cuisines(p) { return String(p.cuisine || '').split(/[,;]/).map(function (q) { return q.trim().toLowerCase(); }).filter(Boolean); }
+  function eatOk(p, ty) { var m = EAT_MEAL[ty.id];
+    return (!m || !Array.isArray(p.meals) || p.meals.indexOf(m) >= 0) && (ty.id !== 'bars' || p.kind === 'bar') && (!eat.cuisine || cuisines(p).indexOf(eat.cuisine.toLowerCase()) >= 0) &&
+      (!eat.price || String(p.price || '') === eat.price) && (!eat.stars || +p.stars >= +eat.stars) && (!eat.bib || p.bib) && (!eat.green || p.green); }
+  function eatWord(s) { s = String(s || '').replace(/_/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function eatSug(j, ty, c) { var x = X();
+    var all = j.places.filter(function (p) { return p && p.name && isFinite(+p.lat) && isFinite(+p.lon) && eatOk(p, ty); }).map(function (p) { var km = x.haversine(c, ['', +p.lat, +p.lon]); return { p: p, km: km, s: km - 2 * (+p.rank || 0) }; })
+      .filter(function (q) { return q.km <= EAT_FAR; }); var close = all.filter(function (q) { return q.km <= EAT_R; });
+    return (close.length >= 3 ? close : all).sort(function (a, b) { return a.s - b.s; }).map(function (q) { var p = q.p, marks = [p.stars ? '★'.repeat(Math.min(3, +p.stars)) + ' Michelin' : '', p.bib ? 'Bib Gourmand' : '', p.green ? 'green star' : ''].filter(Boolean);
+        return { name: String(p.name).slice(0, 80), place: [j.city, j.country].filter(Boolean).join(', ').slice(0, 120), lat: Math.round(+p.lat * 1e5) / 1e5, lon: Math.round(+p.lon * 1e5) / 1e5,
+          url: /^https:\/\//.test(p.url || '') ? String(p.url).slice(0, 300) : '', hours: String(p.hours || '').slice(0, 80), mapId: String(p.id || '').slice(0, 40),
+          why: marks.concat(cuisines(p).slice(0, 2).map(eatWord), p.price ? ['$'.repeat(Math.max(1, Math.min(4, +p.price)))] : []).join(' · '), notes: marks.join(', '), from: 'mapai' }; }); }
+  function eatBar(j) { var e = X().esc, f = j.filters || {}, has = function (o) { return o && typeof o === 'object' && Object.keys(o).length; };
+    var sel = function (k, any, o, word) { return has(o) ? '<select data-sp-eat="' + k + '" aria-label="' + any + '"><option value="">' + any + '</option>' + Object.keys(o).map(function (v) { return '<option value="' + e(v) + '"' + (eat[k] === v ? ' selected' : '') + '>' + e(word(v)) + '</option>'; }).join('') + '</select>' : ''; };
+    var tog = function (k, label, n) { return n ? '<button type="button" class="btn small' + (eat[k] ? '' : ' ghost') + '" data-sp-eatt="' + k + '" aria-pressed="' + !!eat[k] + '">' + label + '</button>' : ''; };
+    return '<div class="sp-filters sp-eatf" role="group" aria-label="Restaurant filter">' + sel('cuisine', 'Any cuisine', f.cuisine, eatWord) + sel('price', 'Any price', f.price, function (v) { return '$'.repeat(Math.max(1, Math.min(4, +v || 1))); }) +
+      sel('stars', 'Any stars', f.stars, function (v) { return '★'.repeat(Math.max(1, Math.min(3, +v || 1))) + (+v < 3 ? ' and up' : ''); }) + tog('bib', 'Bib Gourmand', f.bib) + tog('green', 'Green star', f.green) + '</div>'; }
   function nearState(ty, c) { if (!ty || !c || !NEAR_Q[ty.id] || window.TA_DEMO) return ''; var k = ty.id + '|' + (+c[1]).toFixed(2) + ',' + (+c[2]).toFixed(2); return !near[k] && nearBusy[k] ? 'busy' : ''; }
   function keepDraft() { var f = wrap && wrap.querySelector('[data-sp-addslot], .sp-fill [data-sp-addstay]'); if (!f || !pending) return; pending.draft = {};
     ['name', 'place', 'url', 'nights', 'nightly', 'notes', 'kind'].forEach(function (n) { var el = f.elements.namedItem(n); if (el) pending.draft[n] = el.value; }); }
@@ -424,9 +448,10 @@
       return TA.michelin.around(fillCenter(t, d), mich.min).filter(function (r) { return michOk(r) && !taken0[r.name.toLowerCase()]; }).slice(0, 6).map(michSug); }
     var own = suggest(t, ty), have = {}; own.forEach(function (g) { have[g.name.toLowerCase()] = 1; });
     var taken = {}; spotsOf(t, true).forEach(function (i) { taken[i.name.toLowerCase()] = 1; });
-    return own.concat(nearby(ty, fillCenter(t, d)).filter(function (g) { return !have[g.name.toLowerCase()] && !taken[g.name.toLowerCase()]; })).slice(0, 6); }
+    var c = fillCenter(t, d), j = mapAi(ty, c), more = j ? eatSug(j, ty, c) : mai[c ? maiKey(c) : ''] === null || !TA.eats || !EATS.test(ty.id) ? nearby(ty, c) : [];
+    return (!j ? own : eat.cuisine || eat.price || eat.stars || eat.bib || eat.green ? [] : own.slice(0, 2)).concat(more.filter(function (g) { return !have[g.name.toLowerCase()] && !taken[g.name.toLowerCase()]; })).slice(0, 6); }
   function fillPanel(t, p, k) { cloudVotes(t); var x = X(), e = x.esc, d = pending.date, s = pending.slot, tys = slotTypes(s), ty = BY[pending.type] && tys.indexOf(BY[pending.type]) >= 0 ? BY[pending.type] : tys[0];
-    var sug = fillSug(t, ty, d), opts = optionsOf(t, d, s), hotel = stayOn(t, d), dr = pending.draft || {};
+    var sug = fillSug(t, ty, d), opts = optionsOf(t, d, s), hotel = stayOn(t, d), dr = pending.draft || {}, eatC = fillCenter(t, d), eatJ = !(mich.on && MEAL.test(ty.id)) && eatC && mai[maiKey(eatC)] && EATS.test(ty.id) ? mai[maiKey(eatC)] : null;
     var hp = hotel ? (pinned(hotel) ? ['', +hotel.lat, +hotel.lon] : hotel.place && x.place(hotel.place) || x.place(t.destination)) : null;
     var row = function (i, isSug, n) { var km = hotel ? gap(hotel, i) : null, wy = ways(km), fh = wy.length ? wy[0][2] : null, c = isSug ? '' : colorOf(t, i.by), v = isSug ? null : votesOn(t, i);
       return '<tr' + (isSug ? ' class="sug"' : ' data-sp-row="' + e(i.id) + '"') + '><td><span class="sp-dot' + (isSug ? ' sug' : '') + '"' + (c ? ' style="--c:' + c + '"' : '') + ' aria-hidden="true"></span> <b>' + e(i.name) + '</b>' + (isSug ? '' : michBadge(i)) +
@@ -445,15 +470,15 @@
     setTimeout(function () { mapUpdate(t, d, s, ty, opts, sug, hotel, hp); }, 0);
     return '<section class="sp-pend sp-fill" data-sp-fill aria-label="Fill this part of the day"><div class="sp-fill-h"><b>Day ' + (k + 1) + ' · ' + e(dayDate(d)) + ' · ' + e(SLOT[s].label) + ' (' + ampm(SLOT[s].time) + ')</b>' +
       '<button type="button" class="btn small ghost" data-sp-pclose>Close</button></div><div class="sp-fill-b"><div class="sp-fill-map"><div id="sp-map-slot" class="sp-map"></div>' +
-      '<p class="small sp-map-key"><span class="sp-key"><span class="sp-dot sug"></span> Rova\'s suggestions</span> ' + legend + ' <span class="sp-key">🏨 ' + (hotel ? e(hotel.name) + (pinned(hotel) ? '' : ' (no pin: shown at the city centre)') : 'no stay that night') + '</span>' + (sug.some(function (g) { return g.from === 'osm'; }) ? ' <span class="sp-key small">Places © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</span>' : '') + (mich.on && MEAL.test(ty.id) ? ' <span class="sp-key small">Michelin stars filter on: only starred places are suggested' + (sug.length ? '' : ', and none is within ' + fmtDist((TA.michelin && TA.michelin.km) || 40) + ' of this day') + '</span>' : '') + '</p></div>' +
+      '<p class="small sp-map-key"><span class="sp-key"><span class="sp-dot sug"></span> Rova\'s suggestions</span> ' + legend + ' <span class="sp-key">🏨 ' + (hotel ? e(hotel.name) + (pinned(hotel) ? '' : ' (no pin: shown at the city centre)') : 'no stay that night') + '</span>' + (eatJ && sug.some(function (g) { return g.from === 'mapai'; }) ? ' <span class="sp-key small">' + e(TA.eats.credit(eatJ)) + '</span>' : '') + (sug.some(function (g) { return g.from === 'osm'; }) ? ' <span class="sp-key small">Places © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</span>' : '') + (mich.on && MEAL.test(ty.id) ? ' <span class="sp-key small">Michelin stars filter on: only starred places are suggested' + (sug.length ? '' : ', and none is within ' + fmtDist((TA.michelin && TA.michelin.km) || 40) + ' of this day') + '</span>' : '') + '</p></div>' +
       '<form class="sp-fill-f" data-sp-addslot><select name="type" data-sp-ptype aria-label="Kind of spot">' + tys.map(function (y) { return '<option value="' + y.id + '"' + (y === ty ? ' selected' : '') + '>' + y.icon + ' ' + e(y.label) + '</option>'; }).join('') + '</select>' +
       '<input name="name" placeholder="Name" maxlength="80" required aria-label="Name" value="' + e(dr.name || '') + '"><input name="place" placeholder="Place (optional)" maxlength="120" aria-label="Place" value="' + e(dr.place || '') + '"><input name="url" placeholder="Link (optional)" maxlength="300" aria-label="Link" value="' + e(dr.url || '') + '">' +
       '<span class="small" data-sp-pinnote>' + (pending.pin ? '📍 Pinned on the map' : (pending.note ? e(pending.note) : 'Tap the map to pin it')) + '</span>' +
       '<span class="sp-fill-btns"><button class="btn small">Add option</button><button type="button" class="btn small ghost" data-sp-addvote>Ask for vote</button>' + voteBySel() + '</span></form></div>' +
-      goStrip(t, p, k, s) + '<div class="sp-opts-wrap"><table class="sp-opts"><thead><tr><th scope="col">Option</th><th scope="col">From the hotel</th><th scope="col">Ways there</th><th scope="col">Cost</th><th scope="col">Google</th><th scope="col">Timing tips</th><th scope="col">Booking</th></tr></thead><tbody>' +
+      goStrip(t, p, k, s) + (eatJ ? eatBar(eatJ) : '') + '<div class="sp-opts-wrap"><table class="sp-opts"><thead><tr><th scope="col">Option</th><th scope="col">From the hotel</th><th scope="col">Ways there</th><th scope="col">Cost</th><th scope="col">Google</th><th scope="col">Timing tips</th><th scope="col">Booking</th></tr></thead><tbody>' +
       opts.map(function (i) { return row(i, false); }).join('') + sug.map(function (g, n) { return row(g, true, n); }).join('') +
       (!opts.length && !sug.length ? '<tr><td colspan="7" class="small">No options yet.</td></tr>' : '') +
-      (function (ns) { return ns === 'busy' ? '<tr><td colspan="7" class="small">Looking for places nearby…</td></tr>' : ''; })(mich.on && MEAL.test(ty.id) ? '' : nearState(ty, fillCenter(t, d))) + '</tbody></table></div></section>'; }
+      (function (ns) { return ns === 'busy' ? '<tr><td colspan="7" class="small">Looking for places nearby…</td></tr>' : ''; })(mich.on && MEAL.test(ty.id) ? '' : eatC && maiBusy[maiKey(eatC)] && EATS.test(ty.id) ? 'busy' : nearState(ty, eatC)) + '</tbody></table></div></section>'; }
   var fm = { ml: null, map: null, el: null, marks: [], failed: '', loading: false, want: null, at: 0 };
   function glOk() { try { var c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
   function flat() { return fm.flat || (fm.flat = new Promise(function (ok, no) { if (TA.flatmap) return ok(TA.flatmap); var s = document.createElement('script'); s.src = 'flatmap.js'; s.onload = function () { if (TA.flatmap) ok(TA.flatmap); else no(); }; s.onerror = no; document.head.appendChild(s); })
@@ -632,7 +657,8 @@
     if (b.hasAttribute('data-sp-mapagain')) { fm.failed = ''; return mapUpdate(); }
     if (b.dataset.spStayopen) { pending = view === 'days' && pending && pending.date === b.dataset.spStayopen && pending.slot === 'stay' ? null : { date: b.dataset.spStayopen, slot: 'stay', type: '' }; view = 'days'; return show(cur); }
     if (b.dataset.spPsug != null && pending) { var f1 = wrap.querySelector('[data-sp-addslot]'), ty1 = f1 && BY[f1.elements.namedItem('type').value], g1 = ty1 && fillSug(t, ty1, pending.date)[+b.dataset.spPsug];
-      if (g1) { var n1 = addSpot(t, ty1, Object.assign({}, g1, { pick: false })); if (n1) { n1.date = pending.date; n1.slot = pending.slot; if (g1.hours) n1.hours = g1.hours; done(); } } return; }
+      if (g1) { var n1 = addSpot(t, ty1, Object.assign({}, g1, { pick: false })); if (n1) { n1.date = pending.date; n1.slot = pending.slot; if (g1.hours) n1.hours = g1.hours; if (n1.mapId && TA.mapUse) TA.mapUse('pick', n1); done(); } } return; }
+    if (b.dataset.spEatt && b.dataset.spEatt in eat) { keepDraft(); eat[b.dataset.spEatt] = !eat[b.dataset.spEatt]; return show(cur); }
     if (b.hasAttribute('data-sp-addvote')) { var f2 = b.closest('form'); if (!f2 || !f2.reportValidity()) return; var av = addOption(t, f2, false, +f2.elements.namedItem('voteBy').value || 2); if (av) { pending.note = voteNote(t, av); done(); } return; }
     if (i && b.dataset.spPropose != null && typeOf(i)) { var pp = proposals(t, i)[+b.dataset.spPropose]; if (!pp || pp.have) return; var ns = addSpot(t, typeOf(i), { name: pp.name, notes: 'Suggested by ' + pp.who });
       if (ns) { ns.date = i.date; ns.slot = i.slot; if (goers(t)) askVote(ns, 2); } return done(); }
@@ -648,6 +674,7 @@
     if (b.hasAttribute('data-sp-needs')) { i.reserve = 'needed'; return done(); }
     if (b.hasAttribute('data-sp-remind')) { var bk = bookings(t).filter(function (o) { return o.i.id === i.id; })[0]; if (bk && remind(t, i, bk.by)) done(); b.textContent = 'Reminder set'; b.disabled = true; } }
   function onChange(ev) { var el = ev.target; if (el.hasAttribute('data-sp-ptype') && pending) { pending.type = el.value; return show(cur); }
+    var ek = el.getAttribute('data-sp-eat'); if (ek && ek in eat) { keepDraft(); eat[ek] = String(el.value || '').slice(0, 40); return show(cur); }
     var gk = el.getAttribute('data-sp-goway') || el.getAttribute('data-sp-gocell') || el.getAttribute('data-sp-gomin') || el.getAttribute('data-sp-gonote');
     if (gk) { var gt = tripOf(cur); if (!gt) return; var gc = goAll(gt)[gk] || ['', 0, ''];
       if (el.hasAttribute('data-sp-goway') || el.hasAttribute('data-sp-gocell')) gc[0] = el.value; else if (el.hasAttribute('data-sp-gomin')) gc[1] = Math.max(0, Math.min(1440, Math.round(+el.value || 0))); else gc[2] = String(el.value || '').trim().slice(0, 80);
