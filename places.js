@@ -1,9 +1,5 @@
-// Traveler Ai places (Rev 3, 2026-12-04, "Make Traveler AI 100x better"): the country and time zone of each known place
-// in cities.js, and quick facts per country (continent, currency, plug types, the side of the road, the emergency number).
-// Public facts, general only: the page says to check official sources before a trip. Nothing here is fetched.
 window.TA_PLACES = (function () {
   var E = 'America/New_York', C = 'America/Chicago', P = 'America/Los_Angeles';
-  // city: [country code, IANA time zone]
   var CITY = {
     'New York': ['US', E], 'Boston': ['US', E], 'Philadelphia': ['US', E], 'Washington DC': ['US', E], 'Baltimore': ['US', E],
     'Pittsburgh': ['US', E], 'Charlotte': ['US', E], 'Raleigh': ['US', E], 'Atlanta': ['US', E], 'Nashville': ['US', C], 'Miami': ['US', E],
@@ -38,7 +34,6 @@ window.TA_PLACES = (function () {
     'Sydney': ['AU', 'Australia/Sydney'], 'Melbourne': ['AU', 'Australia/Melbourne'], 'Brisbane': ['AU', 'Australia/Brisbane'],
     'Auckland': ['NZ', 'Pacific/Auckland'], 'Queenstown': ['NZ', 'Pacific/Auckland']
   };
-  // code: [name, continent, currency, plug types, drives on, emergency number]
   var NA = 'North America', SA = 'South America', EU = 'Europe', AF = 'Africa', AS = 'Asia', OC = 'Oceania', R = 'right', L = 'left';
   var COUNTRY = {
     US: ['United States', NA, 'USD', 'A, B', R, '911'], CA: ['Canada', NA, 'CAD', 'A, B', R, '911'], MX: ['Mexico', NA, 'MXN', 'A, B', R, '911'],
@@ -69,7 +64,6 @@ window.TA_PLACES = (function () {
   var FLAG = function (cc) { return cc.replace(/./g, function (ch) { return String.fromCodePoint(127397 + ch.charCodeAt(0)); }); };
   function of(name) { var c = CITY[name]; if (!c) return null; var k = COUNTRY[c[0]];
     return { city: name, code: c[0], tz: c[1], country: k[0], continent: k[1], currency: k[2], plugs: k[3], drives: k[4], emergency: k[5], flag: FLAG(c[0]) }; }
-  // minutes ahead of UTC in a time zone on a day (daylight saving included, from the browser's own time zone data)
   function offset(tz, when) { try { var d = when || new Date();
       var parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(d);
       var v = {}; parts.forEach(function (p) { v[p.type] = +p.value; });

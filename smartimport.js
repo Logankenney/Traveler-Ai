@@ -1,9 +1,3 @@
-// Traveler Ai smart import (Rev 3, 2026-12-04, "Make Traveler AI 100x better").
-// Paste a booking: the text of a confirmation email (a flight, a train, a ferry, a hotel) is read on the page for its
-// routes, dates, times, flight or train numbers, booking reference, stay dates and total, and becomes journeys and stays
-// after a preview. Import a calendar: an .ics file (Google, Apple or Outlook calendar, TripIt and the like) becomes
-// journeys, stays and plans. Only those fields are kept: the pasted text itself is never saved, and nothing is sent.
-// (Boarding pass scanning is a separate feature.)
 (function () {
   'use strict';
   var TA = window.TravelerAi; if (!TA || !TA.ext) return;
@@ -13,7 +7,6 @@
   var CUR = { '$': 'USD', 'US$': 'USD', '€': 'EUR', '£': 'GBP', '¥': 'JPY', 'C$': 'CAD', 'A$': 'AUD', 'CHF': 'CHF' };
 
   function iso(y, m, d) { if (y < 100) y += 2000; if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31 && y > 1990 && y < 2100)) return ''; return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
-  // every date in a line, in the order written: 2025-05-12, 12 May 2025, May 12 2025, Mon 12 May, 12MAY25, 5/12/2025
   function dates(line, yearHint) { var out = [], m, re;
     re = /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g; while ((m = re.exec(line))) out.push([m.index, iso(+m[1], +m[2], +m[3])]);
     re = /\b(\d{1,2})(?:st|nd|rd|th)?[ \-]?(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?,?[ \-]?(\d{2,4})?\b/gi; while ((m = re.exec(line))) out.push([m.index, iso(m[3] ? +m[3] : yearHint, MON[m[2].toLowerCase()], +m[1])]);
@@ -33,10 +26,7 @@
   function cityOf(s) { var x = X(); s = String(s || '').trim(); var code = (s.match(/\(([A-Z]{3})\)/) || s.match(/^([A-Z]{3})$/) || [])[1]; if (code && AIR[code]) return AIR[code];
     var p = x.place(s) || x.place(s.split(',')[0]) || x.place(s.replace(/\s*\(.*?\)\s*/g, ' ').trim()); return p ? p[0] : s.replace(/\s*\(.*?\)\s*/g, ' ').trim().slice(0, 80); }
 
-  // ---- the text of a booking -> journeys and stays ---------------------------------------------------------------
-  // future or past (TA-PAGE-10, x.phase, the one rule): an upcoming booking is planned, its price "booked", and the
-  // reminders and packing list follow from it; one already travelled is done, its price the actual cost, ready to rate
-  function phaseTag(x, d) { var L = TA.lists && TA.lists(); if (d && L && L.phaseHead) return L.phaseHead(d);   // the site's header, the same rule
+  function phaseTag(x, d) { var L = TA.lists && TA.lists(); if (d && L && L.phaseHead) return L.phaseHead(d);
     var f = (x.phase ? x.phase(d) : (d >= x.today() ? 'future' : 'past')) === 'future';
     return '<span class="pill ' + (f ? 'upcoming' : 'past') + '">' + (f ? 'Upcoming' : 'Past') + '</span> <span class="small">' + (f ? 'check-in reminder and packing' : 'actual cost, rate it after') + '</span>'; }
   function costKind(x, d) { return (x.phase ? x.phase(d) : 'past') === 'future' ? 'booked' : 'actual'; }
@@ -45,7 +35,6 @@
     function near(i, fn) { for (var k = 0; k <= 4; k++) { var a = lines[i + k] != null ? fn(lines[i + k]) : null; if (a && a.length !== 0) return a; var b = k && lines[i - k] != null ? fn(lines[i - k]) : null; if (b && b.length !== 0) return b; } return null; }
     function flightNo(l) { var m = l.match(/\b([A-Z]{2}|[A-Z]\d|\d[A-Z])\s?(\d{1,4})\b(?!\s?(?:kg|km|mi|h\b|min))/); return m && !/^(AM|PM)$/.test(m[1]) && /flight|flug|vol|vuelo|\b[A-Z]{2}\s?\d{2,4}\b/i.test(l) ? m[1] + ' ' + m[2] : ''; }
     function push(leg) { var k = [leg.from, leg.to, leg.depart].join('|').toLowerCase(); if (!leg.from || !leg.to || !leg.depart || seen[k] || leg.from.toLowerCase() === leg.to.toLowerCase()) return; seen[k] = 1; out.push(leg); }
-    // routes written as codes: "JFK → LHR", "JFK-LHR", "JFK to LHR"; or two "(XXX)" airport codes in a block
     lines.forEach(function (l, i) { var m, re = /\b([A-Z]{3})\b\s*(?:→|->|–|—|-|>|to)\s*\b([A-Z]{3})\b/g, found = false;
       while ((m = re.exec(l))) { if (!AIR[m[1]] && !AIR[m[2]] && !/flight|airport/i.test(text)) continue; found = true;
         push({ kind: 'leg', mode: mode === 'train' || mode === 'boat' ? mode : 'flight', from: AIR[m[1]] || m[1], to: AIR[m[2]] || m[2], depart: (near(i, function (s) { return dates(s, yHint); }) || [])[0] || '', departTime: near(i, time) || '', ref: near(i, flightNo) || ref, carrier: '' }); }
@@ -54,11 +43,9 @@
       var sameLine = codes.length >= 2 && codes[0][0] === i && codes[1][0] === i;
       if (/\(([A-Z]{3})\)/.test(l) && codes.length >= 2 && codes[0][0] === i && (sameLine || /dep|from|origin|leave|depart/i.test(l + (lines[i - 1] || '')))) {
         push({ kind: 'leg', mode: 'flight', from: AIR[codes[0][1]] || codes[0][1], to: AIR[codes[1][1]] || codes[1][1], depart: (near(i, function (s) { return dates(s, yHint); }) || [])[0] || '', departTime: time(l) || near(i, time) || '', ref: near(i, flightNo) || ref, carrier: '' }); } });
-    // routes written as places: "from Paris to London", "Paris Gare du Nord → London St Pancras"
     lines.forEach(function (l, i) { var m = l.match(/\bfrom\s+([A-Z][A-Za-zÀ-ÿ .'\-]{1,40}?)\s+to\s+([A-Z][A-Za-zÀ-ÿ .'\-]{1,40}?)(?=\s*[,.;\n(]|\s+(?:on|at|departs?|leaving)\b|\s*$)/) || l.match(/^\s*([A-Z][A-Za-zÀ-ÿ .'\-]{2,40}?)\s*(?:→|->|—)\s*([A-Z][A-Za-zÀ-ÿ .'\-]{2,40}?)\s*$/);
       if (!m || /^[A-Z]{3}$/.test(m[1])) return; var d = (dates(l, yHint)[0]) || (near(i, function (s) { return dates(s, yHint); }) || [])[0] || '';
       push({ kind: 'leg', mode: mode || 'train', from: cityOf(m[1]), to: cityOf(m[2]), depart: d, departTime: time(l) || near(i, time) || '', ref: (mode === 'flight' ? near(i, flightNo) : '') || ref, carrier: '' }); });
-    // a stay: check-in and check-out dates, the property's name, the total
     var ci = text.match(/check[\s-]?in(?: date)?\s*[:\-]?\s*([^\n]{4,60})/i), co = text.match(/check[\s-]?out(?: date)?\s*[:\-]?\s*([^\n]{4,60})/i);
     if (ci && co && dates(ci[1], yHint)[0] && dates(co[1], yHint)[0]) {
       var name = (text.match(/(?:hotel|property|accommodation|stay|your stay at|reservation at)\s*[:\-]?\s*([^\n]{3,70})/i) || [])[1] || (lines.filter(function (l) { return /\b(hotel|inn|resort|hostel|ryokan|suites?|lodge|apartments?|guesthouse|b&b)\b/i.test(l) && l.length < 80; })[0] || 'Stay');
@@ -69,7 +56,6 @@
     out.forEach(function (o) { if (ref && o.ref !== ref) o.booking = ref; });
     return out; }
 
-  // ---- a calendar file -> journeys, stays and plans --------------------------------------------------------------
   function readIcs(text) { var raw = String(text || '').replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/), ev = [], cur = null;
     raw.forEach(function (l) { if (l === 'BEGIN:VEVENT') cur = {}; else if (l === 'END:VEVENT') { if (cur) ev.push(cur); cur = null; }
       else if (cur) { var i = l.indexOf(':'); if (i > 0) { var k = l.slice(0, i).split(';')[0].toUpperCase(); cur[k] = l.slice(i + 1).replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1'); } } });
@@ -87,7 +73,6 @@
         name: sum.slice(0, 80) || 'Plan', place: String(e.LOCATION || '').slice(0, 120), date: s.date, endDate: en && en.date > s.date && !/T/.test(e.DTEND || '') ? '' : '', cost: '', currency: '' }); });
     var seen = {}; return out.filter(function (r) { var k = r.kind === 'leg' ? [r.depart, r.to].join('|') : [r.kind, r.name, r.date].join('|'); if (seen[k]) return false; seen[k] = 1; return true; }); }
 
-  // ---- the preview, then into the log ------------------------------------------------------------------------------
   function preview(rows, source, intro) { var x = X(), esc = x.esc;
     if (!rows.length) { x.openDialog('Nothing found', '<p>Traveler Ai could not find a journey or a stay in ' + esc(source) + '. Try pasting the whole confirmation email, or add it by hand.</p>', function () { return null; }); return; }
     var ds = rows.map(function (r) { return r.depart || r.date; }).filter(Boolean).sort(), dest = (rows.filter(function (r) { return r.kind === 'leg'; })[0] || {}).to || '';

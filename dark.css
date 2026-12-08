@@ -7,14 +7,12 @@
 :where(html[data-theme="dark"]) .site-header { background: rgba(30,23,28,0.82); }
 :where(html[data-theme="dark"]) nav.primary a { color: var(--fg); }
 :where(html[data-theme="dark"]) nav.primary a[aria-current="true"] { color: var(--accent); }
-:where(html[data-theme="dark"]) .eyebrow { color: var(--accent); }
 :where(html[data-theme="dark"]) h1 em, :where(html[data-theme="dark"]) .h1 em { color: var(--accent); }
 :where(html[data-theme="dark"]) .lede { color: var(--fg-2); }
 :where(html[data-theme="dark"]) .lede strong { color: var(--fg); }
 :where(html[data-theme="dark"]) .actions .btn { color: var(--fg); }
 :where(html[data-theme="dark"]) .actions .btn.primary { color: var(--accent); }
 :where(html[data-theme="dark"]) :focus-visible { outline: 2px solid var(--accent); }
-:where(html[data-theme="dark"]) .eyebrow-sm { color: var(--accent); }
 :where(html[data-theme="dark"]) .wid h2 span { color: var(--accent); }
 :where(html[data-theme="dark"]) .wid-steps > li > button { background: var(--t); color: var(--fg); }
 :where(html[data-theme="dark"]) .wid-steps > li > button > i { background: rgba(44,32,41,0.7); }
@@ -377,7 +375,6 @@
 :where(html[data-theme="dark"]) .pp-view .tm-x { color: #2c2029; }
 :where(html[data-theme="dark"]) .tp-dot { background: var(--accent); color: #2c2029; }
 :where(html[data-theme="dark"]) .tp-mylink summary { color: var(--accent); }
-:where(html[data-theme="dark"]) .tp-fr-link a { color: var(--accent); }
 :where(html[data-theme="dark"]) .tp-placeholder { color: var(--fg-2); }
 :where(html[data-theme="dark"]) #dlg .stop-grip { color: var(--muted, #7b7b7b); }
 :where(html[data-theme="dark"]) #dlg .export-opt { border: 1px solid var(--line, #31262e); background: var(--card, #2c2029); color: var(--fg); }
@@ -410,8 +407,6 @@
 :where(html[data-theme="dark"]) .sp-hint { color: var(--warn); }
 :where(html[data-theme="dark"]) .sp-sug .pill { border: 1px dashed var(--accent); background: var(--accent-soft); }
 :where(html[data-theme="dark"]) .sp-add input[type=text], :where(html[data-theme="dark"]) .sp-add input:not([type]) { border: 1px solid var(--rule); }
-:where(html[data-theme="dark"]) .sp-day { border: 1px solid var(--rule); background: #2c2029; }
-:where(html[data-theme="dark"]) .sp-slot.none .sp-l { color: var(--fg-2); }
 :where(html[data-theme="dark"]) .sp-t { color: var(--fg-2); }
 :where(html[data-theme="dark"]) .sp-chip { background: var(--bg-2); }
 :where(html[data-theme="dark"]) .sp-chip.idea { border: 1px dashed var(--rule); color: var(--fg-2); }

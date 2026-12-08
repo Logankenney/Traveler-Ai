@@ -1,7 +1,3 @@
-// Traveler Ai web app (2026-12-03). A travel tracker and assistant that runs in the browser: trips, journeys (legs) by
-// flight, train, boat, bicycle, car and walking, past and planned, and each trip's hotels, transportation, activities,
-// day trips, restaurants, food, drinks, bars, landmarks and other expenses. Rova, the Traveler Ai Mee agent, answers
-// from the saved log only. Data is kept in localStorage on this device; nothing is sent anywhere.
 (function () {
   'use strict';
   var KEY = 'traveler-ai.v1';
@@ -27,9 +23,6 @@
   ];
   var modeOf = function (id) { return MODES.filter(function (m) { return m.id === id; })[0] || MODES[0]; };
   var catOf = function (id) { return CATS.filter(function (c) { return c.id === id; })[0] || CATS[CATS.length - 1]; };
-  // Sub-categories (TA-PAGE-09; Logan 10:52Z "add sub headers for activities with sub categories for breakfast, lunch,
-  // dinner, drinks, clubbing and misc (make definable)"): every entry but a stay or transport sits under one, its own
-  // (item.sub) or the agent's guess from its name, kind and time. The traveller's list is the setting "subs", a line each.
   var SUB_CATS = ['activity', 'daytrip', 'restaurant', 'food', 'drink', 'bar', 'landmark', 'expense'];
   var SUBS_DEFAULT = '🍳 Breakfast\n🥪 Lunch\n🍝 Dinner\n🍹 Drinks\n🪩 Clubbing\n✨ Misc';
   var SUB_HINTS = [['clubbing', /night ?club|\bclub\b|disco|\brave\b|dance hall/], ['breakfast', /breakfast|brunch|bakery|boulangerie|croissant|past[eé]is|\bnata\b|caf[eé]\b|coffee|espresso|pancake|bagel/],
@@ -56,30 +49,20 @@
   function addSub(map, i, list) { var s = subOf(i, list); if (s) { map[s.id] = map[s.id] || {}; addTo(map[s.id], i.currency, num(i.cost), i.date); } }
   function subTotals(map, list, trip) { return (list || subs()).filter(function (s) { return map[s.id]; }).map(function (s) { return '<span>' + esc(s.icon) + ' ' + esc(s.label) + ' <b>' + esc(moneyList(map[s.id], trip)) + '</b></span>'; }).join(''); }
 
-  // ---- storage ----------------------------------------------------------------------------------------------------
-  // EXTRA: lists added in Rev 3 (Make Traveler AI 100x better, 2026-12-04): reminders (document and date reminders,
-  // never a document number), checks (packing list lines) and settings (home currency, exchange rates, home city), each
-  // a list of flat records with an id, like trips, legs and items. A log without them is still a log.
-  var EXTRA = ['reminders', 'checks', 'settings', 'wishes', 'settles'];   // settles (12-06): paying back a split cost (group.js)   // wishes (11:26Z): places to go, things to do, favourites
+  var EXTRA = ['reminders', 'checks', 'settings', 'wishes', 'settles'];
   function blank() { return { version: 1, trips: [], legs: [], items: [], reminders: [], checks: [], settings: [], wishes: [], settles: [] }; }
   function valid(d) { return d && typeof d === 'object' && Array.isArray(d.trips) && Array.isArray(d.legs) && Array.isArray(d.items); }
   function norm(d) { EXTRA.forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; }); return d; }
-  // Profiles (TA-PAGE-10; Logan 2026-12-04 11:09Z "log all travel logs in a profile based system ... journeys will be tied
-  // to profiles ... do not require log ins for now"): one log per profile. The index PKEY lists them and names the active
-  // one; the first, "me", keeps its log in KEY as before, another in KEY + ':' + id. Sign-in links an account to a
-  // profile through profiles.link(); nothing needs one now. A profile holds a display name, an emoji and a home city only.
-  var PKINDS = [{ id: 'personal', label: 'Personal', icon: '🏠' }, { id: 'professional', label: 'Professional', icon: '💼' }];   // Logan 2026-12-07: "a personal and professional account within a single user"
+  var PKINDS = [{ id: 'personal', label: 'Personal', icon: '🏠' }, { id: 'professional', label: 'Professional', icon: '💼' }];
   function pKind(k) { return k === 'professional' ? 'professional' : 'personal'; }
   var PKEY = 'traveler-ai-profiles', PID = /^[a-z0-9][a-z0-9-]{0,39}$/;
   var prof = (function () { try { var x = JSON.parse(localStorage.getItem(PKEY)); if (x && Array.isArray(x.profiles) && x.profiles.some(function (p) { return p.id === 'me'; })) {
-    if (!x.profiles.some(function (p) { return p.id === x.active; })) x.active = 'me'; return x; } } catch (e) { /* a new index */ }
+    if (!x.profiles.some(function (p) { return p.id === x.active; })) x.active = 'me'; return x; } } catch (e) { }
     return { version: 1, active: 'me', profiles: [{ id: 'me', name: 'My travels', emoji: '🧭', homeCity: '', created: '' }] }; })();
   function logKey(id) { return id === 'me' ? KEY : KEY + ':' + id; }
   function loadLog(id) { try { var d = JSON.parse(localStorage.getItem(logKey(id))); return valid(d) ? norm(d) : blank(); } catch (e) { return blank(); } }
-  var DEMO = typeof window.TA_DEMO === 'function';                     // the sample map on the open page (demo.js, edit 25): a sample log, nothing saved
+  var DEMO = typeof window.TA_DEMO === 'function';
   var db = DEMO ? norm(window.TA_DEMO()) : loadLog(prof.active);
-  // credit (Logan 11:26Z: "all adds and edits will be public, showing who created them"): every record but a setting gets
-  // by (the profile's id), byName, created and updated (ISO 8601 UTC) when it is saved; an edit moves updated only.
   var CREDITED = ['trips', 'legs', 'items', 'reminders', 'checks', 'wishes', 'settles'], seenRec = {};
   function recKey(r) { var c = {}; Object.keys(r).forEach(function (k) { if (k !== 'updated') c[k] = r[k]; }); return JSON.stringify(c); }
   function remember() { seenRec = {}; CREDITED.forEach(function (k) { (db[k] || []).forEach(function (r) { seenRec[k + ':' + r.id] = recKey(r); }); }); }
@@ -90,29 +73,19 @@
       seenRec[key] = recKey(r); }); }); }
   remember();
   var storageOk = true;
-  // The Windows app loads sync.js before this file: window.TA_HOOK is told of every save and
-  // syncs the log; window.TravelerAi.replace() shows the merged log. On the website neither exists.
   var hook = DEMO ? null : (window.TA_HOOK || null);
   function save() { if (DEMO) return; credit(); try { localStorage.setItem(logKey(prof.active), JSON.stringify(db)); storageOk = true; } catch (e) { storageOk = false; }
     $('#saved-note').textContent = hook ? hook.note(storageOk) : (storageOk ? 'Saved on this device only.' : 'Could not save in this browser (private mode or storage full): export a copy.');
-    if (hook) { try { hook.saved(db); } catch (e) { /* a sync fault never stops the app */ } } }
-  // Save Trip (Logan 2026-12-07 05:02Z, in place of Delete trip: nothing is deleted) and its auto-save every 5 minutes (05:04Z).
-  // A save files the trip as a new version: saved {v, at, by, byName, auto, h} on the trip record, stamped with the profile in
-  // use; it syncs to the account at once (cloudsync.js), and in the Windows app a trip_saved line goes to the trip documents
-  // after that sync. The page hears "ta:trip-saved" with the trip, its journeys and its items. Save Trip always files
-  // a version; the auto-save only when the trip, its journeys or its items changed since the last one (h, their fingerprint).
+    if (hook) { try { hook.saved(db); } catch (e) { } } }
   function tripSnap(t) { var c = {}; Object.keys(t).forEach(function (k) { if (k !== 'saved' && k !== 'updated') c[k] = t[k]; });
     return { trip: c, legs: db.legs.filter(function (l) { return l.tripId === t.id; }), items: db.items.filter(function (i) { return i.tripId === t.id; }) }; }
   function tripHash(t) { var s = JSON.stringify(tripSnap(t)), h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
   function saveTrip(t, auto) { if (DEMO) return;
     var now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), pp = prof.profiles.filter(function (q) { return q.id === prof.active; })[0] || {};
     t.saved = { v: ((t.saved && t.saved.v) || 0) + 1, at: now, by: prof.active, byName: pp.name || '', auto: !!auto, h: tripHash(t) }; save(); render();
-    if (hook && hook.event) { try { hook.event('trip_saved', { trip: t.id, version: t.saved.v }); } catch (e) { /* the Windows app's log only */ } }
-    try { window.dispatchEvent(new CustomEvent('ta:trip-saved', { detail: { event: 'trip_saved', profile: prof.active, tripId: t.id, version: t.saved.v, auto: !!auto, at: now, snapshot: JSON.parse(JSON.stringify(tripSnap(t))) } })); } catch (e) { /* the sync still carries it */ } }
+    if (hook && hook.event) { try { hook.event('trip_saved', { trip: t.id, version: t.saved.v }); } catch (e) { } }
+    try { window.dispatchEvent(new CustomEvent('ta:trip-saved', { detail: { event: 'trip_saved', profile: prof.active, tripId: t.id, version: t.saved.v, auto: !!auto, at: now, snapshot: JSON.parse(JSON.stringify(tripSnap(t))) } })); } catch (e) { } }
   function autoSave() { if (DEMO || sampleDb) return; autoFinal(); db.trips.forEach(function (t) { if (!t.saved || t.saved.h !== tripHash(t)) saveTrip(t, true); }); }
-  // A finalized trip (Logan 2026-12-07 05:48Z, then 06:37Z: "remove finalize trip button, finalize once started"): a trip is
-  // finalized once its start date arrives; finalized {at, by, byName, auto} is stamped with the profile in use and filed as a
-  // new saved version. Any trip, finalized or not, can preview its route on the Travel Map from any of its journeys (map.js).
   function isFinal(t) { return tripStatus(t) !== 'upcoming'; }
   function finalize(t, auto) { if (DEMO || sampleDb) return;
     var pp = prof.profiles.filter(function (q) { return q.id === prof.active; })[0] || {};
@@ -125,15 +98,11 @@
   function savedNote(t) { if (!t.saved || !t.saved.v) return ''; var d = new Date(t.saved.at), today = new Date().toDateString() === d.toDateString();
     return '<p class="small trip-saved" title="Version ' + t.saved.v + (t.saved.byName ? ', by ' + esc(t.saved.byName) : '') + '">Saved ' + (isNaN(d) ? '' : today ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : esc(fmtDate(String(t.saved.at).slice(0, 10)))) + ' · version ' + t.saved.v + '</p>'; }
   window.TravelerAi = { replace: function (d) { if (DEMO || !valid(d)) return false; db = norm(d); remember(); if (openTrip && !db.trips.some(function (t) { return t.id === openTrip; })) openTrip = null;
-    try { localStorage.setItem(logKey(prof.active), JSON.stringify(db)); } catch (e) { /* the copy in the app folder is the one kept */ } render(); return true; },
+    try { localStorage.setItem(logKey(prof.active), JSON.stringify(db)); } catch (e) { } render(); return true; },
     note: function (text) { $('#saved-note').textContent = text; },
     units: { get: function () { return unit(); }, set: function (u) { return setUnit(u); }, fmt: function (k) { return dist(k); } },
-    // map.js reads the log through view() and is told of each render and each tab change (route map, P118 item 8)
     view: function () { return { db: sampleDb || db, modeOf: modeOf, place: place, estimate: estimate, legWhen: legWhen, fmtDate: fmtDate, totals: mapTotals }; },
-    tab: function (id) { var b = document.getElementById(id); if (b) selectTab(b); },   // drawIcons, playLeg and showMap come from map.js
-    // The add-ons (planner.js, insights.js, smartimport.js, rova-plus.js; Rev 3) work on the same log through ext():
-    // they change db, then call save() and render(). They are told of each render through hooks and add to a trip's
-    // page through tripHooks.
+    tab: function (id) { var b = document.getElementById(id); if (b) selectTab(b); },
     hooks: [], tripHooks: [], rovaHooks: [], locale: function () { return { country: locale.country(), currency: locale.currency() }; },
     ext: function () { return { db: db, save: save, render: render, uid: uid, esc: esc, today: today, fmtDate: fmtDate, daysBetween: daysBetween,
       num: num, money: money, moneyList: moneyList, addTo: addTo, km: km, dist: dist, unit: unit, inUnit: inUnit, fromUnit: fromUnit, unitWord: unitWord, tripRoute: tripRoute, tripStatus: tripStatus, legWhen: legWhen, tripCosts: tripCosts, totals: totals,
@@ -141,59 +110,40 @@
       openDialog: openDialog, field: field, opts: opts, phase: phase, subs: subs, subOf: subOf, SUB_CATS: SUB_CATS, subsDialog: subsDialog, formData: formData, download: download, say: say, answer: function (q) { return answer(String(q || '').slice(0, 300)); }, openTripId: function () { return openTrip; },
       editLeg: function (id) { var l = find('legs', id); if (l) legDialog(l, null); },
       openTrip: function (id) { openTrip = id; catFilter = 'all'; var b = document.getElementById('tab-trips'); if (b) selectTab(b); renderTrips(); } }; } };
-  // The Travel Map's demo (maptools.js; Logan 13:30Z): while it shows, the map reads the sample log (demo.js) through view();
-  // the traveller's own log, every save and the account sync are untouched, so nothing of the sample is ever kept.
   var sampleDb = null;
   window.TravelerAi.sample = function (on) { if (DEMO || !!on === !!sampleDb || (on && !window.TravelerAiSample)) return false; sampleDb = on ? norm(window.TravelerAiSample()) : null; render(); return true; };
   window.TravelerAi.sampling = function () { return !!sampleDb; };
-  window.TravelerAi.autoSave = autoSave;               // the 5-minute auto-save, for the checks
-  // New (Logan 11:52Z: "add a "New" tag too"): a journey, trip or item added in the last 7 days, by its credit stamp
-  // `created`. Records saved before credit stamps began, and the sample map, carry none and are never New.
+  window.TravelerAi.autoSave = autoSave;
   var NEW_DAYS = 7;
   function isNew(r) { var c = String(r && r.created || '').slice(0, 10); if (!/^\d{4}-\d\d-\d\d$/.test(c)) return false; var age = daysBetween(c, today()); return age >= -1 && age < NEW_DAYS; }
   function newTag(r) { return isNew(r) ? ' <span class="pill new" title="Added in the last ' + NEW_DAYS + ' days">New</span>' : ''; }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 
-  // ---- helpers ----------------------------------------------------------------------------------------------------
   function $(s, el) { return (el || document).querySelector(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function fmtDate(s) { if (!s) return ''; var d = new Date(s + 'T12:00:00'); return isNaN(d) ? s : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); }
   function daysBetween(a, b) { return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5); }
   function num(v) { var n = parseFloat(v); return isFinite(n) ? n : 0; }
-  // Money (Logan 2026-12-06 11:13Z: "show all displayed currency values in USD (as default) with the $ unless specifically
-  // in reference to trips and always show the conversion at the time of the transations"). Dollars always read "$". Given
-  // a date (or true, for today), an amount in another currency carries its dollars at that day's rate (fx.js):
-  // "¥18,000 ($121.44 on Apr 4, 2025)".
   function money(n, cur, when) { cur = (cur || 'USD').toUpperCase(); var s;
     try { s = new Intl.NumberFormat(cur === 'USD' ? 'en-US' : undefined, { style: 'currency', currency: cur, maximumFractionDigits: 2 }).format(n); } catch (e) { s = n.toFixed(2) + ' ' + cur; }
     var F = window.TravelerAiFx; return when == null || when === false || cur === shownCur() || !n || !F ? s : s + ' (' + F.label(n, cur, when === true ? '' : when) + ')'; }
-  // the currency amounts are shown in: US dollars, or the traveller's own once signed in (fx.js; Logan 12:57Z "usd unless they sign in")
   function shownCur() { var F = window.TravelerAiFx; return F && F.cur ? F.cur() : 'USD'; }
-  // Distance unit (Logan 2026-12-06 01:45Z: "change km to mi on the site and put a feature in the traveler profile to toggle
-  // between mi (defualt) and km"). Logs keep kilometres (distanceKm); everything shown goes through dist(). The choice is
-  // localStorage 'ta.units' ('mi', the default, or 'km'); TravelerAi.units.set() or the 'ta:units' event changes it.
   var UKEY = 'ta.units', KM_MI = 0.621371;
   function unit() { try { return localStorage.getItem(UKEY) === 'km' ? 'km' : 'mi'; } catch (e) { return 'mi'; } }
-  function inUnit(k) { return unit() === 'km' ? +k || 0 : (+k || 0) * KM_MI; }              // a kilometre figure in the chosen unit
-  function fromUnit(v) { return unit() === 'km' ? +v || 0 : (+v || 0) / KM_MI; }            // and back to kilometres
+  function inUnit(k) { return unit() === 'km' ? +k || 0 : (+k || 0) * KM_MI; }
+  function fromUnit(v) { return unit() === 'km' ? +v || 0 : (+v || 0) / KM_MI; }
   function dist(k) { return Math.round(inUnit(k)).toLocaleString() + ' ' + unit(); }
   function unitWord() { return unit() === 'km' ? 'kilometres' : 'miles'; }
   function setUnit(u) { u = u === 'km' ? 'km' : 'mi'; if (u === unit()) return u;
-    try { if (u === 'mi') localStorage.removeItem(UKEY); else localStorage.setItem(UKEY, u); } catch (e) { /* private mode: this visit only */ }
+    try { if (u === 'mi') localStorage.removeItem(UKEY); else localStorage.setItem(UKEY, u); } catch (e) { }
     render(); return u; }
   if (window.addEventListener) { window.addEventListener('ta:units', function (e) { setUnit(e.detail && e.detail.units); });
     window.addEventListener('storage', function (e) { if (e.key === UKEY) render(); }); }
   function km(n) { return dist(n); }
   function tripStatus(t) { var d = today(); if (t.start && t.start > d) return 'upcoming'; if (t.end && t.end < d) return 'past'; if (!t.start && !t.end) return 'upcoming'; return 'current'; }
-  // phase (TA-PAGE-10, Logan 11:11Z "differentiate info grabs based on whether the journey is a future or past trip"): the one
-  // rule every input and view uses. A date today or later is 'future'; an earlier one 'past'; with no date, the trip decides
-  // (upcoming or current: 'future'), else 'past'. Worked out when read, never stored, so planned turns to done by itself.
-  function phase(date, tripId) { if (date) return phaseOf(String(date).slice(0, 10));   // phaseOf, with the trip when there is no date
+  function phase(date, tripId) { if (date) return phaseOf(String(date).slice(0, 10));
     var t = tripId && db.trips.filter(function (x) { return x.id === tripId; })[0]; return t && tripStatus(t) !== 'past' ? 'future' : 'past'; }
-  // future or past (Logan 2026-12-04 11:11Z: "add a header under the inputs and differentiate info grabs based on whether the
-  // "journey" is a future or past trip"): one rule for every input. Today and later is upcoming (planned, light blue on the
-  // map), before today is done. Worked out when read, never stored, so a journey turns from upcoming to done by itself.
   function phaseOf(date) { return (date || '') >= today() ? 'future' : 'past'; }
   function legWhen(l) { return phaseOf(l.depart); }
   var PHASE = { future: { pill: 'Upcoming', head: 'will set reminders', grabs: 'Planned on the map in light blue · cost kept as booked · a check-in reminder before it leaves' },
@@ -203,8 +153,6 @@
   function addDays(d, n) { var t = new Date(d + 'T12:00:00'); t.setDate(t.getDate() + n); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
   var RATE = [{ id: '', label: 'Not rated' }, { id: '5', label: '★★★★★' }, { id: '4', label: '★★★★' }, { id: '3', label: '★★★' }, { id: '2', label: '★★' }, { id: '1', label: '★' }];
   var REMIND = [{ id: '1', label: 'The day before' }, { id: '3', label: '3 days before' }, { id: '0', label: 'No reminder' }];
-  // what an input keeps depends on its phase: upcoming gets reminders (check-in, free cancellation) and a booked cost;
-  // done gets the actual cost and a rating. The journey's own reminders are replaced, not doubled, when it is edited.
   function applyPhase(l, opt) {
     var ph = phaseOf(l.depart), title = l.from + ' → ' + l.to;
     if (l.cost) l.costKind = ph === 'future' ? 'booked' : 'actual'; else delete l.costKind;
@@ -220,11 +168,9 @@
   }
   var STATUS = { upcoming: 'Upcoming', current: 'On now', past: 'Past' };
 
-  // distance: great-circle between two known places
   var CITY = {}; (window.TA_CITIES || []).forEach(function (c) { CITY[c[0].toLowerCase()] = c; });
-  // a place by name, other spelling (accents dropped) or airport code (cities.js)
   var AIR = window.TA_AIRPORTS || {}, ALIAS = window.TA_ALIASES || {};
-  function plain(n) { var s = String(n || '').trim().toLowerCase(); try { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { /* old browsers */ } return s; }
+  function plain(n) { var s = String(n || '').trim().toLowerCase(); try { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { } return s; }
   function place(n) { var s = String(n || '').trim(); if (!s) return null;
     return CITY[s.toLowerCase()] || CITY[plain(s)] || (ALIAS[plain(s)] && CITY[ALIAS[plain(s)].toLowerCase()]) || (/^[A-Z]{3}$/.test(s) && AIR[s] && CITY[AIR[s].toLowerCase()]) || null; }
   function haversine(a, b) { var R = 6371, r = Math.PI / 180, dLa = (b[1] - a[1]) * r, dLo = (b[2] - a[2]) * r;
@@ -232,14 +178,11 @@
     return 2 * R * Math.asin(Math.sqrt(h)); }
   function estimate(from, to) { var a = place(from), b = place(to); return a && b ? Math.round(haversine(a, b)) : null; }
 
-  // money grouped by currency, e.g. {USD: 120, EUR: 40}
-  // a total keeps each currency, and beside them (hidden from Object.keys) its dollars, each cost at the rate of its own day
   function addTo(map, cur, n, date) { if (!n) return; cur = (cur || 'USD').toUpperCase(); map[cur] = (map[cur] || 0) + n;
     if (!('_usd' in map)) Object.defineProperties(map, { _usd: { value: 0, writable: true }, _wait: { value: {}, writable: true } });
     var F = window.TravelerAiFx, v = cur === shownCur() ? n : F ? F.usd(n, cur, date) : null; if (v == null) map._wait[cur] = (map._wait[cur] || 0) + n; else map._usd += v; }
-  // in dollars; about a trip (trip true), in the trip's own currencies with the dollars beside them
   function moneyList(map, trip) { var to = shownCur(); map = map || {}; var ks = Object.keys(map); if (!ks.length) return money(0, to);
-    if (!('_usd' in map)) { var m = {}; ks.forEach(function (k) { addTo(m, k, map[k]); }); map = m; }          // made without dates: today's rates
+    if (!('_usd' in map)) { var m = {}; ks.forEach(function (k) { addTo(m, k, map[k]); }); map = m; }
     var usd = money(Math.round(map._usd * 100) / 100, to), wait = Object.keys(map._wait), own = ks.map(function (k) { return money(map[k], k); }).join(' + ');
     if (trip) return ks.length === 1 && ks[0] === to ? own : own + ' (' + (wait.length ? (map._usd ? usd + ' + ' : '') + to + ' pending' : usd) + ')';
     return wait.length ? (map._usd ? usd + ' + ' : '') + wait.map(function (k) { return money(map._wait[k], k); }).join(' + ') + ' (' + to + ' pending)' : usd; }
@@ -248,7 +191,6 @@
     db.legs.filter(function (l) { return l.tripId === tid; }).forEach(function (l) { by.transport = by.transport || {}; addTo(by.transport, l.currency, num(l.cost), l.depart); addTo(all, l.currency, num(l.cost), l.depart); });
     return { by: by, all: all, subs: sb }; }
 
-  // ---- dialog -----------------------------------------------------------------------------------------------------
   var dlg = $('#dlg'), onOk = null;
   function field(name, label, type, value, extra) { extra = extra || '';
     if (type === 'select') return '<label class="field">' + esc(label) + '<select name="' + name + '">' + value + '</select></label>';
@@ -264,24 +206,12 @@
     save(); render(); });
   dlg.addEventListener('close', function () { onOk = null; });
 
-  // The trip form (Logan 2026-12-06 01:45Z, on the New trip form): "+ Location" adds a stop, up to 50 destinations a trip
-  // (the stops and the final one); "Destination" reads "Final Destination"; the Main currency box is gone, set once when the
-  // trip is made from where it is made (locale.currency()); "invite friends to the trip", above Notes, by email for now.
   var MAX_DEST = 50, MAX_INVITES = 50, EMAIL = /^[^\s@<>()"',;]{1,64}@[^\s@<>()"',;]+\.[a-z]{2,}$/i;
-  // Start Location (Logan 2026-12-06 02:05Z: "add a start location"): where the trip sets out from, the profile's home city for a
-  // new trip. It leads the route but is not one of the 50 destinations, and the Destinations layer does not count it.
   function tripRoute(t) { return [t.origin || ''].concat(t.stops || [], t.destination ? [t.destination] : []).filter(Boolean); }
   function homeCity() { var p = prof.profiles.filter(function (q) { return q.id === prof.active; })[0]; return (p && p.homeCity) || ''; }
   function stopRow(v) { return '<div class="stop-row"><span class="stop-grip" draggable="true" title="Drag to reorder" aria-hidden="true">⠿</span><input name="stop" type="text" list="cities" maxlength="80" aria-label="Transiting city" placeholder="A city on the way" value="' + esc(v) + '">' +
     '<button type="button" class="btn small ghost stop-mv" data-stop-mv="-1" aria-label="Move up" title="Move up">↑</button><button type="button" class="btn small ghost stop-mv" data-stop-mv="1" aria-label="Move down" title="Move down">↓</button>' +
     '<button type="button" class="btn small ghost" data-stop-del aria-label="Remove this location">×</button></div>'; }
-  // Invites are sent by Traveler Ai (Logan 2026-12-06 02:06Z: "this invite will be sent by Traveler Ai"): account.js hands
-  // them to the trip-invite function, which emails the friend. Until sign-in is on, or while signed out, an invite waits
-  // on the trip and goes out by itself once the traveller is signed in.
-  // Sent at once (Logan 2026-12-07 05:03Z: "send invitation immediately once someone is invited in the trip biulder/ edit
-  // page"): Invite sends it there and then, each row shows how it went, a link the email could not carry can be copied, and
-  // signed out the row offers to sign in (it goes out by itself after).
-  // Whether each one was accepted (Logan 10:54Z): after each sync the account says Accepted, Not accepted yet or Expired.
   var INV = { waiting: ['Waiting to send', 'upcoming'], sending: ['Sending…', 'upcoming'], sent: ['Sent · not accepted yet', 'upcoming'], failed: ['Not sent', 'cancel'], joined: ['✓ Accepted', 'current'],
     expired: ['Expired · not accepted', 'cancel'], revoked: ['Withdrawn', 'cancel'] };
   function inviteRow(i) { var st = INV[i.status] || INV.waiting, TA = window.TravelerAi, out = !(TA.signedIn && TA.signedIn());
@@ -290,7 +220,7 @@
       ((i.status === 'failed' && !i.link) || i.status === 'expired' ? ' <button type="button" class="link" data-invite-retry>' + (i.status === 'expired' ? 'Send again' : 'Try again') + '</button>' : '') +
       (i.status === 'waiting' && out && TA.account ? ' <button type="button" class="link" data-invite-signin>Sign in to send</button>' : '') +
       ' <button type="button" class="link" data-invite-del>Remove</button></li>'; }
-  function profileName() {                                   // the Traveler Profile's name or handle, else the travel profile's own name
+  function profileName() {
     var TV = window.TravelerAi.traveler, me = null; try { me = TV && TV.me ? TV.me() : null; } catch (e) { me = null; }
     if (me && (me.name || me.handle)) return String(me.name || '@' + me.handle).slice(0, 40);
     var p = prof.profiles.filter(function (q) { return q.id === prof.active; })[0]; return p && p.name && p.name !== 'My travels' ? p.name : ''; }
@@ -305,7 +235,7 @@
             function (e) { var m = String((e && e.message) || e); inv.status = /sign in/i.test(m) ? 'waiting' : 'failed'; inv.error = m.slice(0, 120); })
       .then(function () { if (done) done(); }); }
   var sendingWaiting = false;
-  function sendWaiting() {                                     // after sign-in, or on any later visit: what waited goes out
+  function sendWaiting() {
     var TA = window.TravelerAi; if (sendingWaiting || DEMO || !TA.sendInvite || !(TA.signedIn && TA.signedIn())) return;
     var todo = []; db.trips.forEach(function (t) { (t.invites || []).forEach(function (i) { if (i.status === 'waiting' || i.status === 'sending') todo.push([t, i]); }); });
     if (!todo.length) return; sendingWaiting = true;
@@ -318,7 +248,7 @@
       field('origin', 'Start Location', 'text', t.origin || '', 'list="cities" maxlength="80" placeholder="Where the trip sets out from"') +
       '<div class="field" id="stops-field"' + ((t.stops || []).length ? '' : ' hidden') + '>Transiting cities<div id="stops">' + (t.stops || []).map(stopRow).join('') + '</div></div>' +
       field('destination', 'Final Destination', 'text', t.destination, 'list="cities" maxlength="80"') +
-      '<div class="loc-act"><span class="hint" id="stop-count"></span><button type="button" class="btn small ghost" id="add-stop">+ Location</button></div>' +   // Logan's green box
+      '<div class="loc-act"><span class="hint" id="stop-count"></span><button type="button" class="btn small ghost" id="add-stop">+ Location</button></div>' +
       '<div class="two">' + field('start', 'Starts', 'date', t.start) + field('end', 'Ends', 'date', t.end) + '</div>' +
       '<div class="field">Invite friends to the trip<div class="invite-add"><input id="invite-email" type="email" maxlength="120" placeholder="friend@example.com" aria-label="Friend\'s email">' +
         '<button type="button" class="btn small" id="invite-send">Invite</button></div><ul class="invites" id="invites">' + invites.map(inviteRow).join('') + '</ul>' +
@@ -334,11 +264,10 @@
     $('#add-stop').addEventListener('click', function () { if (box.children.length + 1 >= MAX_DEST) return; box.insertAdjacentHTML('beforeend', stopRow('')); recount(); box.lastChild.querySelector('input').focus(); });
     box.addEventListener('click', function (e) { var b = e.target.closest('[data-stop-del]'); if (b) { b.parentNode.remove(); recount(); }
       var mv = e.target.closest('[data-stop-mv]'); if (mv) { moveStop(mv.parentNode, +mv.dataset.stopMv); mv.focus(); } });
-    // reorder the transiting cities (Logan 2026-12-06 03:40Z): the ↑ ↓ buttons, Alt + ↑/↓ in a box, or drag by the grip
     function moveStop(row, by) { var to = by < 0 ? row.previousElementSibling : row.nextElementSibling; if (!to) return; box.insertBefore(row, by < 0 ? to : to.nextSibling); }
     box.addEventListener('keydown', function (e) { if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target.name === 'stop') { e.preventDefault(); moveStop(e.target.parentNode, e.key === 'ArrowUp' ? -1 : 1); e.target.focus(); } });
     var dragRow = null;
-    box.addEventListener('dragstart', function (e) { if (!e.target.closest || !e.target.closest('.stop-grip')) return; dragRow = e.target.closest('.stop-row'); dragRow.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', ''); } catch (er) { /* old browsers */ } });
+    box.addEventListener('dragstart', function (e) { if (!e.target.closest || !e.target.closest('.stop-grip')) return; dragRow = e.target.closest('.stop-row'); dragRow.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', ''); } catch (er) { } });
     box.addEventListener('dragover', function (e) { if (!dragRow) return; e.preventDefault(); var over = e.target.closest('.stop-row'); if (!over || over === dragRow) return; var r = over.getBoundingClientRect(); box.insertBefore(dragRow, e.clientY > r.top + r.height / 2 ? over.nextSibling : over); });
     box.addEventListener('dragend', function () { if (dragRow) dragRow.classList.remove('dragging'); dragRow = null; });
     recount();
@@ -349,11 +278,10 @@
       if (!invites.some(function (i) { return i.email === email; })) { invites.push({ email: email, status: 'waiting', invited: today(), profile: '' }); $('#invites').insertAdjacentHTML('beforeend', inviteRow(invites[invites.length - 1])); }
       var draft = { id: t.id, currency: t.currency, notes: $('#dlg-body [name="notes"]').value, name: $('#dlg-body [name="name"]').value.trim(), origin: $('#dlg-body [name="origin"]').value.trim(), destination: $('#dlg-body [name="destination"]').value.trim(), start: $('#dlg-body [name="start"]').value, end: $('#dlg-body [name="end"]').value,
         stops: Array.prototype.map.call(box.querySelectorAll('input'), function (el) { return el.value.trim(); }).filter(Boolean) };
-      var TV = window.TravelerAi.traveler, sent = null;                 // Traveler Profiles (traveler.js): an accepted invite becomes a friend
-      if (TV && TV.invite) { try { sent = TV.invite(t.id, email); } catch (e) { /* profiles are an add-on */ } }
+      var TV = window.TravelerAi.traveler, sent = null;
+      if (TV && TV.invite) { try { sent = TV.invite(t.id, email); } catch (e) { } }
       var inv = invites.filter(function (i) { return i.email === email; })[0]; if (sent && sent.id && inv) inv.profileInvite = String(sent.id);
       inp.value = '';
-      // a new trip goes into the log first, so the invite can name it (signed in, the account must have the trip to invite to it)
       var TA = window.TravelerAi, live = TA.signedIn && TA.signedIn();
       if (live && !find('trips', t.id)) { if (!draft.name) { inv.status = 'waiting'; $('#dlg-err').textContent = 'Give the trip a name and it goes out at once (it names the trip).'; return; }
         draft.invites = invites; db.trips.push(draft); save(); }
@@ -361,7 +289,7 @@
       sendInvite(draft, inv, function () { var li = $('#invites') && $('#invites').querySelector('li[data-email="' + email.replace(/["\\]/g, '') + '"]');
         if (li) li.outerHTML = inviteRow(inv);
         if (db.trips.some(function (x) { return x.id === t.id && x.invites && x.invites.indexOf(inv) >= 0; })) save(); }); }
-    var nameIn = $('#dlg-body [name="name"]');                   // the name typed after an invite waited for it: send what waited
+    var nameIn = $('#dlg-body [name="name"]');
     if (nameIn) nameIn.addEventListener('change', function () { var TA = window.TravelerAi; if (!nameIn.value.trim() || !(TA.signedIn && TA.signedIn())) return;
       invites.filter(function (i) { return i.status === 'waiting'; }).forEach(function (i) { $('#invite-email').value = i.email; addInvite(); }); });
     $('#invite-send').addEventListener('click', addInvite);
@@ -374,8 +302,6 @@
       invites = invites.filter(function (i) { return i.email !== em; }); li.remove(); }); }
 
   // Where a trip is made (Logan 01:45Z: "assign Main Currency based on ip location of creation of Trip"). If the person
-  // allowed outside services on the cookie note, one lookup of the country for this connection's IP address (country.is,
-  // nothing of the log is sent; country.js) refines the guess; otherwise, and until it answers, the browser's region decides.
   var locale = (function () {
     var EUR = 'AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK AD MC SM VA ME XK', cur = {};
     EUR.split(' ').forEach(function (c) { cur[c] = 'EUR'; });
@@ -385,12 +311,11 @@
      'TH:THB VN:VND KH:KHR LA:LAK MM:MMK MY:MYR SG:SGD ID:IDR PH:PHP KR:KRW TW:TWD HK:HKD MO:MOP MN:MNT KZ:KZT UZ:UZS MX:MXN BR:BRL AR:ARS CL:CLP ' +
      'CO:COP PE:PEN UY:UYU PY:PYG BO:BOB EC:USD PA:USD SV:USD CR:CRC GT:GTQ HN:HNL NI:NIO DO:DOP JM:JMD TT:TTD BS:BSD BB:BBD PR:USD FJ:FJD PF:XPF ' +
      'NC:XPF CU:CUP HT:HTG VE:VES SN:XOF CI:XOF CM:XAF').split(' ').forEach(function (p) { cur[p.slice(0, 2)] = p.slice(3); });
-    function seen() { return /^[A-Z]{2}$/.test(window.TA_COUNTRY || '') ? window.TA_COUNTRY : ''; }   // country.js, after "allow" only
+    function seen() { return /^[A-Z]{2}$/.test(window.TA_COUNTRY || '') ? window.TA_COUNTRY : ''; }
     function region() { var nv = typeof navigator === 'undefined' ? {} : navigator, ls = nv.languages || [nv.language || ''];
       for (var i = 0; i < ls.length; i++) { var m = /[-_]([A-Za-z]{2})(?![A-Za-z])/.exec(ls[i] || ''); if (m && cur[m[1].toUpperCase()]) return m[1].toUpperCase(); } return ''; }
     return { country: function () { return seen() || region(); }, currency: function () { return cur[seen() || region()] || 'USD'; }, table: cur }; })();
 
-  // ---- shared by the journey dialog and the importers (CSV, boarding passes, Wallet passes)
   function tripOptions(sel, withNew) { return '<option value="">(no trip)</option>' + db.trips.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === sel ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') +
     (withNew ? '<option value="__new">A new trip, named below</option>' : ''); }
   function legKey(mode, from, to, date) { var a = place(from), b = place(to); return [mode, a ? a[0] : from, b ? b[0] : to, date].join('|').toLowerCase(); }
@@ -402,7 +327,7 @@
     db.legs.push({ id: uid(), tripId: tid || '', mode: l.mode || 'flight', from: l.from, to: l.to, depart: l.depart, departTime: l.departTime || '', arrive: l.arrive && l.arrive >= l.depart ? l.arrive : '',
       carrier: l.carrier || '', ref: l.ref || '', distanceKm: l.distanceKm || (e == null ? '' : String(e)), distanceEstimated: !l.distanceKm && e != null,
       cost: l.cost || '', currency: (l.currency || tripCurrency(tid)).toUpperCase(), notes: l.notes || '' }); return db.legs[db.legs.length - 1]; }
-  function noteLater(msg) { setTimeout(function () { $('#saved-note').textContent = msg; }, 0); }   // after save() writes its own note
+  function noteLater(msg) { setTimeout(function () { $('#saved-note').textContent = msg; }, 0); }
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
 
   function legDialog(l, tripId) { var isNew = !l; var trip = db.trips.filter(function (x) { return x.id === tripId; })[0];
@@ -423,7 +348,7 @@
       function (d) { if (!d.from || !d.to) return 'Say where the journey starts and ends.'; if (!d.depart) return 'Give the departure date (past or future).';
         if (d.arrive && d.arrive < d.depart) return 'It arrives before it departs.';
         if (!d.distanceKm) { var e = estimate(d.from, d.to); d.distanceKm = e == null ? '' : String(e); d.distanceEstimated = e != null; }
-        else if (d.distanceKm === shownDist) { d.distanceKm = l.distanceKm; d.distanceEstimated = !!l.distanceEstimated; }   // untouched: as it was
+        else if (d.distanceKm === shownDist) { d.distanceKm = l.distanceKm; d.distanceEstimated = !!l.distanceEstimated; }
         else { d.distanceKm = String(Math.round(fromUnit(d.distanceKm) * 10) / 10); d.distanceEstimated = false; }
         d.currency = (d.currency || 'USD').toUpperCase();
         var ph = { remind: d.remind, cancelBy: d.cancelBy }; delete d.remind; delete d.cancelBy;
@@ -433,7 +358,7 @@
   function legReminder(id) { var r = (db.reminders || []).filter(function (x) { return x.legId === id && x.kind === 'checkin' && !x.done; })[0], l = db.legs.filter(function (x) { return x.id === id; })[0];
     return r && l ? daysBetween(r.date, l.depart) : 0; }
   function legCancel(id) { var r = (db.reminders || []).filter(function (x) { return x.legId === id && x.kind === 'cancel'; })[0]; return r ? r.date : ''; }
-  function phaseLive(box, dateName, headId) {                    // the header and the phase's own fields follow the date as it is typed
+  function phaseLive(box, dateName, headId) {
     var input = box.querySelector('[name="' + dateName + '"]'); if (!input) return;
     var set = function () { var head = document.getElementById(headId), ph = input.value ? phaseOf(input.value) : '';
       if (head) head.outerHTML = phaseHead(input.value, headId);
@@ -461,16 +386,13 @@
   function remove(list, obj, what) { if (!confirm('Delete ' + what + '? This cannot be undone (export first if you want a copy).')) return;
     var i = db[list].indexOf(obj); if (i >= 0) db[list].splice(i, 1); save(); render(); }
 
-  // ---- views ------------------------------------------------------------------------------------------------------
   var openTrip = null, catFilter = 'all';
   function render() { renderTrips(); renderLegs(); renderStats(); setTimeout(sendWaiting, 0); if (window.TravelerAi.onRender) window.TravelerAi.onRender();
-    window.TravelerAi.hooks.forEach(function (f) { try { f(); } catch (e) { /* an add-on fault never stops the app */ } }); }
+    window.TravelerAi.hooks.forEach(function (f) { try { f(); } catch (e) { } }); }
 
   function renderTrips() {
     var f = $('#trip-filter').value, list = $('#trip-list'), det = $('#trip-detail');
     var trip = db.trips.filter(function (t) { return t.id === openTrip; })[0], bar = document.querySelector('#view-trips > .toolbar');
-    // an open trip shows only itself: the trips toolbar (Plan a New Trip, Paste a booking, Add receipts, Sync calendars, Show)
-    // stays with the list of all trips (Logan 2026-12-08 03:28Z: "remove all of this from the individual trip pages")
     if (bar) bar.hidden = !!trip;
     if (trip) { list.hidden = true; det.hidden = false; renderTripDetail(trip); return; }
     openTrip = null; list.hidden = false; det.hidden = true;
@@ -490,25 +412,22 @@
   function renderTripDetail(t) {
     var det = $('#trip-detail'), st = tripStatus(t), c = tripCosts(t.id);
     var legs = db.legs.filter(function (l) { return l.tripId === t.id; }).sort(function (a, b) { return (a.depart + a.departTime).localeCompare(b.depart + b.departTime); });
-    // ideas and set-aside spots live in Plan the days (spots.js), not in the trip's log
     var items = db.items.filter(function (i) { return i.tripId === t.id && i.plan !== 'idea' && !i.archived && (catFilter === 'all' || i.category === catFilter); }).sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); });
     var html = '<button class="link" id="back">← All trips</button>' +
       '<div class="detail-head"><div><h3 class="trip-name">' + esc(t.name) + ' <span class="pill ' + st + '">' + STATUS[st] + '</span></h3><div class="meta">' + esc(tripRoute(t).join(' → ')) +
       (t.start ? ' · ' + esc(fmtDate(t.start)) : '') + (t.end ? ' to ' + esc(fmtDate(t.end)) : '') + '</div>' +
       savedNote(t) + finalNote(t) + (t.notes ? '<p class="small">' + esc(t.notes) + '</p>' : '') + '</div>' +
-      '<div class="acts">' + (!isFinal(t)   // Logan 2026-12-07 04:28Z and 05:48Z: planned on the map until finalized; the route plays once it is
+      '<div class="acts">' + (!isFinal(t)
         ? '<button class="btn small" id="map-this-trip" data-plan="1">Plan on the map</button> <button class="btn small ghost" id="preview-trip">Preview route</button>'
-        : '<button class="btn small" id="map-this-trip">Play route on map</button>') + ' <button class="btn small ghost" id="edit-trip">Edit trip</button> <button class="btn small ghost" id="save-trip">Save Trip</button></div></div>' +   // was Delete trip (Logan 2026-12-07 05:02Z "change purple box to Save Trip")
+        : '<button class="btn small" id="map-this-trip">Play route on map</button>') + ' <button class="btn small ghost" id="edit-trip">Edit trip</button> <button class="btn small ghost" id="save-trip">Save Trip</button></div></div>' +
       '<div class="totals"><span>Total <b>' + esc(moneyList(c.all, true)) + '</b></span>' + CATS.filter(function (k) { return c.by[k.id]; }).map(function (k) { return '<span>' + k.icon + ' ' + esc(k.label) + ' <b>' + esc(moneyList(c.by[k.id], true)) + '</b></span>'; }).join('') + '</div>' +
       (Object.keys(c.subs).length ? '<div class="totals subs" aria-label="Spend by sub-category">' + subTotals(c.subs, null, true) + '</div>' : '') +
-      // no Journeys section here (Logan 2026-12-08 04:59Z: "remove journeys from trip page. move it to tab within the past trips in
-      // the user profile"): past journeys are on the Profile under Past trips; every journey stays on the Travel Log and the Daily Itinerary
       '<div class="sub"><div class="detail-head"><h3>Trip log</h3><button class="btn small" id="add-item">Add</button></div>' +
       '<div class="cats" role="group" aria-label="Filter by kind"><button data-cat="all" aria-pressed="' + (catFilter === 'all') + '">All</button>' +
       CATS.map(function (k) { return '<button data-cat="' + k.id + '" aria-pressed="' + (catFilter === k.id) + '">' + k.icon + ' ' + esc(k.label) + '</button>'; }).join('') + '</div>' +
       (items.length ? logGroups(items, c) : '<div class="empty">Nothing here yet. Add hotels, transportation, activities, day trips, restaurants, food, drinks, bars, landmarks or other expenses.</div>') + '</div>';
     det.innerHTML = html; icons(det);
-    window.TravelerAi.tripHooks.forEach(function (f) { try { f(t, det); } catch (e) { /* an add-on fault never stops the app */ } });
+    window.TravelerAi.tripHooks.forEach(function (f) { try { f(t, det); } catch (e) { } });
   }
   // the trip log: stays, then getting around, then Activities with a sub header for each sub-category (its count and spend)
   function logGroups(items, c) { var L = subs(), money1 = function (list) { var m = {}; list.forEach(function (i) { addTo(m, i.currency, num(i.cost), i.date); }); return Object.keys(m).length ? ' · ' + moneyList(m, true) : ''; };
@@ -535,9 +454,6 @@
         '<span class="acts"><a class="btn small ghost" href="#journey/' + encodeURIComponent(l.id) + '">Page</a><button class="btn small" data-map-leg="' + esc(l.id) + '">Show on map</button><button class="btn small ghost" data-edit-leg="' + esc(l.id) + '">Edit</button><button class="btn small ghost" data-del-leg="' + esc(l.id) + '">Delete</button></span></div>'; }).join('') + '</div>';
   }
 
-  // The travel log on the Travel Map page (Logan 2026-12-04 03:00Z: "add Travel Map to the header and build out the travel
-  // log feature there"): a summary, then the journeys grouped as Planned (soonest first) and by year (newest first),
-  // each with its traveller icon and a Show on map button.
   function renderLegs() {
     var tf = $('#leg-trip-filter'), cur = tf.value || 'all';
     tf.innerHTML = '<option value="all">all trips</option><option value="none">no trip</option>' + db.trips.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>'; }).join('');
@@ -563,8 +479,6 @@
     return '<span><b>' + done.length + '</b> done</span><span><b>' + plan + '</b> planned</span><span><b>' + esc(dist(distKm)) + '</b> travelled</span>' +
       '<span><b>' + Object.keys(places).length + '</b> places reached</span>' + by;
   }
-  // ---- the Travel Map's totals strip and poster (TA-ALG-09): what the journeys shown add up to. Travelled journeys only
-  // (planned ones are counted apart); distance as logged, else the straight line between known places.
   function mapTotals(legs, day) { day = day || today();
     var t = { journeys: 0, planned: 0, km: 0, places: {}, modes: {}, longest: null, years: {} };
     legs.forEach(function (l) { if (!l.depart || l.depart >= day) { t.planned++; return; }
@@ -576,40 +490,36 @@
     return { journeys: t.journeys, planned: t.planned, km: Math.round(t.km), miles: Math.round(t.km * 0.621371), aroundEarth: Math.round(t.km / 40075 * 100) / 100,
       places: Object.keys(t.places).length, modes: t.modes, longest: t.longest, years: Object.keys(t.years).sort() }; }
   function icons(root) { if (window.TravelerAi.drawIcons) window.TravelerAi.drawIcons(root); }
-  // the trip page (trip.js, Logan 2026-12-04 09:50Z) reads the log and the helpers through lists(); it changes nothing itself
   window.TravelerAi.lists = function () { return { db: db, dist: dist, unit: unit, inUnit: inUnit, unitWord: unitWord, tripRoute: tripRoute, phase: phase, CATS: CATS, subs: subs, subOf: subOf, SUB_CATS: SUB_CATS, MODES: MODES, catOf: catOf, modeOf: modeOf, STATUS: STATUS, tripStatus: tripStatus, esc: esc, num: num,
     money: money, moneyList: moneyList, addTo: addTo, today: today, phaseOf: phaseOf, phaseHead: phaseHead, fmtDate: fmtDate, daysBetween: daysBetween, estimate: estimate, cleanPlace: cleanPlace,
     same: function (a, b) { return String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); }, openTripId: function () { return openTrip; },
     openTrip: function (id) { openTrip = id; catFilter = 'all'; var b = document.getElementById('tab-trips'); if (b) selectTab(b); renderTrips(); } }; };
 
-  // ---- profiles ---------------------------------------------------------------------------------------------------
   var pClean = function (v, n) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n); };
   function pFind(id) { return prof.profiles.filter(function (p) { return p.id === id; })[0]; }
-  function pSave() { if (DEMO) return; try { localStorage.setItem(PKEY, JSON.stringify(prof)); } catch (e) { /* private mode: kept for this visit */ }
-    if (hook && hook.profiles) { try { hook.profiles(JSON.parse(JSON.stringify(prof))); } catch (e) { /* a sync fault never stops the app */ } } }
+  function pSave() { if (DEMO) return; try { localStorage.setItem(PKEY, JSON.stringify(prof)); } catch (e) { }
+    if (hook && hook.profiles) { try { hook.profiles(JSON.parse(JSON.stringify(prof))); } catch (e) { } } }
   function useProfile(id) { if (!pFind(id)) return false; if (id === prof.active) return true;
-    save(); if (hook && hook.profile) { try { hook.profile(id); } catch (e) { /* the app keeps the last profile's sync */ } }
+    save(); if (hook && hook.profile) { try { hook.profile(id); } catch (e) { } }
     prof.active = id; pSave(); db = loadLog(id); remember(); openTrip = null; catFilter = 'all'; render(); profileChip();
-    try { window.dispatchEvent(new CustomEvent('ta:profile', { detail: { id: id } })); } catch (e) { /* an old browser */ } return true; }
+    try { window.dispatchEvent(new CustomEvent('ta:profile', { detail: { id: id } })); } catch (e) { } return true; }
   window.TravelerAi.profiles = {
     list: function () { return JSON.parse(JSON.stringify(prof.profiles)); },
-    active: function () { return prof.active; },                                   // the id; current() gives the profile
+    active: function () { return prof.active; },
     current: function () { return JSON.parse(JSON.stringify(pFind(prof.active))); },
     use: useProfile,
-    // kind: 'personal' (the default) or 'professional'; one sign-in can hold both, each with its own log, handle and friends
     add: function (name, emoji, homeCity, kind) { name = pClean(name, 40); if (!name) return null; if (prof.profiles.length >= 50) return null;
       var id = uid(); prof.profiles.push({ id: id, name: name, emoji: pClean(emoji, 8) || (pKind(kind) === 'professional' ? '💼' : '🙂'), homeCity: pClean(homeCity, 80), kind: pKind(kind), created: new Date().toISOString().slice(0, 10) }); pSave(); profileChip(); return id; },
     rename: function (id, name, emoji, homeCity, kind) { var p = pFind(id); if (!p) return false; if (pClean(name, 40)) p.name = pClean(name, 40); if (emoji != null) p.emoji = pClean(emoji, 8) || p.emoji;
       if (homeCity != null) p.homeCity = pClean(homeCity, 80); if (kind != null) p.kind = pKind(kind); pSave(); profileChip(); return true; },
     kind: function (id) { var p = pFind(id || prof.active); return pKind(p && p.kind); },
     remove: function (id) { if (id === 'me' || !pFind(id)) return false; if (prof.active === id) useProfile('me');
-      prof.profiles = prof.profiles.filter(function (p) { return p.id !== id; }); try { localStorage.removeItem(logKey(id)); } catch (e) { /* nothing kept */ } pSave(); profileChip(); return true; },
-    link: function (id, uuid) { var p = pFind(id); if (!p) return false; uuid = String(uuid || '');                 // sign-in (account.js) links an account
+      prof.profiles = prof.profiles.filter(function (p) { return p.id !== id; }); try { localStorage.removeItem(logKey(id)); } catch (e) { } pSave(); profileChip(); return true; },
+    link: function (id, uuid) { var p = pFind(id); if (!p) return false; uuid = String(uuid || '');
       if (uuid && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uuid)) return false; if (uuid) p.account = uuid.toLowerCase(); else delete p.account; pSave(); return true; },
-    replace: function (idx) { if (DEMO || !idx || !Array.isArray(idx.profiles) || !idx.profiles.some(function (p) { return p.id === 'me'; })) return false;   // the app's copy, at start
+    replace: function (idx) { if (DEMO || !idx || !Array.isArray(idx.profiles) || !idx.profiles.some(function (p) { return p.id === 'me'; })) return false;
       var keep = prof.active; prof = { version: 1, active: idx.profiles.some(function (p) { return p.id === keep; }) ? keep : 'me', profiles: idx.profiles.filter(function (p) { return p && PID.test(p.id); }) };
-      try { localStorage.setItem(PKEY, JSON.stringify(prof)); } catch (e) { /* kept for this visit */ } profileChip(); return true; } };
-  // the switcher: a chip in the log's header with the profile's emoji and name; it opens the profiles dialog
+      try { localStorage.setItem(PKEY, JSON.stringify(prof)); } catch (e) { } profileChip(); return true; } };
   function profileChip() { var h = $('.app-head'), b = $('#profile-chip'); if (!h) return; var p = pFind(prof.active) || prof.profiles[0];
     if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'profile-chip'; b.className = 'profile-chip'; b.setAttribute('aria-haspopup', 'dialog'); h.insertBefore(b, h.querySelector('.tabs')); }
     b.innerHTML = '<span aria-hidden="true">' + esc(p.emoji || '🧭') + '</span> ' + esc(p.name) + (prof.profiles.length > 1 ? ' <small>· ' + prof.profiles.length + ' profiles</small>' : '') + ' <span aria-hidden="true">▾</span>';
@@ -638,7 +548,7 @@
   function totals() { var t = { modes: {}, places: {}, spend: {}, cats: {}, subs: {} }, L = subs();
     MODES.forEach(function (m) { t.modes[m.id] = { past: 0, future: 0, kmPast: 0, kmFuture: 0 }; });
     db.legs.forEach(function (l) { var s = t.modes[l.mode] || (t.modes[l.mode] = { past: 0, future: 0, kmPast: 0, kmFuture: 0 }), w = legWhen(l),
-        k = num(l.distanceKm) || (l.from !== l.to && estimate(l.from, l.to)) || 0;   // untyped: the straight-line estimate, as the map does (Example_Trip, 12-06)
+        k = num(l.distanceKm) || (l.from !== l.to && estimate(l.from, l.to)) || 0;
       if (w === 'past') { s.past++; s.kmPast += k; [l.from, l.to].forEach(function (p) { if (p) t.places[p.trim()] = 1; }); } else { s.future++; s.kmFuture += k; }
       addTo(t.spend, l.currency, num(l.cost), l.depart); t.cats.transport = t.cats.transport || {}; addTo(t.cats.transport, l.currency, num(l.cost), l.depart); });
     db.items.forEach(function (i) { addSub(t.subs, i, L); addTo(t.spend, i.currency, num(i.cost), i.date); t.cats[i.category] = t.cats[i.category] || {}; addTo(t.cats[i.category], i.currency, num(i.cost), i.date); });
@@ -660,7 +570,6 @@
   }
   function stat(n, l) { return '<div class="stat"><div class="n">' + n + '</div><div class="l">' + esc(l) + '</div></div>'; }
 
-  // ---- Rova: answers from the saved log only ----------------------------------------------------------------------
   var rovaPose = { right: null, until: 0, alert: false };
   function say(who, text) { var log = $('#chat-log'), d = document.createElement('div'); d.className = 'msg' + (who === 'me' ? ' me' : '');
     d.innerHTML = '<span class="who">' + (who === 'me' ? 'You' : 'Rova · AI agent') + '</span><p>' + esc(text) + '</p>'; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
@@ -670,7 +579,7 @@
   function answer(q) {
     var s = q.toLowerCase(), t = totals();
     if (!db.trips.length && !db.legs.length) return ['I only know what is in your log, and it is empty so far. Make a trip or add a journey to try me.', 'point'];
-    for (var h = 0; h < window.TravelerAi.rovaHooks.length; h++) { try { var got = window.TravelerAi.rovaHooks[h](q, s); if (got) return got; } catch (e) { /* skip a broken add-on */ } }
+    for (var h = 0; h < window.TravelerAi.rovaHooks.length; h++) { try { var got = window.TravelerAi.rovaHooks[h](q, s); if (got) return got; } catch (e) { } }
     var mode = MODES.filter(function (m) { return s.indexOf(m.id) >= 0 || s.indexOf(m.label.toLowerCase()) >= 0 || (m.id === 'flight' && /\bfl(y|ew|ights?)\b|plane/.test(s)) || (m.id === 'boat' && /ferry|ship|cruise/.test(s)) || (m.id === 'bicycle' && /\bbike|cycl/.test(s)) || (m.id === 'car' && /drive|driving|road trip/.test(s)) || (m.id === 'walk' && /walk|hike|foot/.test(s)); })[0];
     if (/pack|bring|checklist/.test(s)) { var legs = nextLegs(20), nt = nextTrip(); if (nt) legs = legs.filter(function (l) { return l.tripId === nt.id; }).concat(legs.filter(function (l) { return l.tripId !== nt.id; })).slice(0, 20);
       var ms = mode ? [mode.id] : legs.map(function (l) { return l.mode; }).filter(function (m, i, a) { return a.indexOf(m) === i; });
@@ -696,13 +605,10 @@
     if (/hello|hi\b|hey|who are you|what are you/.test(s)) return ['Hi, I am Rova, the Traveler Ai agent. I am an AI, not a person. I answer from the trips and journeys saved in this browser, and I never book, pay or send anything.', 'wave'];
     return ['I can only answer from your log. Try: what is next, how much have I spent, how far have I gone by train, where have I been, what should I pack, which countries have I been to, or check my trip.', 'point', true];
   }
-  // Rova Live (Rev 3; learning model 2026-12-07): a question Rova's own rules do not cover goes to Traveler Ai's own model,
-  // through the Windows app (hook.ask) or, when signed in on the website, through the account's Rova mailbox
-  // (TravelerAi.rovaLive, rova-live.js). The reply can be rated: 👍/👎 teach Rova which answers to keep.
   function rate(d, meta) { if (!meta || !meta.id) return; var r = document.createElement('div'); r.className = 'rate';
     r.innerHTML = '<button type="button" data-v="1" aria-label="Good answer">👍</button><button type="button" data-v="-1" aria-label="Not helpful">👎</button>';
     r.addEventListener('click', function (e) { var v = e.target.getAttribute('data-v'); if (!v) return; r.innerHTML = '<span class="small">' + (v === '1' ? 'Thanks, Rova will keep answers like this.' : 'Thanks, Rova will learn from that.') + '</span>';
-      if (hook && hook.event) { try { hook.event('rova_vote', { answer: meta.id, vote: +v }); } catch (er) { /* the Windows app's log only */ } }
+      if (hook && hook.event) { try { hook.event('rova_vote', { answer: meta.id, vote: +v }); } catch (er) { } }
       else if (window.TravelerAi.rovaLive && window.TravelerAi.rovaLive.rate) window.TravelerAi.rovaLive.rate(meta.id, +v); });
     d.appendChild(r); }
   function ask(q) { q = String(q || '').trim().slice(0, 300); if (!q) return; say('me', q); var a = answer(q);
@@ -716,11 +622,6 @@
   $('#chat-form').addEventListener('submit', function (e) { e.preventDefault(); ask($('#chat-q').value); $('#chat-q').value = ''; });
   say('rova', 'Hi, I am Rova · AI agent, not a person. I answer from the trips and journeys saved in this browser only, and say so when I do not know.');
 
-
-  // ---- import old journeys from a CSV (Logan 2026-12-04 03:52Z: "add a feature to upload csv downloads of old trips to
-  // fill the journeys"). Any CSV with a column for where from, where to and the date: flight logs (Flightradar24 and the
-  // like), airline or booking exports, a spreadsheet, or Traveler Ai's own CSV export. The columns are matched by their
-  // names and can be changed before importing; a preview shows what will be added. Read in the browser only.
   function parseCSV(text) {
     text = String(text || '').replace(/^\uFEFF/, '');
     var first = text.split(/\r?\n/)[0] || '', d = [',', ';', '\t'].sort(function (a, b) { return first.split(b).length - first.split(a).length; })[0];
@@ -732,7 +633,7 @@
       else cell += c; }
     if (cell || row.length) { row.push(cell); rows.push(row); }
     return rows.filter(function (r) { return r.some(function (x) { return String(x).trim(); }); })
-      .map(function (r) { return r.map(function (x) { return String(x).replace(/^'(?=[=+\-@])/, ''); }); });   // undo the export's formula guard
+      .map(function (r) { return r.map(function (x) { return String(x).replace(/^'(?=[=+\-@])/, ''); }); });
   }
   var CSV_FIELDS = [['from', 'From', /^(from|origin|departure airport|dep(arture)?( city| station| place)?|from (airport|city|station)|start( place| city)?|leaving from)$/],
     ['to', 'To', /^(to|destination|arrival airport|arr(ival)?( city| station| place)?|to (airport|city|station)|end( place| city)?|going to)$/],
@@ -752,9 +653,9 @@
     if (/boat|ferry|ship|cruise|sail/.test(s)) return 'boat'; if (/bike|bicycle|cycl/.test(s)) return 'bicycle';
     if (/walk|hike|foot|trek/.test(s)) return 'walk'; if (/car|driv|taxi|uber|lyft|bus|coach|road|rental/.test(s)) return 'car';
     var hit = MODES.filter(function (x) { return x.id === s; })[0]; return hit ? hit.id : dflt; }
-  function cleanPlace(v) {                      // "Lisbon / Lisbon Portela (LIS/LPPT)", "LIS", "Lisbon, Portugal" -> a known name
+  function cleanPlace(v) {
     var s = String(v || '').trim(); if (!s) return '';
-    var code = (s.match(/\(([A-Z]{3})(?:\/[A-Z]{4})?\)/) || s.match(/^([A-Za-z]{3})$/) || [])[1];   // "jfk" too (TA-ALG-06)
+    var code = (s.match(/\(([A-Z]{3})(?:\/[A-Z]{4})?\)/) || s.match(/^([A-Za-z]{3})$/) || [])[1];
     var tries = [s, s.split(' / ')[0], s.replace(/\s*\(.*?\)\s*/g, ' ').trim(), s.split(',')[0], s.split(' - ')[0], (code || '').toUpperCase()];
     for (var i = 0; i < tries.length; i++) { var p = place(tries[i].trim()); if (p) return p[0]; }
     return s.replace(/\s*\(.*?\)\s*/g, ' ').split(' / ')[0].trim().slice(0, 80); }
@@ -769,10 +670,9 @@
   function guessDayFirst(rows, col) { var day = false;
     rows.forEach(function (r) { var m = String(r[col] || '').trim().match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.]\d{2,4}/); if (m && +m[1] > 12) day = true; });
     return day; }
-  // Traveler Ai's own CSV export: journey rows are "Journey: <mode>" with "<from> to <to>" as the name
   function ownExport(head) { var h = head.map(function (x) { return String(x).trim().toLowerCase(); }); return h.join(',') === 'trip,kind,name,place,date,until,cost,currency,rating,notes'; }
 
-  function csvLegs(rows, o) {                   // o: { map, mode, dayFirst, own } -> { legs: [...], skipped: [...] }
+  function csvLegs(rows, o) {
     var out = [], skipped = [], seen = legKeys();
     rows.forEach(function (r, n) { var g = function (k) { var i = o.map[k]; return i == null || i === '' ? '' : String(r[i] == null ? '' : r[i]).trim(); }, l;
       if (o.own) { if (!/^journey:/i.test(r[1] || '')) return; var ft = String(r[2] || '').split(' to ');
@@ -826,16 +726,13 @@
     });
     $('#dlg-ok').textContent = 'Import'; csvPreview = preview; preview();
   }
-  var csvPreview = null;                        // the open CSV dialog's preview, redrawn when a choice changes
+  var csvPreview = null;
   $('#dlg-body').addEventListener('change', function () { if (csvPreview && $('#csv-preview')) csvPreview(); });
   dlg.addEventListener('close', function () { csvPreview = null; $('#dlg-ok').textContent = 'Save'; });
   window.TravelerAiImport = { parse: parseCSV, legs: csvLegs, guess: guessColumns, mode: guessMode, dayFirst: guessDayFirst, place: cleanPlace, date: toISO, key: legKey, open: importCsvDialog };
 
-  // ---- boarding passes from screenshots and camera shots (Logan 2026-12-04 08:04Z: "lets add an ocr feature of
-  // screenshots and camera shots of boarding passes"). scan.js reads the barcode, or else the printed text, on this device;
-  // every journey found is shown to be checked and changed before it is added. The name and booking code are not kept.
   var scanBusy = false;
-  function scanDialog(files, opt) {   // opt (the Windows app's pass inbox): title, intro, barcodeOnly, added(n)
+  function scanDialog(files, opt) {
     opt = opt || {};
     files = Array.prototype.filter.call(files || [], function (f) { return /^image\//.test(f.type) || /\.(png|jpe?g|webp|heic|gif|bmp|pkpass|pkpasses)$/i.test(f.name || '') || /apple\.pkpass/.test(f.type || ''); });
     if (!files.length) return; if (!window.TravelerAiScan) { alert('The boarding pass reader did not load.'); return; }
@@ -884,9 +781,8 @@
     KL: 'KLM', LH: 'Lufthansa', LX: 'Swiss', NH: 'ANA', NK: 'Spirit', QF: 'Qantas', QR: 'Qatar Airways', SK: 'SAS', SQ: 'Singapore Airlines', TK: 'Turkish Airlines',
     TP: 'TAP Air Portugal', U2: 'easyJet', UA: 'United Airlines', VS: 'Virgin Atlantic', VY: 'Vueling', W6: 'Wizz Air', WN: 'Southwest', AM: 'Aeromexico', LA: 'LATAM' };
   window.TravelerAiImport.scan = scanDialog;
-  window.TravelerAiImport.dialog = openDialog;           // the Windows app's pass inbox settings use the same dialog
+  window.TravelerAiImport.dialog = openDialog;
 
-  // ---- events -----------------------------------------------------------------------------------------------------
   function find(list, id) { return db[list].filter(function (x) { return x.id === id; })[0]; }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -895,7 +791,7 @@
     else if (b.id === 'new-trip') tripDialog(null);
     else if (b.id === 'edit-trip') tripDialog(find('trips', openTrip));
     else if (b.id === 'map-this-trip') { var TM = window.TravelerAi; if (b.dataset.plan && TM.planOnMap) TM.planOnMap(openTrip); else if (TM.showMap) TM.showMap(openTrip); }
-    else if (b.id === 'preview-trip') { var TP = window.TravelerAi; if (TP.showMap) TP.showMap(openTrip); }   // a preview of an upcoming trip's route (06:37Z)
+    else if (b.id === 'preview-trip') { var TP = window.TravelerAi; if (TP.showMap) TP.showMap(openTrip); }
     else if (b.id === 'save-trip') { var t = find('trips', openTrip); if (!t) return; saveTrip(t, false);
       var sb = $('#save-trip'); if (sb) { sb.textContent = 'Saved · version ' + t.saved.v; sb.disabled = true; setTimeout(function () { var x = $('#save-trip'); if (x) { x.textContent = 'Save Trip'; x.disabled = false; } }, 2500); } }
     else if (b.hasAttribute('data-subs-edit')) subsDialog();
@@ -917,7 +813,7 @@
   $('#leg-trip-filter').addEventListener('change', renderLegs);
   $('#cities').innerHTML = (window.TA_CITIES || []).map(function (c) { return '<option value="' + esc(c[0]) + '">'; }).join('');
 
-  var tabs = Array.prototype.slice.call(document.querySelectorAll('#app [role="tab"]'));   // the app's own tabs (the site's pages have theirs)
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('#app [role="tab"]'));
   function selectTab(tab) { tabs.forEach(function (t) { var on = t === tab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; $('#' + t.getAttribute('aria-controls')).hidden = !on; });
     if (window.TravelerAi.onTab) window.TravelerAi.onTab(tab.id); }
   tabs.forEach(function (t, i) { t.addEventListener('click', function () { selectTab(t); });
@@ -931,7 +827,6 @@
     db.items.forEach(function (i) { var t = find('trips', i.tripId) || {}; rows.push([t.name, catOf(i.category).one, (subOf(i) || { label: '' }).label, i.name, i.place, i.date, i.endDate, i.cost, i.currency, i.rating, i.notes]); });
     db.legs.forEach(function (l) { var t = find('trips', l.tripId) || {}; rows.push([t.name, 'Journey: ' + modeOf(l.mode).label, '', l.from + ' to ' + l.to, l.carrier, l.depart, l.arrive, l.cost, l.currency, '', l.notes]); });
     download('traveler-ai-items-' + today() + '.csv', rows.map(function (r) { return r.map(q).join(','); }).join('\r\n'), 'text/csv'); });
-  // one Export link (Logan 2026-12-06 03:41Z "single option export, pop up with the export options"): a dialog with each format
   $('#export-open').addEventListener('click', function () { var TA = window.TravelerAi, hasIcs = !!(TA.ics && TA.plan && TA.plan.tripEvents);
     var opt = function (k, title, what) { return '<button type="button" class="export-opt" data-export="' + k + '"><b>' + title + '</b><span>' + what + '</span></button>'; };
     openDialog('Export', '<div class="export-opts">' + opt('json', 'Everything (JSON)', 'Your whole log: a backup, or to move it to another device with Import (JSON).') +
@@ -943,10 +838,9 @@
     else if (k === 'ics') { var ev = []; db.trips.forEach(function (t) { ev = ev.concat(TA.plan.tripEvents(t)); }); if (TA.docs) ev = ev.concat(TA.docs.events(null)); download('traveler-ai-trips-' + today() + '.ics', TA.ics(ev.filter(function (x) { return x.date; }), 'Traveler Ai trips'), 'text/calendar'); }
     b.classList.add('done'); });
   $('#scan-pass').addEventListener('change', function (e) { var fs = Array.prototype.slice.call(e.target.files || []); e.target.value = ''; scanDialog(fs); });
-  document.addEventListener('paste', function (e) {           // paste a screenshot on the Travel Map page
+  document.addEventListener('paste', function (e) {
     if (location.hash !== '#map' || dlg.open) return; var items = (e.clipboardData && e.clipboardData.files) || [];
     if (items.length) { e.preventDefault(); scanDialog(items); } });
-  // drop files anywhere on the Travel Map page: pictures and Wallet passes go to the pass reader, a CSV to the importer
   (function () {
     var page = document.getElementById('map'), over = $('#map-drop'), depth = 0; if (!page || !page.addEventListener) return;
     function files(e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0; }
@@ -959,7 +853,7 @@
       if (csv) { var r = new FileReader(); r.onload = function () { importCsvDialog(csv.name, r.result); }; r.readAsText(csv); } else scanDialog(fs);
     });
   })();
-  var addMenu = $('#add-menu');                 // the Add menu closes once a choice is made, on Escape, or on a click elsewhere
+  var addMenu = $('#add-menu');
   if (addMenu && addMenu.addEventListener) {
     addMenu.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[role="menuitem"]')) setTimeout(function () { addMenu.open = false; }, 0); });
     document.addEventListener('click', function (e) { if (addMenu.open && e.target.closest && !e.target.closest('#add-menu')) addMenu.open = false; });
@@ -972,7 +866,6 @@
         if (!confirm('Replace the log on this device with "' + f.name + '"?')) return; db = norm(d); openTrip = null; save(); render(); } catch (err) { alert('That file could not be read as a Traveler Ai export.'); } e.target.value = ''; };
     r.readAsText(f); });
   $('#clear-all').addEventListener('click', function () { if (confirm('Delete every trip, journey and item on this device? This cannot be undone (export first if you want a copy).')) { db = blank(); openTrip = null; save(); render(); } });
-  // the data row is off the page (Logan 2026-12-07 03:59Z), so the empty states' "load the sample trip" presses its hidden button
   document.addEventListener('click', function (e) { if (e.target.closest('[data-sample]')) $('#load-sample').click(); });
   $('#load-sample').addEventListener('click', function () {
     var y = new Date().getFullYear(), past = (y - 1) + '-', fut = (y + 1) + '-', t1 = uid(), t2 = uid();
@@ -995,22 +888,19 @@
     it(t2, 'activity', 'Tea ceremony', 'Gion', fut + '04-05', '6000', 'JPY', ''); it(t2, 'daytrip', 'Nara day trip', 'Nara', fut + '04-07', '', 'JPY', '');
     save(); render(); });
 
-  // ---- Rova's drawings (with a pause control and a still frame for reduced motion) --------------------------------
   var paused = false, still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function setup(id) { var c = document.getElementById(id); if (!c || !window.MeeRova) return null; var w = c.width, h = c.height, r = Math.min(2, window.devicePixelRatio || 1);
     c.style.width = w + 'px'; c.style.height = h + 'px'; c.width = w * r; c.height = h * r; return { c: c, ctx: c.getContext('2d'), w: w, h: h, r: r }; }
   var hero = setup('rova-hero'), chat = setup('rova-chat'), t0 = performance.now(), frozen = 3.2, heroAct = { until: 0 };
-  // interactive Rova on her page (12:19Z): a click opens her chat, and she acts out each answer
-  window.TravelerAiRovaHero = function (pose) { heroAct = { pose: pose, until: performance.now() + 6000 }; };   // showcase.js opens the chat (it loads later)
+  window.TravelerAiRovaHero = function (pose) { heroAct = { pose: pose, until: performance.now() + 6000 }; };
   function drawOne(v, t, scale, ox, oy, opts) { if (!v) return; var ctx = v.ctx; ctx.setTransform(v.r, 0, 0, v.r, 0, 0); ctx.clearRect(0, 0, v.w, v.h);
-    ctx.save(); ctx.translate(ox, oy); ctx.scale(scale, scale); try { window.MeeRova.draw(ctx, t, 1, opts); } catch (e) { /* a drawing fault never stops the app */ } ctx.restore(); }
+    ctx.save(); ctx.translate(ox, oy); ctx.scale(scale, scale); try { window.MeeRova.draw(ctx, t, 1, opts); } catch (e) { } ctx.restore(); }
   function frame(now) {
     var t = still ? frozen : (paused ? frozen : (now - t0) / 1000); if (!paused && !still) frozen = t;
     drawOne(hero, t, 1.22, 172, 400, now < heroAct.until ? { right: heroAct.pose } : {});
     if (chat && !$('#view-rova').hidden) { var sec = now / 1000, pose = sec < rovaPose.until ? rovaPose.right : 'ticket';
       drawOne(chat, t, .7, 92, 228, { right: pose, bubble: false, load: sec < rovaPose.until - 4 ? .7 : .1 }); }
     if (!still) requestAnimationFrame(frame); }
-  // no Pause button by her any more (Logan 22:33Z): a press on Rova in the travel log pauses her and plays her again
   var rc = document.getElementById('rova-chat'); if (rc) { rc.style.cursor = 'pointer'; rc.title = 'Press to pause or play Rova'; rc.addEventListener('click', function () { paused = !paused; }); }
   if (hero || chat) { if (still) { frame(performance.now()); document.addEventListener('click', function () { setTimeout(function () { frame(performance.now()); }, 0); }); } else requestAnimationFrame(frame); }
 

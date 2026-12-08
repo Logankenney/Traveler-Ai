@@ -1,8 +1,3 @@
-// Traveler Ai trip planner (Rev 3, 2026-12-04, Logan: "make this program 100x better, do not hold back").
-// The Plan tab, per trip: a day-by-day itinerary, the trip check (gaps a traveller would want to know about), the budget
-// with the traveller's own exchange rates, the expense split between travel companions, a packing list made from the
-// trip itself, a jet lag plan and quick facts for each country on the route, and the trip as a calendar file (.ics) with
-// alarms, as text or printed. Works on the same log as app.js through window.TravelerAi.ext(); nothing is sent anywhere.
 (function () {
   'use strict';
   var TA = window.TravelerAi; if (!TA || !TA.ext) return;
@@ -12,13 +7,11 @@
   var root = $('#plan'); if (!root) return;
   var sel = null, section = 'itinerary';
 
-  // ---- shared helpers (also used by insights.js and rova-plus.js through TA.plan) ------------------------------------
   function setting(id) { var r = X().db.settings.filter(function (s) { return s.id === id; })[0]; return r ? r.value : ''; }
   function setSetting(id, value) { var x = X(), r = x.db.settings.filter(function (s) { return s.id === id; })[0];
     if (value === '' || value == null) { if (r) x.db.settings.splice(x.db.settings.indexOf(r), 1); } else if (r) r.value = String(value); else x.db.settings.push({ id: id, value: String(value) }); }
   function homeCur() { return (setting('home') || 'USD').toUpperCase(); }
   function rate(cur) { cur = String(cur || '').toUpperCase(); if (cur === homeCur()) return 1; var v = parseFloat(setting('rate:' + cur)); return isFinite(v) && v > 0 ? v : null; }
-  // a {CUR: amount} map in one currency, at the traveller's own rates; missing lists the currencies with no rate
   function inCur(map, to) { to = (to || homeCur()).toUpperCase(); var tot = 0, missing = [], rt = rate(to);
     Object.keys(map).forEach(function (c) { if (c === to) { tot += map[c]; return; } var a = rate(c);
       if (a != null && rt != null) tot += map[c] * a / rt; else missing.push(c); }); return { total: tot, missing: missing }; }
@@ -31,7 +24,6 @@
   function same(a, b) { return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase(); }
   function canon(n) { var p = X().place(n); return p ? p[0] : String(n || '').trim(); }
   function homeCity() { return setting('homeCity'); }
-  // home: the traveller's own setting, else the place most trips start from (the first journey of each trip)
   function homeGuess() { if (homeCity()) return canon(homeCity()); var x = X(), c = {};
     x.db.trips.forEach(function (t) { var l = legsOf(t.id).filter(function (k) { return !same(k.from, k.to); })[0]; if (l) c[canon(l.from)] = (c[canon(l.from)] || 0) + 1; });
     if (!Object.keys(c).length) x.db.legs.forEach(function (l) { if (!same(l.from, l.to)) c[canon(l.from)] = (c[canon(l.from)] || 0) + 1; });
@@ -42,7 +34,6 @@
     return out; }
   function international(t) { var h = homeCountry(); return countriesOf(t).some(function (p) { return h && p.code !== h; }); }
 
-  // ---- the day-by-day itinerary --------------------------------------------------------------------------------
   function days(t) {
     var x = X(), sp = span(t); if (!sp) return [];
     var legs = legsOf(t.id), items = itemsOf(t.id), out = [], n = Math.min(120, Math.max(0, x.daysBetween(sp.from, sp.to)));
@@ -74,7 +65,6 @@
     return '\nDay ' + (i + 1) + ', ' + x.fmtDate(d.date) + (d.where ? ' (in ' + d.where + ')' : '') + '\n' + (d.events.length ? d.events.map(function (e) { return '  ' + (e.time && e.kind !== 'checkin' && e.kind !== 'checkout' ? e.time + ' ' : '') + evText(e); }).join('\n') : '  Free day') +
       (d.stay ? '\n  Night at ' + d.stay.name : ''); }).join('\n') + '\n\nMade with Traveler Ai'; }
 
-  // ---- the trip check -----------------------------------------------------------------------------------------
   function check(t) { var x = X(), out = [], legs = legsOf(t.id), items = itemsOf(t.id), st = x.tripStatus(t);
     if (!t.start || !t.end) out.push(['info', 'The trip has no ' + (!t.start && !t.end ? 'dates' : !t.start ? 'start date' : 'end date') + ' yet, so the nights cannot be checked.']);
     else { var gaps = [];
@@ -101,7 +91,6 @@
     return out; }
   function renderCheck(t) { var x = X(); return '<ul class="checks">' + check(t).map(function (c) { return '<li class="' + c[0] + '"><span aria-hidden="true">' + (c[0] === 'warn' ? '⚠' : c[0] === 'good' ? '✓' : 'ℹ') + '</span> ' + x.esc(c[1]) + '</li>'; }).join('') + '</ul>'; }
 
-  // ---- budget and the traveller's exchange rates ---------------------------------------------------------------
   function budget(t) { var x = X(), amt = x.num(t.budget); if (!amt) return null; var cur = (t.budgetCurrency || t.currency || homeCur()).toUpperCase();
     var c = x.tripCosts(t.id), conv = inCur(c.all, cur); return { amount: amt, cur: cur, spent: conv.total, missing: conv.missing }; }
   function currencies() { var x = X(), s = {}; x.db.legs.concat(x.db.items).forEach(function (r) { if (r.currency) s[r.currency.toUpperCase()] = 1; }); x.db.trips.forEach(function (t) { if (t.currency) s[t.currency.toUpperCase()] = 1; if (t.budgetCurrency) s[t.budgetCurrency.toUpperCase()] = 1; });
@@ -127,7 +116,6 @@
       '<button class="btn small">Save rates</button></form></details>';
     return html; }
 
-  // ---- split the costs between travel companions ---------------------------------------------------------------
   function people(t) { return String(t.people || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 12); }
   function costed(t) { var x = X(); return legsOf(t.id).filter(function (l) { return x.num(l.cost); }).map(function (l) { return { r: l, list: 'legs', name: x.modeOf(l.mode).label + ' ' + l.from + ' → ' + l.to }; })
     .concat(itemsOf(t.id).filter(function (i) { return x.num(i.cost); }).map(function (i) { return { r: i, list: 'items', name: i.name }; })); }
@@ -154,7 +142,6 @@
     html += '<h4>Settle up</h4>' + (lines.length ? '<ul class="settle">' + lines.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul><p class="small">The fewest payments that square everyone, per currency. Traveler Ai never sends money: settle up your own way.</p>' : '<p>Everyone is square.</p>');
     return html; }
 
-  // ---- the packing list ----------------------------------------------------------------------------------------
   function packFor(t) { var x = X(), legs = legsOf(t.id), items = itemsOf(t.id), sp = span(t), nights = sp ? Math.max(0, x.daysBetween(sp.from, sp.to)) : 0, out = [];
     function add(group, text) { if (!out.some(function (o) { return o[1].toLowerCase() === text.toLowerCase(); })) out.push([group, text]); }
     add('Documents', 'Tickets and booking confirmations (offline copies)'); add('Documents', 'Payment card and some cash'); add('Documents', 'Travel insurance details');
@@ -185,11 +172,9 @@
       '<form class="inline-form" data-form="pack-add"><label class="field wide">Add to the list<input name="text" maxlength="100" placeholder="e.g. Snorkel"></label><button class="btn small">Add</button></form>' +
       '<p><button class="btn small ghost" data-act="pack-make">Add anything new from the trip</button> <button class="btn small ghost" data-act="pack-reset">Untick all</button></p>'; }
 
-  // ---- jet lag and quick facts per country ---------------------------------------------------------------------
   function jetlag(t) { var x = X(), out = [];
     legsOf(t.id).filter(function (l) { return l.mode === 'flight'; }).forEach(function (l) { var a = PL.of(canon(l.from)), b = PL.of(canon(l.to)); if (!a || !b) return;
       var when = new Date((l.depart || x.today()) + 'T12:00:00Z'), d = (PL.offset(b.tz, when) - PL.offset(a.tz, when)) / 60; if (!isFinite(d) || Math.abs(d) < 3) return;
-      // the body clock moves later more easily than earlier: past 9 hours ahead, it is easier to adapt by going later
       var h = Math.abs(d), east = d > 0 && d <= 9, shift = d > 9 ? 24 - d : h, adapt = Math.ceil(east ? shift : shift / 1.5);
       out.push({ leg: l, hours: h, east: east, days: adapt, text: b.city + ' is ' + h + ' hour' + (h === 1 ? '' : 's') + (d > 0 ? ' ahead of ' : ' behind ') + a.city + ': about ' + adapt + ' day' + (adapt === 1 ? '' : 's') + ' to adjust. ' +
         (east ? 'In the 3 nights before, go to bed about an hour earlier each night; get morning light when you land and avoid bright evening light.' :
@@ -205,7 +190,6 @@
       '<p class="small">General facts to start from. Check entry rules, visas and health advice with official sources for your trip.</p>';
     return html; }
 
-  // ---- calendar file (.ics), text and print ----------------------------------------------------------------------
   function icsEsc(s) { return String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1'); }
   function fold(line) { var out = '', n = 0, cs = Array.from(line); for (var i = 0; i < cs.length; i++) { var ch = cs[i], b = encodeURIComponent(ch).replace(/%../g, 'x').length; if (n + b > 74) { out += '\r\n '; n = 1; } out += ch; n += b; } return out; }
   function dt(d) { return d.replace(/-/g, ''); }
@@ -229,16 +213,8 @@
     return ev; }
   TA.ics = ics;
 
-  // ---- the tab ---------------------------------------------------------------------------------------------------
-  // Logan 2026-12-07 04:11Z: "combine this with the itinerary and call it Daily Itinerary": with spots.js loaded the
-  // itinerary opens the Daily Itinerary page (#plan/<trip>), which shows the journeys, stays and every part of each day.
-  // Logan 2026-12-07 10:59Z: the trip page's row is "Trip Details, Trip Notifications, Trip Dependencies, Packing, Tips & Tricks
-  // ... remove all others for now, they will be accesible in other actions": Budget, Split costs and Michelin stars stay as
-  // tabs of the plan page these open, and Add receipts is on Trips
-  // Logan 2026-12-08 03:30Z, on the Trip Dependencies button: "Things to double check" (its name now, with the same count)
   var SECTIONS = [['itinerary', 'Daily Itinerary'], ['notify', 'Trip Notifications'], ['check', 'Things to double check'], ['pack', 'Packing'], ['world', 'Tips & Tricks'], ['budget', 'Budget'], ['split', 'Split costs'], ['michelin', 'Michelin stars']],
       STRIP = ['details', 'notify', 'check', 'pack', 'world'];
-  // the trip's own notifications: its reminders, stored and worked out from the log (docs.js), soonest first
   function renderNotify(t) { var x = X(), esc = x.esc, D = TA.docs, list = D ? D.all().filter(function (r) { return r.trip === t.id && !r.done; }) : [];
     return (list.length ? '<ul class="checks">' + list.map(function (r) { return '<li class="' + (r.warn ? 'warn' : '') + '"><span aria-hidden="true">' + esc(r.icon || '🔔') + '</span> <b>' + esc(r.title) + '</b>' +
       (r.date ? ' <span class="small">' + esc(x.fmtDate(r.date)) + ' · ' + esc(D.when(r)) + '</span>' : '') + (r.note ? '<br><span class="small">' + esc(r.note) + '</span>' : '') + '</li>'; }).join('') + '</ul>'
@@ -288,22 +264,16 @@
       pa.innerHTML = '<h1>' + x.esc(t.name) + '</h1><p>' + x.esc([t.destination, t.start && x.fmtDate(t.start), t.end && 'to ' + x.fmtDate(t.end)].filter(Boolean).join(' · ')) + '</p>' + renderItinerary(t) + '<h2>Trip check</h2>' + renderCheck(t) + '<p class="small">Made with Traveler Ai</p>';
       document.body.classList.add('printing'); window.print(); setTimeout(function () { document.body.classList.remove('printing'); }, 500); } });
 
-  // A trip's own page gets a small planner strip: the budget meter and a way into each part of the plan.
   TA.tripHooks.push(function (t, det) { var x = X(), b = budget(t), issues = check(t).filter(function (c) { return c[0] === 'warn'; }).length, strip = document.createElement('div'); strip.className = 'plan-strip';
     strip.innerHTML = (b ? '<div class="meter small-meter" aria-hidden="true"><span class="' + (b.spent > b.amount ? 'over' : '') + '" style="width:' + Math.min(100, 100 * b.spent / b.amount).toFixed(1) + '%"></span></div><span class="small">' + x.esc(x.money(b.spent, b.cur) + ' of ' + x.money(b.amount, b.cur) + ' budget') + '</span>' : '') +
       STRIP.map(function (k) { if (k === 'details') return '<a class="btn small ghost" href="#trip/' + encodeURIComponent(t.id) + '">Trip Details</a>';
         var s = SECTIONS.filter(function (z) { return z[0] === k; })[0]; return '<button type="button" class="btn small ghost" data-plan-open="' + s[0] + '">' + x.esc(s[1]) + (s[0] === 'check' && issues ? ' (' + issues + ')' : '') + '</button>'; }).join('');
     var head = det.querySelector('.totals'); if (head) head.parentNode.insertBefore(strip, head.nextSibling); else det.appendChild(strip); });
-  // the Plan tab left the tab row (Logan 2026-12-06 03:45Z): the plan opens from inside a trip and goes back to it
   document.addEventListener('click', function (e) { if (!e.target.closest('[data-plan-back]')) return; var id = sel; TA.tab('tab-trips'); if (id) X().openTrip(id); });
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-plan-open]'); if (!b) return; sel = X().openTripId() || sel; section = b.dataset.planOpen; TA.tab('tab-plan'); render(); });
 
   TA.hooks.push(function () { if (!$('#view-plan').hidden) render(); });
   var tabBtn = document.getElementById('tab-plan'); if (tabBtn) tabBtn.addEventListener('click', render);
-  // ---- the trip breakdown (09:50Z: "a travel breakdown trip page ... show each step, each action, each activity etc that
-  // has been appointed to the trip"): the trip as days of steps, read only, in the shape the site edit thread's #trip/<id>
-  // page and the Windows app read. Each step names its Travel role, for agent and department use.
-  // A receipt is an item with a receipt field (receipts.js), so its ref.list is 'items'.
   var KIND = { hotel: 'stay', transport: 'transport', activity: 'activity', daytrip: 'activity', landmark: 'activity', restaurant: 'food', food: 'food', drink: 'food', bar: 'food', expense: 'expense' };
   var ROLE = { journey: 'trv_ta_mobility', stay: 'trv_ta_planner', activity: 'trv_ta_planner', food: 'trv_ta_planner', transport: 'trv_ta_planner', expense: 'trv_ta_expense', receipt: 'trv_ta_import', reminder: 'trv_ta_docs', packing: 'trv_ta_planner' };
   function breakdown(id) { var x = X(), t = tripOf(id); if (!t) return null;

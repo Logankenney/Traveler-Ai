@@ -1,7 +1,3 @@
-// Traveler Ai insights (Rev 3, 2026-12-04, "Make Traveler AI 100x better"). The Insights tab: countries and continents,
-// a calendar of days away, each year at a glance, records, the distance against the world and the Moon,
-// badges with their progress, favourite places by rating, "where next?" ideas from the places not yet reached,
-// and Travel Wrapped, a picture of the year to save or share. Worked out on the page from the log; nothing is sent.
 (function () {
   'use strict';
   var TA = window.TravelerAi; if (!TA || !TA.ext) return;
@@ -22,25 +18,24 @@
       if (!s.firstDate || l.depart < s.firstDate) s.firstDate = l.depart;
       (canon(l.from) === canon(l.to) ? [l.from] : [l.from, l.to]).forEach(function (n) { var c = canon(n); if (!c) return; s.places[c] = (s.places[c] || 0) + 1; var p = PL.of(c);
         if (p) { s.countries[p.code] = p; s.continents[p.continent] = 1; s.years[y].countries[p.code] = 1; } }); });
-    // days away: every day of a trip that has begun, plus each journey's own days
     x.db.trips.forEach(function (t) { if (!t.start) return; var end = t.end || t.start; if (end > td) end = td; if (t.start > td) return;
       for (var d = t.start, n = 0; d <= end && n < 400; d = TA.plan ? TA.plan.addDays(d, 1) : end + 'z', n++) if (inYear(d)) s.days[d] = 1; });
     legs.forEach(function (l) { if (l.depart) s.days[l.depart] = 1; });
     Object.keys(s.days).forEach(function (d) { var y = d.slice(0, 4); if (s.years[y]) s.years[y].days++; });
     return s; }
 
-  function D(k) { var u = window.TravelerAi && window.TravelerAi.units; return u ? u.fmt(k) : Math.round(k).toLocaleString() + ' km'; }   // a distance, in mi or km
+  function D(k) { var u = window.TravelerAi && window.TravelerAi.units; return u ? u.fmt(k) : Math.round(k).toLocaleString() + ' km'; }
   function UN() { var u = window.TravelerAi && window.TravelerAi.units; return u ? u.get() : 'km'; }
-  function UV(k) { return Math.round(UN() === 'km' ? k : k * 0.621371); }   // a km figure as a number in the chosen unit
+  function UV(k) { return Math.round(UN() === 'km' ? k : k * 0.621371); }
   function badges(s, all) { var x = X(), m = all.modes, n = function (mode) { return all.legs.filter(function (l) { return l.mode === mode; }).reduce(function (a, l) { return a + x.num(l.distanceKm); }, 0); };
     var food = x.db.items.filter(function (i) { return /restaurant|food|drink|bar/.test(i.category); }).length, nc = Object.keys(all.countries).length, nct = Object.keys(all.continents).length;
     return [['🛫', 'First journey', all.legs.length, 1], ['🧭', 'Explorer: 5 countries', nc, 5], ['🌍', 'Globetrotter: 10 countries', nc, 10], ['🏆', 'World citizen: 25 countries', nc, 25],
       ['🗺', 'Three continents', nct, 3], ['🌐', 'Five continents', nct, 5], ['🎛', 'Every way to travel', Object.keys(m).length, 6], (UN() === 'km' ? ['📏', '10,000 km', Math.round(all.km), 10000] : ['📏', '6,000 miles', UV(all.km), 6000]),
-      ['🌎', 'Around the world', UV(all.km), UV(EARTH)], ['🌙', 'To the Moon', UV(all.km), UV(MOON)],   // in the chosen unit, like the rest ['🚆', 'Rail fan: 10 train journeys', m.train || 0, 10],
+      ['🌎', 'Around the world', UV(all.km), UV(EARTH)], ['🌙', 'To the Moon', UV(all.km), UV(MOON)],
       ['⛴', 'Island hopper: 5 boat trips', m.boat || 0, 5], (UN() === 'km' ? ['🚲', 'Pedal power: 100 km', Math.round(n('bicycle')), 100] : ['🚲', 'Pedal power: 60 miles', UV(n('bicycle')), 60]), (UN() === 'km' ? ['🥾', 'Long walker: 50 km', Math.round(n('walk')), 50] : ['🥾', 'Long walker: 30 miles', UV(n('walk')), 30]),
       ['🍜', 'Foodie: 20 places to eat and drink', food, 20], ['🧳', 'Ten trips', x.db.trips.length, 10]]; }
 
-  function heat(s) { // a calendar of the last 53 weeks (or the chosen year), a square per day, filled on days away
+  function heat(s) {
     var x = X(), last = Object.keys(s.days).sort().pop() || x.today(), yago = TA.plan ? TA.plan.addDays(x.today(), -364) : '', end = year !== 'all' ? year + '-12-31' : last < yago ? last.slice(0, 4) + '-12-31' : x.today(), start = new Date(end + 'T12:00:00'); start.setDate(start.getDate() - 7 * 53 + 1); start.setDate(start.getDate() - start.getDay());
     var cells = '', d = new Date(start), i = 0, cs = 11, gap = 2, months = '';
     while (d.toISOString().slice(0, 10) <= end && i < 380) { var iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), w = Math.floor(i / 7), on = s.days[iso];
@@ -63,7 +58,6 @@
     pick(cities.filter(function (o) { return !all.countries[o.p.code]; }).sort(function () { return Math.random() - .5; }), 'a wild card');
     return out; }
 
-  // Activities by sub-category (TA-PAGE-09): how many, the spend (per currency) and the best-rated, for the year shown
   function subsBlock(x, esc) { if (!x.subs) return ''; var L = x.subs(), by = {};
     x.db.items.filter(function (i) { return inYear(i.date); }).forEach(function (i) { var sb = x.subOf(i, L); if (!sb) return; var g = by[sb.id] = by[sb.id] || { n: 0, m: {}, best: null };
       g.n++; x.addTo(g.m, i.currency, x.num(i.cost), i.date); if (+i.rating && (!g.best || +i.rating > +g.best.rating)) g.best = i; });
@@ -99,7 +93,6 @@
       '<p class="small">From home in ' + esc(TA.plan ? TA.plan.homeGuess() : '') + (TA.plan && TA.plan.homeCity() ? '' : ' (worked out from where your trips start)') + '; set it in Plan, Budget, Your exchange rates.</p>';
     root.innerHTML = html; }
 
-  // ---- Travel Wrapped: the year (or all time) as a picture --------------------------------------------------------
   function wrapped() { var x = X(), s = compute(), c = document.createElement('canvas'), W = 1080, H = 1350; c.width = W; c.height = H; var g = c.getContext('2d');
     var bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0b3d91'); bg.addColorStop(.6, '#5a2a8c'); bg.addColorStop(1, '#a0308f'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 2; for (var r = 120; r < 1400; r += 120) { g.beginPath(); g.arc(W * .85, H * .1, r, 0, Math.PI * 2); g.stroke(); }
@@ -115,9 +108,6 @@
     g.font = '400 24px Nunito, Arial, sans-serif'; g.globalAlpha = .7; g.fillText('Trip Planner · Travel Tracker · Trip Recorder · your Travel Hacker', 80, H - 60); g.globalAlpha = 1;
     var url = c.toDataURL('image/png'), a = document.createElement('a'); a.href = url; a.download = 'travel-wrapped-' + (year === 'all' ? 'all-time' : year) + '.png'; document.body.appendChild(a); a.click(); a.remove(); }
 
-  // the wish list (Logan 11:26Z: "favorites, want to do and destination desires"): places to go, things to do and
-  // favourite places, kept in the log's wishes list and credited like every record. The Windows app learns from them
-  // (the destination feed) to suggest places a traveller has not been; Where next? puts the places to go first.
   var KINDS = [['go', '📍', 'A place I want to go'], ['do', '🎯', 'Something I want to do'], ['fav', '❤', 'A favourite place']];
   function wishBlock(x, esc) { var ws = x.db.wishes || [];
     return '<h3>Wish list</h3><form class="inline-form" data-form="wish"><label class="field">Kind<select name="kind">' + KINDS.map(function (k) { return '<option value="' + k[0] + '">' + k[1] + ' ' + k[2] + '</option>'; }).join('') + '</select></label>' +
@@ -134,7 +124,6 @@
     else if (b.dataset.wishDel) { var xw = X(); xw.db.wishes = (xw.db.wishes || []).filter(function (w) { return w.id !== b.dataset.wishDel; }); xw.save(); xw.render(); render(); }
     else if (b.dataset.planCity) { var x = X(), id = x.uid(); x.db.trips.push({ id: id, name: 'Idea: ' + b.dataset.planCity, destination: b.dataset.planCity, start: '', end: '', currency: (PL.of(b.dataset.planCity) || {}).currency && /^[A-Z]{3}$/.test(PL.of(b.dataset.planCity).currency) ? PL.of(b.dataset.planCity).currency : 'USD', notes: 'A trip idea from Where next?' });
       x.save(); x.render(); x.openTrip(id); } });
-  // Insights are part of the Travel Log page now (Logan 2026-12-06 04:06Z "combine insights into the travel log")
   TA.hooks.push(function () { if (!$('#view-stats').hidden) render(); });
   var tb = document.getElementById('tab-stats'); if (tb) tb.addEventListener('click', render);
   TA.insights = { compute: function (y) { var s0 = year; year = y || 'all'; try { return compute(); } finally { year = s0; } }, whereNext: function () { var s0 = year; year = 'all'; try { return whereNext(compute()); } finally { year = s0; } } };

@@ -1,16 +1,7 @@
-/* Traveler Ai: read boarding passes from screenshots and camera shots (Logan 2026-12-04 08:04Z: "lets add an ocr feature of
-   screenshots and camera shots of boarding passes"). Everything runs in the browser: the picture is never sent anywhere.
-   1. The barcode first. Almost every boarding pass carries the IATA bar coded boarding pass data (BCBP, Resolution 792) in a
-      PDF417, Aztec or QR code: where from, where to, the airline, the flight, the day and the seat. It is exact, so it wins.
-      Read with the browser's own BarcodeDetector when it has one, else with zxing-wasm kept beside the site (vendor/).
-   2. Else the printed text, read with tesseract.js kept beside the site (vendor/), and picked apart for airport codes or
-      cities, the flight number, the date, the time and the seat.
-   The person checks every journey before it is added. The passenger name and the booking code are not kept. */
 (function () {
   'use strict';
   var AIR = window.TA_AIRPORTS || {}, CITIES = window.TA_CITIES || [];
   var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-  // the readers kept beside the site (vendor/README.md); absolute, because the text reader's worker resolves paths from itself
   function here(p) { try { return new URL(p, location.href).href; } catch (e) { return p; } }
   var VENDOR = { zxing: 'vendor/zxing/reader.js', zxingWasm: here('vendor/zxing/zxing_reader.wasm'), tess: 'vendor/tesseract/' };
 
@@ -20,8 +11,6 @@
   function julianOf(d) { return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(d.getFullYear(), 0, 0)) / 864e5); }
   function nearest(cands, ref) { return cands.sort(function (a, b) { return Math.abs(a - ref) - Math.abs(b - ref); })[0]; }
 
-  // ---- 1. the BCBP string ----------------------------------------------------------------------------------------------
-  // ref: when the picture was taken (the file's date), used for the year, which the pass gives at most as one digit.
   function parseBCBP(s, ref) {
     s = String(s || '').replace(/\r?\n/g, '');
     if (!/^M[1-4]/.test(s) || s.length < 60) return null;
@@ -30,7 +19,7 @@
     for (var i = 0; i < n && at + 37 <= s.length; i++) {
       var f = function (o, len) { return s.substr(at + o, len); };
       var size = parseInt(f(35, 2), 16) || 0, cond = s.substr(at + 37, size);
-      if (i === 0 && cond[0] === '>' && cond.length >= 11 && /^\d{4}$/.test(cond.substr(7, 4))) issue = cond.substr(7, 4);   // date the pass was issued: year digit + day
+      if (i === 0 && cond[0] === '>' && cond.length >= 11 && /^\d{4}$/.test(cond.substr(7, 4))) issue = cond.substr(7, 4);
       var jul = parseInt(f(21, 3), 10), flight = f(16, 5).trim().replace(/^0+(?=\d)/, ''), seat = f(25, 4).trim().replace(/^0+(?=\d)/, '');
       legs.push({ from: f(7, 3).trim(), to: f(10, 3).trim(), carrier: f(13, 3).trim(), flight: flight, julian: jul, cabin: f(24, 1).trim(), seat: seat });
       at += 37 + size;
@@ -51,7 +40,6 @@
     return legs;
   }
 
-  // ---- 2. the printed text ---------------------------------------------------------------------------------------------
   var STOP = { THE: 1, AND: 1, FOR: 1, YOU: 1, ARE: 1, NOT: 1, ALL: 1, ANY: 1, CAN: 1, MAY: 1, GATE: 1, SEQ: 1, PNR: 1, ETK: 1, BAG: 1, DEP: 1, ARR: 1,
     VIA: 1, NON: 1, USA: 1, MRS: 1, MR: 1, MS: 1, ONE: 1, NEW: 1, OUT: 1, OFF: 1, PRE: 1, TSA: 1, CHK: 1, PAX: 1, FLT: 1, ZONE: 1, SEAT: 1, CLASS: 1 };
   function known(code) { return AIR[code] && !STOP[code]; }
@@ -87,7 +75,6 @@
       departTime: time[1] && +time[1] < 24 ? pad(+time[1]) + ':' + time[2] : '', source: 'text' }];
   }
 
-  // ---- reading the picture ---------------------------------------------------------------------------------------------
   function loadScript(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { no(new Error('missing ' + src)); }; document.head.appendChild(s); }); }
   var zxingReady = null, tessWorker = null;
   function barcodes(bitmap) {
@@ -115,12 +102,8 @@
         langPath: here(VENDOR.tess + 'lang'), workerBlobURL: false, gzip: true, cacheMethod: 'none' });
       return tessWorker; }).then(function (w) { return w.recognize(file); }).then(function (r) { return r.data.text; });
   }
-  // file -> Promise of { legs: [...], how: 'barcode' | 'text' | '', note }. opts.barcodeOnly: no text reading (the Windows
-  // app's pass inbox looks at every new screenshot: only a boarding pass barcode counts there, so nothing else is guessed at)
-  // ---- Apple Wallet passes (.pkpass, and .pkpasses bundles): a zip with pass.json in it. The barcode message is the same
-  // boarding pass data (BCBP); without one, the pass's own fields are read. Train, boat and bus tickets work too.
   var MAX_ZIP = 20 * 1024 * 1024, MAX_JSON = 2 * 1024 * 1024;
-  function unzip(buf) {                                   // -> { name: function () -> Promise<Uint8Array> }
+  function unzip(buf) {
     var v = new DataView(buf), out = {}, e = -1;
     for (var i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
     if (e < 0) throw new Error('not a zip');
@@ -139,7 +122,7 @@
     return out;
   }
   var TRANSIT = { PKTransitTypeAir: 'flight', PKTransitTypeTrain: 'train', PKTransitTypeBoat: 'boat', PKTransitTypeBus: 'car', PKTransitTypeGeneric: 'flight' };
-  function parsePass(p, ref) {                            // pass.json -> legs
+  function parsePass(p, ref) {
     var bp = p && p.boardingPass; if (!bp) return [];
     var mode = TRANSIT[bp.transitType] || 'flight', when = String(p.relevantDate || (p.semantics || {}).originalDepartureDate || '').match(/^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?/);
     var day = when ? when[1] : '', time = when && when[2] ? when[2] : '', r = when ? new Date(day + 'T12:00:00') : ref;
@@ -161,7 +144,7 @@
     var ref = new Date(file.lastModified || Date.now());
     function one(buf) { var z = unzip(buf), names = Object.keys(z);
       if (z['pass.json']) return z['pass.json']().then(function (b) { return parsePass(JSON.parse(new TextDecoder().decode(b).replace(/^﻿/, '')), ref); });
-      return names.filter(function (n) { return /\.pkpass$/i.test(n); }).slice(0, 20).reduce(function (p, n) {   // a .pkpasses bundle
+      return names.filter(function (n) { return /\.pkpass$/i.test(n); }).slice(0, 20).reduce(function (p, n) {
         return p.then(function (acc) { return z[n](MAX_ZIP).then(function (b) { return one(b.buffer); }).then(function (l) { return acc.concat(l); }, function () { return acc; }); }); }, Promise.resolve([])); }
     return file.arrayBuffer().then(one).then(function (legs) { return { legs: legs, how: 'wallet', note: legs.length ? '' : 'That Wallet pass is not a boarding pass or ticket.' }; },
       function () { return { legs: [], how: '', note: 'That Wallet pass could not be opened.' }; });
@@ -179,5 +162,5 @@
     }, function () { return { legs: [], how: '', note: 'That file is not a picture this browser can open.' }; });
   }
 
-  window.TravelerAiScan = { bcbp: parseBCBP, text: parseText, pass: parsePass, wallet: isWallet, read: read, ocr: ocr };   // ocr: receipts.js reads receipt photos with the same reader
+  window.TravelerAiScan = { bcbp: parseBCBP, text: parseText, pass: parsePass, wallet: isWallet, read: read, ocr: ocr };
 })();

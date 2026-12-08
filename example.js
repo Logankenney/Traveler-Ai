@@ -1,16 +1,5 @@
-// Example_Trip (Logan 2026-12-06 10:36Z, on "See the Travel Map": "see travel map will load the "Example_Trip" to be
-// built, i want to build in the system as an initial stress test"). The trip the What it does walkthrough plays, a week
-// in Kyoto with Ana and Sam, built as a real trip in the log of the profile in use, through the same save() as any entry
-// (so it is credited to that profile, kept on this device, and synced like the rest when signed in). It touches every
-// part: transiting cities, two invitees, six ways to travel, every kind of entry, costs in two currencies, who paid and
-// who shares, a settled share, reminders and a packing list. No votes: it is a past trip, and votes live on upcoming trips only. Rova's adds from the walkthrough are
-// in it, each noted "Rova's pick". Loaded once: the ids are fixed, so a second click opens the map and adds nothing.
-// Deleting the trip removes it like any trip. Nothing here is sent anywhere by this file.
 (function () {
   'use strict';
-  // the trip's pictures (Logan 2026-12-06 11:32Z, "yes" to eight openly licensed Kyoto photos from Wikimedia Commons for
-  // Example_Trip). Kept with the site (img/kyoto), never fetched from elsewhere, each with its author and licence as the
-  // licence asks. "by" is who took it in the story: Ana, Sam or you. Set before the guard so What it does can show them too.
   var PHOTOS = window.TravelerAiTripPhotos = [
     { src: "img/kyoto/fushimi-inari.jpg", caption: "Up the gates at 7", place: "Fushimi Inari", day: 3, by: "me", credit: { author: "Basile Morin", licence: "CC BY-SA 4.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0", source: "https://commons.wikimedia.org/wiki/File:Torii_path_with_lantern_at_Fushimi_Inari_Taisha_Shrine,_Kyoto,_Japan.jpg" } },
     { src: "img/kyoto/tea-ceremony.jpg", caption: "Tea ceremony", place: "Kyoto", day: 4, by: "ana", credit: { author: "Atticus nguyen", licence: "CC BY-SA 4.0", licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0", source: "https://commons.wikimedia.org/wiki/File:A_Japanese_Tea_Ceremony%27s_Host_Preparing_Tea_-_Kyoto,_2023.jpg" } },
@@ -27,7 +16,7 @@
   function has() { return TA.ext().db.trips.some(function (t) { return t.id === ID; }); }
   function load() {
     var x = TA.ext(), db = x.db; if (has()) return false;
-    var now = new Date(), y = now.getFullYear(); if (now < new Date(y, 3, 10)) y--;          // the last April that has passed: a trip on record
+    var now = new Date(), y = now.getFullYear(); if (now < new Date(y, 3, 10)) y--;
     var d = function (n) { return y + '-04-0' + n; }, me = TA.profiles ? TA.profiles.active() : 'me', n = 0;
     function id(k) { return ID + '-' + k + '-' + (++n); }
     db.trips.push({ id: ID, name: NAME, origin: 'San Francisco', destination: 'Kyoto', stops: ['Osaka', 'Nara', 'Tokyo'], start: d(2), end: d(9), currency: 'USD',
@@ -51,7 +40,7 @@
         rating: rating ? String(rating) : '', notes: notes || '' };
       if (paidBy) r.paidBy = paidBy; if (split) r.split = split; db.items.push(r); return r.id; }
     item('hotel', 'Hotel by the station', 'Osaka', 2, 3, 160, 'USD', 4);
-    item('hotel', 'Ryokan in Gion', 'Kyoto', 3, 9, 1200, 'USD', 5, '', me);   // shared by all three
+    item('hotel', 'Ryokan in Gion', 'Kyoto', 3, 9, 1200, 'USD', 5, '', me);
     item('landmark', 'Fushimi Inari', 'Kyoto', 3, 0, 0, 'USD', 5, "Rova's pick: go at 7, before the crowds");
     item('activity', 'Tea ceremony', 'Kyoto', 4, 0, 120, 'USD', 5, '', 'ana');
     item('food', 'Dango stall on the walk', 'Kyoto', 4, 0, 6, 'USD', 4, "Rova's pick");
@@ -72,7 +61,6 @@
     x.save(); x.render(); return true;
   }
   TA.example = { id: ID, name: NAME, has: has, load: load, photos: PHOTOS };
-  // "See the Travel Map" on What it does builds the example once, then opens it on the map
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('[data-example]'); if (!a) return;
     var made = load(); if (location.hash !== '#map') location.hash = '#map';
