@@ -23,7 +23,7 @@ create table public.ta_rewards (
   unit        text not null default '' check (unit in ('', 'points', 'miles', 'nights', 'credits')),
   exp         date,
   note        text not null default '' check (length(note) <= 120),
-  secret      text check (secret is null or secret ~ '^[A-Za-z0-9+/=]{100,1400}$'),   -- sealed in the browser, never readable here
+  secret      text check (secret is null or (secret ~ '^[A-Za-z0-9+/=]+$' and length(secret) between 100 and 1400)),   -- sealed in the browser, never readable here (a bounded repeat count errors: Postgres caps it at 255)
   secret_key  text check (secret_key is null or secret_key ~ '^[a-z0-9-]{4,40}$'),
   secret_at   timestamptz,
   archived    timestamptz,
