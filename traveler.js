@@ -183,7 +183,7 @@
         // up to the account: the row, and the password sealed here first (never kept on this device, never sent readable)
         var pw = vault ? String(o.pw || '') : '', box = document.querySelector('#dlg-form [name="pwdel"]'), drop = !!(box && box.checked) && !pw;
         (pw ? seal(pw) : Promise.resolve(drop ? { secret: '', key: '' } : null)).then(function (sx) { var m2 = {}; if (sx) { m2[rec.id] = sx; rec.hasSecret = !!sx.secret; }
-          return rPush([rec], m2).then(function () { if (sx) rSave(); }); }).catch(function (e) { if (cloud.ready()) alertNote('Saved on this device, but not yet in your account: ' + e.message); });
+          return rPush([rec], m2).then(function () { if (sx) rSave(); }); }).catch(function (e) { if (cloud.ready() && !/Could not find the function/.test(e.message)) alertNote('Saved on this device, but not yet in your account: ' + e.message); });
         if (kind === 'reward') { if (rec.cat === CARD[0]) aTab = 'cards'; else { aTab = 'rewards'; rTab = rec.cat || rTab; } } else aTab = 'booking'; setTimeout(rSave, 0); return null; });
     var b = document.getElementById('dlg-ok'); if (b) b.textContent = 'Save'; }
   // for Rova and the trip pages later: what the traveller belongs to, never the numbers in full
