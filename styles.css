@@ -370,6 +370,9 @@ i.pin { display: inline-block; width: 10px; height: 10px; border-radius: 50% 50%
 /* Travel Map page: the map, then the travel log */
 .travel-log { margin-top: 34px; }
 .travel-log .detail-head h3 { font-size: 1.5rem; }
+/* the open trip's name (Logan 2026-12-08 04:57Z: "make Japan Trip text larger"): the size of a page heading, above its sections' headings */
+.detail-head h3.trip-name { font-size: clamp(1.9rem, 4.5vw, 2.5rem); line-height: 1.15; letter-spacing: -.01em; margin: 4px 0 6px; overflow-wrap: anywhere; }
+.detail-head h3.trip-name .pill { vertical-align: middle; letter-spacing: 0; }
 .log-summary { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 15px; color: var(--fg-2); margin: 4px 0 6px; }
 .log-summary b { color: var(--fg); }
 .log-group { font-family: var(--display); font-size: 1.15rem; font-weight: 600; margin: 22px 0 10px; display: flex; gap: 10px; align-items: baseline; }
