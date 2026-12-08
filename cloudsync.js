@@ -33,7 +33,7 @@
         if (local && JSON.stringify(local) === JSON.stringify(rec)) { me.sent[r.kind + ':' + r.id] = stamp(r.kind, rec); return; }
         if (i >= 0) list[i] = rec; else list.push(rec); me.sent[r.kind + ':' + r.id] = stamp(r.kind, rec); n++;
       });
-      st.shared = Object.keys(shared).map(function (k) { return shared[k]; }).slice(0, 2000); keep();
+      st.shared = Object.keys(shared).map(function (k) { return shared[k]; }).slice(0, 2000); keep(); alertAsks();
       if (n && pid() === p) TA.replace(db);
       return n;
     });
@@ -65,7 +65,7 @@
           if (!mine.length) return;
           var r = mine.filter(function (q) { return q.status === 'accepted'; })[0] || mine[0];
           var to = r.status === 'accepted' ? 'joined' : r.status === 'revoked' ? 'revoked' : Date.parse(r.expires) < now ? 'expired' : 'sent';
-          if (i.status !== to && (i.status !== 'failed' || to === 'joined')) { i.status = to; if (to === 'joined' && !i.joined) i.joined = X().today(); n++; } }); });
+          if (i.status !== to && (i.status !== 'failed' || to === 'joined')) { i.status = to; if (to === 'joined' && !i.joined) i.joined = X().today(); if (to === 'joined' && !i.joinedAt) i.joinedAt = new Date().toISOString(); n++; } }); });
         if (n) { X().save(); X().render(); } return n; }); }).catch(function () { return 0; }); }
 
   function profileUp(p) { var c = current(); return rpc('ta_profile_ensure', { p_profile: p, p_name: c.name || null, p_emoji: c.emoji || null, p_home: c.homeCity || null, p_kind: c.kind === 'professional' ? 'professional' : 'personal' }); }
@@ -87,13 +87,39 @@
   function note() { var n = document.getElementById('saved-note'); if (n && last.text) n.textContent = last.err ? last.text + (last.err !== last.text ? ' ' + last.err : '') : last.text; }
 
   function esc(s) { return X().esc(s); }
+  var SEEN = 'ta.voteseen', MINE = 'ta.cvmine';
+  function jget(k) { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return null; } }
+  function jset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+  function asks() { var now = new Date().toISOString(); return st.shared.filter(function (s) { var r = s.rec; return s.kind === 'items' && r && r.voteAsk && r.plan === 'idea' && !r.archived && /^\d{4}-/.test(String(r.voteBy || '')) && r.voteBy > now; }); }
+  function tripOf(s) { return st.shared.filter(function (q) { return q.kind === 'trips' && q.owner === s.owner && q.profile_id === s.profile_id && q.id === s.rec.tripId; })[0]; }
+  function when(iso) { try { return new Date(iso).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (e) { return String(iso).slice(0, 10); } }
+  function askKey(s) { return s.owner + '|' + s.profile_id + '|' + s.id + '|' + s.rec.voteAt; }
+  function alertAsks() { var seen = jget(SEEN + ':' + pid()) || [], fresh = asks().filter(function (s) { return seen.indexOf(askKey(s)) < 0; }); if (!fresh.length) return;
+    jset(SEEN + ':' + pid(), seen.concat(fresh.map(askKey)).slice(-300));
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    fresh.slice(0, 3).forEach(function (s) { var t = tripOf(s); try { new Notification('Traveler Ai · vote on a stay', { body: (s.rec.byName || 'Someone') + ' asks you to vote on ' + (s.rec.name || 'a stay') + (t ? ' for ' + (t.rec.name || 'the trip') : '') + ' by ' + when(s.rec.voteBy) + '.', tag: 'ta-vote-' + s.id }); } catch (e) { } }); }
+  function voteBox() { var a = asks(); if (!a.length) return ''; var mine = jget(MINE + ':' + pid()) || {};
+    return '<div class="cloud-votes"><h4>Votes for you</h4>' + (('Notification' in window) && Notification.permission === 'default' ? '<button type="button" class="link small" data-cv-alerts>Alert me when I am asked</button>' : '') + a.map(function (s, n) { var t = tripOf(s), m = mine[askKey(s)];
+      return '<div class="item" data-cv="' + n + '"><b>' + esc(s.rec.name || 'A stay') + '</b><br><span class="meta">' + esc([t && t.rec.name, s.rec.byName ? 'asked by ' + s.rec.byName : '', 'vote by ' + when(s.rec.voteBy)].filter(Boolean).join(' · ')) + '</span>' +
+        '<div class="sp-votes" role="group" aria-label="Votes">' + [[1, '👍'], [0, '🤔'], [-1, '👎']].map(function (q) { return '<button type="button" class="pill' + (m && m.v === q[0] ? ' current' : '') + '" aria-pressed="' + !!(m && m.v === q[0]) + '" data-cv-vote="' + q[0] + '">' + q[1] + '</button>'; }).join('') + '</div>' +
+        '<form class="cloud-alt" data-cv-alt><input name="alt" maxlength="80" placeholder="Suggest another stay" aria-label="Suggest another stay" value="' + esc(m && m.alt || '') + '"><button class="btn small ghost">Suggest</button></form><span class="small" aria-live="polite" data-cv-msg></span></div>'; }).join('') + '</div>'; }
+  function castVote(box, el, alt) { var it = el.closest('[data-cv]'), s = it && asks()[+it.dataset.cv], msg = it && it.querySelector('[data-cv-msg]'); if (!s) return; var mine = jget(MINE + ':' + pid()) || {}, k = askKey(s), m = mine[k] || {};
+    if (alt != null) { alt = String(alt).trim().slice(0, 80); if (!alt) return;
+      var dup = st.shared.some(function (q) { return q.kind === 'items' && q.owner === s.owner && q.profile_id === s.profile_id && q.rec && q.rec.tripId === s.rec.tripId && q.rec.category === 'hotel' && !q.rec.archived && String(q.rec.name || '').toLowerCase() === alt.toLowerCase(); });
+      if (dup) { if (msg) msg.textContent = alt + ' is already an option.'; return; } m.alt = alt; if (m.v == null) m.v = 0; }
+    else m.v = +el.dataset.cvVote;
+    rpc('ta_vote', { p_profile: s.profile_id, p_trip: s.rec.tripId, p_item: s.id, p_vote: m.v, p_note: m.alt ? 'Instead: ' + m.alt : '', p_as: pid(), p_owner: s.owner }).then(function () {
+      mine[k] = m; jset(MINE + ':' + pid(), mine); paintShared(); var b2 = document.querySelector('[data-cv="' + it.dataset.cv + '"] [data-cv-msg]'); if (b2) b2.textContent = alt != null ? 'Sent your suggestion.' : 'Your vote is in.'; }, function (e) { if (msg) msg.textContent = e.message; }); }
   function paintShared() {
     var list = document.getElementById('trip-list'); if (!list) return;
     var box = document.getElementById('cloud-shared'); if (box) box.remove();
     var trips = st.shared.filter(function (s) { return s.kind === 'trips'; }), loose = st.shared.filter(function (s) { return s.kind !== 'trips' && !trips.some(function (t) { return t.owner === s.owner && t.profile_id === s.profile_id && t.id === s.rec.tripId; }); });
-    if (!trips.length && !loose.length) return;
+    var vb = voteBox(); if (!trips.length && !loose.length && !vb) return;
     box = document.createElement('div'); box.id = 'cloud-shared'; box.className = 'cloud-shared';
-    box.innerHTML = '<h4>Shared with you</h4>' + trips.map(function (t) {
+    box.addEventListener('click', function (ev) { var b = ev.target.closest('[data-cv-vote], [data-cv-alerts]'); if (!b) return;
+      if (b.hasAttribute('data-cv-alerts')) { Notification.requestPermission().then(paintShared, function () { }); return; } castVote(box, b); });
+    box.addEventListener('submit', function (ev) { var f = ev.target.closest('[data-cv-alt]'); if (!f) return; ev.preventDefault(); castVote(box, f, f.elements.namedItem('alt').value); });
+    box.innerHTML = vb + (trips.length || loose.length ? '<h4>Shared with you</h4>' : '') + trips.map(function (t) {
       var parts = st.shared.filter(function (s) { return s.owner === t.owner && s.profile_id === t.profile_id && s.rec && s.rec.tripId === t.id; });
       var legs = parts.filter(function (s) { return s.kind === 'legs'; }).length, items = parts.filter(function (s) { return s.kind === 'items'; }).length;
       return '<div class="item cloud-trip"><b>' + esc(t.rec.name || 'A trip') + '</b> <span class="pill">' + esc(t.role === 'editor' ? 'Can edit' : t.role === 'assigned' ? 'You are on it' : 'Can view') + '</span><br><span class="meta">' +

@@ -235,7 +235,7 @@
             function (e) { var m = String((e && e.message) || e); inv.status = /sign in/i.test(m) ? 'waiting' : 'failed'; inv.error = m.slice(0, 120); })
       .then(function () { if (done) done(); }); }
   function invitePill(i) { var st = INV[i.status === 'accepted' ? 'joined' : i.status] || INV.waiting; return '<span class="pill ' + st[1] + '"' + (i.error ? ' title="' + esc(i.error) + '"' : '') + '>' + st[0] + '</span>'; }
-  function invitedList(t) { var inv = t.invites || [];
+  function invitedList(t) { var G = window.TravelerAi.group, inv = G && G.joinedOrder ? G.joinedOrder(t.invites || []) : t.invites || [];
     return inv.slice(0, 6).map(function (i) { return '<li><span class="ti-who">' + esc(String(i.name || i.handle || i.email || '').replace(/^@/, '').slice(0, 60)) + '</span>' + invitePill(i) + '</li>'; }).join('') +
       (inv.length > 6 ? '<li><button type="button" class="link" id="invite-more">' + (inv.length - 6) + ' more</button></li>' : ''); }
   function invitedBox(t) { return '<div class="trip-invite"><button type="button" class="btn small" id="invite-trip">Invite</button><ul class="trip-invited" id="trip-invited">' + invitedList(t) + '</ul></div>'; }

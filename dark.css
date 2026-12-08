@@ -463,6 +463,7 @@
 :where(html[data-theme="dark"]) .sp-mk.hotel { border-color: #d6d6db; }
 :where(html[data-theme="dark"]) .sp-mk.sug { border: 2px dotted #a7a7a7; background: rgba(44,32,41,0.85); }
 :where(html[data-theme="dark"]) .sp-fill-f input, :where(html[data-theme="dark"]) .sp-fill-f select { border: 1px solid var(--rule); background: #2c2029; }
+:where(html[data-theme="dark"]) .sp-voteby { border: 1px solid var(--rule); background: #2c2029; }
 :where(html[data-theme="dark"]) .sp-opts-wrap { background: #2c2029; border: 1px solid var(--rule); }
 :where(html[data-theme="dark"]) .sp-opts th, :where(html[data-theme="dark"]) .sp-opts td { border-bottom: 1px solid var(--rule); }
 :where(html[data-theme="dark"]) .sp-opts thead th { background: var(--bg-2); }
@@ -475,6 +476,7 @@
 :where(html[data-theme="dark"]) .sp-kind span { border: 1px solid var(--rule); background: #2c2029; }
 :where(html[data-theme="dark"]) .sp-kind input:checked + span { background: var(--accent); border-color: var(--accent); color: #2c2029; }
 :where(html[data-theme="dark"]) .sp-kind input:focus-visible + span { outline: 2px solid var(--accent); }
+:where(html[data-theme="dark"]) .sp-kind-more summary { color: var(--fg-2); }
 :where(html[data-theme="dark"]) .sp-f { color: var(--fg-2); }
 :where(html[data-theme="dark"]) .sp-f input, :where(html[data-theme="dark"]) .sp-f select { color: var(--fg); }
 :where(html[data-theme="dark"]) .sp-stay-sum { background: var(--bg-2); }

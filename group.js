@@ -9,8 +9,11 @@
 
   function meId() { return TA.profiles ? TA.profiles.active() : 'me'; }
   function meName() { var p = TA.profiles ? TA.profiles.current() : null; return p && p.name && p.name !== 'My travels' ? p.name : 'You'; }
+  function joinedOrder(list) { return list.map(function (i, n) { return [i, n]; }).sort(function (a, b) { var x = joinedAt(a[0]), y = joinedAt(b[0]);
+    return (x ? 0 : 1) - (y ? 0 : 1) || (x < y ? -1 : x > y ? 1 : 0) || a[1] - b[1]; }).map(function (q) { return q[0]; }); }
+  function joinedAt(i) { return i.status === 'joined' || i.status === 'accepted' ? String(i.joinedAt || i.joined || '9999') : ''; }
   function travellers(t) { var out = [{ who: meId(), name: meName(), me: true }], seen = {}; seen[meId()] = 1;
-    (t.invites || []).forEach(function (i) { var who = i.handle ? '@' + i.handle : String(i.name || String(i.email || '').split('@')[0] || '').slice(0, 40);
+    joinedOrder(t.invites || []).forEach(function (i) { var who = i.handle ? '@' + i.handle : String(i.name || String(i.email || '').split('@')[0] || '').slice(0, 40);
       if (who && !seen[who]) { seen[who] = 1; out.push({ who: who, name: who.charAt(0) === '@' ? who : who.charAt(0).toUpperCase() + who.slice(1), invite: i.status || '' }); } }); return out; }
   var ACC = { joined: ['✓ accepted', 'ok'], sent: ['not accepted yet', 'wait'], waiting: ['invite not sent yet', 'wait'], sending: ['sending…', 'wait'], failed: ['invite not sent', 'no'], expired: ['invite expired', 'no'], revoked: ['withdrawn', 'no'] };
   function accepted(p, e) { var a = !p.me && ACC[p.invite]; return a ? ' <span class="g-acc ' + a[1] + '">' + e(a[0]) + '</span>' : ''; }
@@ -98,5 +101,5 @@
         r.split = on.length === ppl.length ? [] : on.map(function (p) { return { who: p.who, share: 1 }; }); if (!r.split.length) delete r.split; }); }); }
 
   TA.tripHooks.push(draw);
-  TA.group = { votable: votable, VOTE_CATS: VOTE_CATS, vote: vote, votesOf: votesOf,  travellers: travellers, balances: balances, settle: settle, tally: tally };
+  TA.group = { joinedOrder: joinedOrder, votable: votable, VOTE_CATS: VOTE_CATS, vote: vote, votesOf: votesOf,  travellers: travellers, balances: balances, settle: settle, tally: tally };
 })();
