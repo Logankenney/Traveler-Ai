@@ -310,7 +310,6 @@
       '<label class="sp-f">Area or address (optional)<input name="place" placeholder="Shinjuku, or a street address" maxlength="120" value="' + e(dr.place || '') + '"></label>' +
       '<div class="sp-f2"><label class="sp-f">Nights from ' + e(shortDay(d)) + '<select name="nights">' + Array.apply(null, Array(Math.min(left, 30))).map(function (_, n) { return '<option value="' + (n + 1) + '"' + (n + 1 === nights ? ' selected' : '') + '>' + (n + 1) + '</option>'; }).join('') + '</select></label>' +
         '<label class="sp-f">Price a night (' + e(c3) + ')<input name="nightly" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="' + e(dr.nightly || '') + '"' + (kd === 'friends' ? ' disabled' : '') + '></label></div>' +
-      '<label class="sp-f">Booking link (optional)<input name="url" placeholder="https://…" maxlength="300" value="' + e(dr.url || '') + '"></label>' +
       '<label class="sp-f">Note (optional)<input name="notes" placeholder="Breakfast included, free cancellation until…" maxlength="200" value="' + e(dr.notes || '') + '"></label>' +
       '<p class="small sp-stay-sum" data-sp-staysum aria-live="polite">' + e(staySum(t, d, { nights: nights, nightly: dr.nightly, kind: kd })) + '</p>' +
       '<span class="small" data-sp-pinnote>' + (pending.pin ? '📍 Pinned on the map' : 'Tap the map to pin it') + '</span>' +
