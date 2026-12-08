@@ -1,16 +1,3 @@
-// Passport (Logan 2026-12-06 02:13Z: "Create add to Passport Button ... open a virtual passport booklet from the home
-// country that allows you to flip through the virtual stamps, when you highlight it in the interactive booklet it will
-// show the actual picture or pictures ... of the stamp if uploaded by the user, add the feature to add directly within
-// the stamp pop out").
-//
-// A booklet in the colour of the traveller's home country (worked out from the home city on the Traveler Profile), with
-// a holder page and then the stamps: one for each entry into another country, read from past journeys in the log (a
-// journey that crosses into a country), one for a past trip to a country with no journey, and any added by hand for
-// travel from before the log. Stamps are drawn here, never copied from a real one, and the booklet is plainly Traveler
-// Ai's own, not an official document. Pointing at a stamp shows the photo of the real stamp, if one was added; choosing
-// it opens the stamp, where photos are added, viewed and removed. Photos are made smaller and saved again in the
-// browser, which drops the camera's hidden details (place, time, device), and are kept in this browser's IndexedDB
-// (traveler-ai-passport), never in the log, a card link or the account service.
 (function () {
   'use strict';
   var TA = window.TravelerAi; if (!TA || !TA.ext || !TA.traveler) return;
@@ -18,11 +5,9 @@
   var X = function () { return TA.ext(); }, esc = function (s) { return X().esc(s); };
   var MAX_PHOTOS = 12, MAX_SIDE = 1600, PER_PAGE = 4;
   var MODE = { flight: '✈', train: '🚆', boat: '⛴', bicycle: '🚲', car: '🚗', walk: '🚶' };
-  // cover colours by region of the home country: a booklet colour only, no emblem or national design
   var COVER = { 'North America': '#1d2f5c', 'South America': '#173f35', Europe: '#5b1a2a', Africa: '#1f4a2c', Asia: '#4a1f2e', Oceania: '#1b2a4d', '': '#2b2236' };
   var INK = ['#1d4fa0', '#a0302f', '#2f7d4f', '#6b2f8f', '#24303f', '#b4541f'];
 
-  // ---- photos (IndexedDB) ---------------------------------------------------------------------------------------------
   var idb = null;
   function open() { if (idb) return idb; idb = new Promise(function (ok, no) { if (!window.indexedDB) return no(new Error('This browser cannot keep photos.'));
     var r = indexedDB.open('traveler-ai-passport', 1);
@@ -33,7 +18,7 @@
   function photos(stamp) { return tx('readonly', function (st) { return st.index('stamp').getAll(skey(stamp)); }).then(function (r) { return (r || []).sort(function (a, b) { return a.added < b.added ? -1 : 1; }); }, function () { return []; }); }
   function skey(id) { return profile() + '|' + id; }
   function profile() { try { var a = TA.profiles && TA.profiles.active(); return typeof a === 'string' && a ? a : 'me'; } catch (e) { return 'me'; } }
-  function shrink(file) {                                       // a smaller JPEG drawn on a canvas: the camera's hidden details are left behind
+  function shrink(file) {
     return new Promise(function (ok, no) {
       if (!/^image\//.test(file.type || '')) return no(new Error(file.name + ' is not a picture.'));
       var url = URL.createObjectURL(file), im = new Image();
@@ -49,14 +34,13 @@
       if (!list.length) throw new Error('A stamp keeps up to ' + MAX_PHOTOS + ' photos.');
       return list.reduce(function (p, f) { return p.then(function () { return shrink(f).then(function (s) {
         return tx('readwrite', function (st) { return st.put({ id: X().uid(), stamp: skey(stamp.id), cc: stamp.cc, blob: s.blob, w: s.w, h: s.h, added: new Date().toISOString() }); }); }); }); }, Promise.resolve())
-        .then(function () { if (HOOK && HOOK.event) { try { HOOK.event('passport_photo_add', { cc: stamp.cc, photos: list.length }); } catch (e) { /* never stops the app */ } } return list.length; }); });
+        .then(function () { if (HOOK && HOOK.event) { try { HOOK.event('passport_photo_add', { cc: stamp.cc, photos: list.length }); } catch (e) { } } return list.length; }); });
   }
   function delPhoto(id) { return tx('readwrite', function (st) { return st.delete(id); }); }
-  var urls = [];                                                // object URLs made for the open booklet, let go when it closes
+  var urls = [];
   function url(blob) { var u = URL.createObjectURL(blob); urls.push(u); return u; }
   function freeUrls() { urls.forEach(function (u) { URL.revokeObjectURL(u); }); urls = []; }
 
-  // ---- stamps -------------------------------------------------------------------------------------------------------
   function cof(name) { return TA.traveler.countryOf(name); }
   function cname(cc) { var k = P && P.COUNTRY[cc]; return k ? k[0] : cc; }
   function flag(cc) { return P && P.flag ? P.flag(cc) : ''; }
@@ -72,7 +56,6 @@
   }
   function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function when(d) { if (!d) return ''; var t = new Date(d + 'T12:00:00'); return isNaN(t) ? d : t.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase(); }
-  // a stamp, drawn: its shape, ink and tilt come from the stamp itself, so it looks the same every time
   function svg(s, big) {
     var h = hash(s.id), ink = INK[h % INK.length], shape = (h >> 3) % 4, n = cname(s.cc).toUpperCase(), city = String(s.city || '').toUpperCase(), d = when(s.date), m = MODE[s.mode] || '', id = 'sp' + (h % 1e6) + (big ? 'b' : '');
     var t = function (y, size, txt, w) { return '<text x="60" y="' + y + '" text-anchor="middle" font-size="' + size + '" font-weight="' + (w || 700) + '" fill="' + ink + '" font-family="Nunito, Arial, sans-serif" letter-spacing=".5">' + esc(txt) + '</text>'; };
@@ -88,7 +71,6 @@
     return '<svg viewBox="0 0 120 120" class="pp-ink" role="img" aria-label="' + esc(cname(s.cc) + ' stamp, ' + (s.city ? s.city + ', ' : '') + (d || 'no date')) + '">' + body + '</svg>';
   }
 
-  // ---- the booklet ----------------------------------------------------------------------------------------------------
   var dlg = null, pages = [], at = 0, list = [], pop = null;
   function wide() { return window.matchMedia ? window.matchMedia('(min-width: 760px)').matches : true; }
   function build() {
@@ -108,7 +90,7 @@
         return '<button type="button" class="pp-stamp" data-stamp="' + esc(s.id) + '" style="--tilt:' + tilt + 'deg"><span class="pp-svg">' + svg(s) + '</span><img class="pp-peek" alt="" hidden><span class="pp-count" hidden></span></button>'; }).join('')
         : '<p class="small pp-empty">No stamps yet. Past journeys into another country stamp themselves, or add one at the back.</p>') + '</div><p class="pp-num">' + (i + 3) + '</p></div>');
     }
-    if (pages.length % 2 === 0) pages.push('<div class="pp-page pp-visa"><p class="pp-ph">Visas · Entries</p><div class="pp-grid"></div></div>');   // a spread always ends with a full pair
+    if (pages.length % 2 === 0) pages.push('<div class="pp-page pp-visa"><p class="pp-ph">Visas · Entries</p><div class="pp-grid"></div></div>');
     pages.push('<div class="pp-page pp-add"><p class="pp-ph">Add a stamp</p><p class="small">For travel from before your log. Stamps from your journeys appear by themselves.</p>' +
       '<form class="pp-form" data-pp="add-form"><label class="field">Country<select name="cc" required><option value="">Choose…</option>' +
       (P ? Object.keys(P.COUNTRY).sort(function (a, b) { return cname(a).localeCompare(cname(b)); }).map(function (k) { return '<option value="' + k + '">' + flag(k) + ' ' + esc(cname(k)) + '</option>'; }).join('') : '') + '</select></label>' +
@@ -126,13 +108,12 @@
     dlg.querySelector('.pp-pos').textContent = at === 0 ? 'Cover' : 'Pages ' + view.map(function (i) { return i; }).join('–') + ' of ' + (pages.length - 1);
     peeks(body);
   }
-  function peeks(body) {                                        // each stamp on the open pages gets its first photo, shown when pointed at
+  function peeks(body) {
     Array.prototype.forEach.call(body.querySelectorAll('[data-stamp]'), function (b) { photos(b.dataset.stamp).then(function (ph) { if (!ph.length || !b.isConnected) return;
       var im = b.querySelector('.pp-peek'); im.src = url(ph[0].blob); im.hidden = false; b.classList.add('has-photo');
       var n = b.querySelector('.pp-count'); n.textContent = ph.length === 1 ? '1 photo' : ph.length + ' photos'; n.hidden = false; }); });
   }
   function step(d) { var two = wide(); at += d * (two && at > 0 ? 2 : 1); if (two && at < 0) at = 0; show(d > 0 ? 'next' : 'prev'); }
-  // the stamp, popped out: the drawn stamp, its details and its photos, with Add photos
   function popOut(id) {
     var s = list.filter(function (x) { return x.id === id; })[0]; if (!s) return; pop = s;
     var box = dlg.querySelector('.pp-pop');
@@ -177,24 +158,22 @@
       build(); var i = list.map(function (s) { return s.id; }).indexOf('m:' + id); at = 2 + Math.floor(i / PER_PAGE); show('prev'); popOut('m:' + id); });
     dlg.addEventListener('keydown', function (ev) { if (ev.target.closest('input, select, textarea')) return;
       if (ev.key === 'ArrowRight') { ev.preventDefault(); if (!dlg.querySelector('[data-pp="next"]').disabled) step(1); } else if (ev.key === 'ArrowLeft') { ev.preventDefault(); if (at > 0) step(-1); } });
-    var x0 = null; dlg.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });   // swipe to turn the page
+    var x0 = null; dlg.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
     dlg.addEventListener('touchend', function (e) { if (x0 == null || !dlg.querySelector('.pp-pop').hidden) return; var dx = e.changedTouches[0].clientX - x0; x0 = null;
       if (Math.abs(dx) > 50) { if (dx < 0 && !dlg.querySelector('[data-pp="next"]').disabled) step(1); else if (dx > 0 && at > 0) step(-1); } });
     dlg.addEventListener('close', function () { freeUrls(); pop = null;
-      if (location.hash === '#passport') try { history.replaceState(null, '', '#traveler'); window.dispatchEvent(new Event('hashchange')); } catch (e) { /* file pages */ } });
+      if (location.hash === '#passport') try { history.replaceState(null, '', '#traveler'); window.dispatchEvent(new Event('hashchange')); } catch (e) { } });
     window.addEventListener('resize', function () { if (dlg.open) show(); });
   }
   TA.passport = {
     open: function () { if (!dlg) make(); build(); at = 0; dlg.querySelector('.pp-pop').hidden = true; dlg.querySelector('.pp-view').hidden = true; show();
       if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
-      if (HOOK && HOOK.event) { try { HOOK.event('passport_open', { stamps: list.length }); } catch (e) { /* never stops the app */ } } },
+      if (HOOK && HOOK.event) { try { HOOK.event('passport_open', { stamps: list.length }); } catch (e) { } } },
     stamps: stamps
   };
-  // Passport in the header (Logan 2026-12-07 06:35Z: "add passport to header"): #passport opens it over the profile page;
-  // closing it goes back to #traveler, so the header link opens it again
   function fromHash() { if (location.hash === '#passport' && !(dlg && dlg.open)) setTimeout(function () { TA.passport.open(); }, 0); }
   window.addEventListener('hashchange', fromHash); fromHash();
-  document.addEventListener('click', function (e) { var a = e.target && e.target.closest ? e.target.closest('a[href="#passport"]') : null;   // pressed again while the address is still #passport
+  document.addEventListener('click', function (e) { var a = e.target && e.target.closest ? e.target.closest('a[href="#passport"]') : null;
     if (a && location.hash === '#passport') { e.preventDefault(); if (!(dlg && dlg.open)) TA.passport.open(); } });
-  TA.traveler.redraw();                                         // the profile page shows its Add to Passport button
+  TA.traveler.redraw();
 })();

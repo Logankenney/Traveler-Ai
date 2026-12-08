@@ -1,7 +1,3 @@
-/* Traveler Ai (2026-12-03). Rev 2 (Logan 2026-12-04, "model the site after noodle ai"): Noodle Mind Ai's layout and manner
-   (thin translucent header with evenly spaced small links, one page at a time, an animated mark filling the first screen,
-   soft Fraunces headings over Nunito, bare-text buttons, plain-text tabs, numbered steps, open FAQ, no frames)
-   in Traveler Ai's own colours: paper ground, ink text, Rova's orchid darkened for paper, and the route map's blues. */
 :root {
   --bg: #f7f4f6; --bg-2: #efe9ee; --fg: #1d1622; --fg-2: #5a5060; --rule: rgba(29,22,34,.14);
   --accent: #a0308f; --accent-2: #0b3d91; --accent-soft: #f6dff2; --go-soft: #e2eefa; --share-soft: #e3f2e8; --sky: #2b7bbf; --good: #2f7d4f; --warn: #b4541f;
@@ -10,7 +6,7 @@
 }
 * { box-sizing: border-box; }
 html { scroll-padding-top: 4rem; }
-body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 18px; line-height: 1.65; -webkit-font-smoothing: antialiased; overflow-x: clip; }   /* Rova walking in from off the right edge never adds a sideways scrollbar */
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 18px; line-height: 1.65; -webkit-font-smoothing: antialiased; overflow-x: clip; }
 a { color: inherit; }
 .wrap { max-width: 78ch; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
 .wrap-wide { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
@@ -19,7 +15,6 @@ a { color: inherit; }
 .small { font-size: 14px; color: var(--fg-2); }
 p { margin: 0; }
 
-/* Header: a thin, translucent bar; the mark at left, evenly spaced small links, static on every screen size */
 .site-header { position: sticky; top: 0; z-index: 10; background: rgba(247,244,246,.82); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); padding-top: env(safe-area-inset-top, 0px); }
 .site-header .wrap { max-width: 1024px; height: 48px; display: flex; align-items: center; justify-content: space-between; }
 .brand { display: flex; align-items: center; text-decoration: none; opacity: .9; } .brand:hover { opacity: 1; }
@@ -40,7 +35,6 @@ nav.primary a[aria-current="true"] { color: var(--accent); }
 
 main { display: flex; flex-direction: column; padding-block: 3.5rem 4.5rem; min-height: calc(100svh - 48px - 8rem); }
 section > .wrap { display: flex; flex-direction: column; gap: 1.5rem; }
-.eyebrow { font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin: 0; max-width: 60ch; text-wrap: balance; }
 h1, .h1 { font-family: var(--display); font-weight: 600; font-variation-settings: "opsz" 144, "SOFT" 100; font-size: clamp(2.6rem, 8vw, 4.4rem); line-height: 1.02; letter-spacing: -.015em; margin: 0; text-wrap: balance; }
 h1 em, .h1 em { color: var(--accent); font-style: italic; }
 h2 { font-family: var(--display); font-weight: 600; font-variation-settings: "SOFT" 100; font-size: clamp(1.75rem, 4vw, 2.4rem); line-height: 1.15; margin: 0; text-wrap: balance; letter-spacing: -.005em; }
@@ -48,7 +42,6 @@ h3 { font-family: var(--display); font-weight: 600; font-variation-settings: "SO
 .lede { font-size: 1.2rem; color: var(--fg-2); max-width: 52ch; }
 .lede strong { color: var(--fg); font-weight: 600; display: block; margin-bottom: .5rem; font-size: 1.3rem; line-height: 1.35; }
 
-/* Pages: one at a time, chosen by the address */
 .page { display: none; }
 .page.active { display: block; animation: pagein .35s ease; }
 @keyframes pagein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -57,7 +50,6 @@ h3 { font-family: var(--display); font-weight: 600; font-variation-settings: "SO
 
 @media (prefers-reduced-motion: reduce) { .page.active { animation: none; } }
 
-/* Buttons: bare text with no fill or frame; hovered or focused they lift and darken, with no glow */
 .actions { display: flex; gap: .75rem; flex-wrap: wrap; }
 .actions .btn { position: relative; isolation: isolate; font: 600 1rem var(--body); padding: .7rem 1.25rem; background: transparent; color: var(--fg); opacity: .85; box-shadow: none;
   transition: transform .18s ease, opacity .18s ease; }
@@ -65,26 +57,22 @@ h3 { font-family: var(--display); font-weight: 600; font-variation-settings: "SO
 .actions .btn.primary { color: var(--accent); opacity: 1; font-weight: 800; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-/* What it does (How it works folded in, Logan 09:54Z): four steps (no numbers, 10:32Z) as tinted cards that pop in, one after another,
-   and lift on hover; minimal words */
-.eyebrow-sm { font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin: 0 0 .75rem; }
 .wid .wrap-wide { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2.2rem; padding-top: 3.5rem; padding-bottom: 3rem; }
 .wid h2 { font: 600 clamp(2rem, 5vw, 3.4rem)/1.08 var(--display); margin: 0; letter-spacing: -.02em; }
 .wid h2 span { display: block; color: var(--accent); }
-.wid-steps { list-style: none; margin: 0 auto; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 260px)); justify-content: center; gap: 18px; }   /* three cards, centred (11:17Z) */
+.wid-steps { list-style: none; margin: 0 auto; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 260px)); justify-content: center; gap: 18px; }
 .wid-steps > li > button { position: relative; display: flex; flex-direction: column; align-items: center; gap: .35rem; height: 100%; padding: 2.1rem 1rem 1.6rem;
   width: 100%; border: 0; font: inherit; cursor: pointer; border-radius: 26px; background: var(--t); color: var(--fg); text-decoration: none; transition: transform .25s cubic-bezier(.2, 1.4, .4, 1), box-shadow .25s ease; }
 .wid-steps > li > button > i { font-style: normal; font-size: 2.6rem; line-height: 1; display: grid; place-items: center; width: 4.6rem; height: 4.6rem; border-radius: 50%; background: rgba(255,255,255,.7); margin-bottom: .5rem; }
-.wid-steps .wid-logo { width: 3rem; height: 3rem; display: block; }   /* Share wears the Traveler Ai mark (Logan 10:40Z) */
+.wid-steps .wid-logo { width: 3rem; height: 3rem; display: block; }
 .wid-steps > li > button > b { font: 600 1.45rem var(--display); }
 .wid-steps > li > button > span { color: var(--fg-2); font-size: .98rem; line-height: 1.35; }
 .wid-steps > li > button:hover, .wid-steps > li > button:focus-visible, .wid-steps > li > button.on { transform: translateY(-6px) rotate(-1deg); box-shadow: 0 18px 34px -18px rgba(29,22,34,.45); }
 @media (max-width: 860px) { .wid-steps { grid-template-columns: repeat(3, 1fr); gap: 10px; } }
 @media (max-width: 520px) { .wid-steps { grid-template-columns: 1fr; max-width: 320px; } }
 @media (max-width: 420px) { .wid-steps > li > button { padding: 1.9rem .6rem 1.2rem; } .wid-steps > li > button > i { width: 3.8rem; height: 3.8rem; font-size: 2.1rem; } }
-/* Go: the plane takes off from the card's bottom left corner and lands in its circle, on arrival and each time Go plays (Logan 10:41Z) */
 .wid-fly { display: block; --fx: -110px; --fy: 130px; }
-.wid-steps > li > button > i:has(.wid-fly) { position: relative; z-index: 2; }          /* flies over the caption, not under it */
+.wid-steps > li > button > i:has(.wid-fly) { position: relative; z-index: 2; }
 @media (max-width: 860px) { .wid-fly { --fx: -72px; --fy: 118px; } }
 @media (prefers-reduced-motion: no-preference) {
   .wid.active .wid-steps li { animation: wid-pop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
@@ -98,21 +86,19 @@ h3 { font-family: var(--display); font-weight: 600; font-variation-settings: "SO
   @keyframes wid-pop { from { opacity: 0; transform: translateY(18px) scale(.86); } to { opacity: 1; transform: none; } }
 }
 
-/* Rova: a statement page */
 .hero .h1 { font-size: clamp(3rem, 10vw, 5.6rem); }
 .hero-mee { position: relative; margin: 0 auto; width: max-content; max-width: 100%; }
 .hero-mee > button { display: block; padding: 0; border: 0; background: transparent; cursor: pointer; border-radius: 28px; }
 .hero-mee canvas { display: block; max-width: 100%; height: auto; background: transparent; transition: transform .3s cubic-bezier(.2, 1.4, .4, 1), filter .3s ease; }
 .hero-mee button:hover canvas, .hero-mee button:focus-visible canvas, .hero-mee button[aria-expanded="true"] canvas { transform: scale(1.04); filter: drop-shadow(0 12px 22px rgba(160, 50, 140, .25)); }
 .hero-mee button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-.hero-mee > .rova-pop { top: 18%; left: calc(100% + 8px); right: auto; }   /* her chat opens beside her */
+.hero-mee > .rova-pop { top: 18%; left: calc(100% + 8px); right: auto; }
 .pause { font: inherit; font-size: 12px; background: none; border: 1px solid var(--rule); border-radius: 99px; padding: 2px 10px; cursor: pointer; margin-left: 6px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1.25rem 2rem; width: 100%; }
 .card { padding: .75rem .25rem; display: flex; flex-direction: column; gap: .4rem; }
 .card h3 { color: var(--accent); font-family: var(--body); font-weight: 700; font-size: 1.05rem; }
 .card p { color: var(--fg-2); font-size: 1.05rem; }
 
-/* FAQ: open, hairline rows */
 .faq-list { display: grid; gap: 0; max-width: 44rem; width: 100%; margin: 0 auto; text-align: left; }
 details { border-bottom: 1px solid var(--rule); } details:first-of-type { border-top: 1px solid var(--rule); }
 summary { cursor: pointer; padding: 1.1rem 0; font-weight: 600; font-size: 1.1rem; list-style: none; display: flex; justify-content: space-between; gap: 1rem; }
@@ -121,7 +107,6 @@ summary::after { content: "+"; color: var(--accent); font-size: 1.2rem; line-hei
 details[open] summary::after { content: "\2212"; }
 details p { color: var(--fg-2); padding-bottom: 1.2rem; font-size: 1.05rem; }
 
-/* The app's own controls */
 .btn { font: inherit; font-size: 15px; font-weight: 700; background: var(--fg); color: #fff; border: 0; border-radius: 99px; padding: 9px 18px; cursor: pointer; text-decoration: none; display: inline-block; }
 .btn:hover { background: var(--accent); }
 .btn.ghost { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1px var(--rule); }
@@ -167,7 +152,6 @@ textarea { width: 100%; min-height: 60px; }
 .empty { color: var(--fg-2); background: #fff; border: 1px dashed var(--rule); border-radius: 14px; padding: 22px; text-align: center; }
 
 .detail-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: baseline; margin: 6px 0 12px; }
-/* the open trip's buttons, spaced like the Trip Details row under them (Logan 2026-12-08 03:20Z: "seperate the buttons more to evenly match surrounding spacing") */
 .toolbar[hidden] { display: none; }
 .detail-head .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 22px; }
 @media (max-width: 640px) { .detail-head .acts { justify-content: flex-start; gap: 8px 10px; } }
@@ -191,7 +175,7 @@ textarea { width: 100%; min-height: 60px; }
 
 .rova-panel { display: grid; grid-template-columns: 200px 1fr; gap: 18px; margin-top: 18px; }
 @media (max-width: 700px) { .rova-panel { grid-template-columns: 1fr; } .rova-panel canvas { margin: 0 auto; } }
-.rova-panel canvas { background: transparent; }   /* Rova stands on the page, no box (Logan 22:33Z) */
+.rova-panel canvas { background: transparent; }
 .chat-log { background: #fff; border: 1px solid var(--rule); border-radius: 14px; padding: 12px 14px; min-height: 240px; max-height: 420px; overflow: auto; }
 .msg { margin: 6px 0; } .msg .who { font-size: 12px; font-weight: 600; color: var(--accent); display: block; }
 .msg.me .who { color: var(--fg-2); } .msg .rate { display: flex; gap: 6px; margin-top: 2px; } .msg .rate button { background: none; border: 1px solid var(--line, #ddd); border-radius: 999px; padding: 0 8px; cursor: pointer; font-size: 14px; } .msg p { margin: 2px 0; white-space: pre-line; }
@@ -200,7 +184,7 @@ textarea { width: 100%; min-height: 60px; }
 .chat-form { display: flex; gap: 8px; } .chat-form input { flex: 1; }
 
 .data-bar { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 26px 0 0; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--fg-2); }
-.data-bar[hidden] { display: none; }   /* off the page (Logan 2026-12-07 03:59Z) */
+.data-bar[hidden] { display: none; }
 
 dialog { border: 0; border-radius: 18px; padding: 0; width: min(560px, 94vw); box-shadow: 0 20px 60px rgba(0,0,0,.25); }
 dialog::backdrop { background: rgba(20,10,28,.45); }
@@ -219,8 +203,6 @@ dialog form { padding: 20px 22px; }
 .foot nav { display: flex; gap: 1.1rem; flex-wrap: wrap; } .foot a { text-decoration: none; } .foot a:hover { color: var(--fg); }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 
-/* Travel Map Rev 4: one stage (controls on it, a timeline with a tick per journey), totals as tiles, one Add menu.
-   The route: the traveller moves in the mode of travel; light blue ahead, dark blue once travelled; each place a dot. */
 .tm-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
 .tm-head h2 { margin: 0; }
 .tm-head .small { margin: 2px 0 0; color: var(--fg-2); }
@@ -264,7 +246,6 @@ dialog form { padding: 20px 22px; }
 .tm-dests[hidden], .tm-out[hidden], .tm-card[hidden], .tm-empty[hidden], .tm-drop[hidden], .tm-key[hidden], .map-skipped[hidden] { display: none; }
 .route-map { display: block; width: 100%; height: auto; background: #eef4f9; touch-action: manipulation; }
 .tm-bottom { border-top: 1px solid var(--rule); }
-/* MapLibre only (Logan 2026-12-08 02:25Z): until the globe is up this note covers the drawn map, which is never shown */
 .tm-wait { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, #1d3557 0%, #0d1b2e 62%, #070d18 100%); color: #fff; }
 .tm-wait[hidden] { display: none; } .tm-wait p { max-width: 34ch; font-size: 15px; } .tm-wait .btn { pointer-events: auto; }
 .tm-stage.is-empty .tm-bottom, .tm-stage.is-empty #map-poster { opacity: .4; pointer-events: none; }
@@ -303,7 +284,6 @@ dialog form { padding: 20px 22px; }
 .sw-hl { border: 0; height: 8px; background: #0b3d91; box-shadow: none; border-radius: 4px; }
 .map-notes .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #0b3d91; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #5d9fd8; margin: 0 3px; }
 .map-notes canvas.mi { width: 30px; height: 30px; }
-/* Travel Map Rev 5 (64h edit 18): destinations and zoom */
 .tm-dests { display: flex; gap: 6px; align-items: center; overflow-x: auto; padding: 0 12px 10px; scrollbar-width: thin; }
 .tm-dests-h { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-2); white-space: nowrap; margin-right: 4px; }
 .tm-dest { font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--rule); background: #fff; color: var(--fg-2); border-radius: 99px; padding: 5px 12px 5px 9px; cursor: pointer; }
@@ -324,7 +304,6 @@ i.pin { display: inline-block; width: 10px; height: 10px; border-radius: 50% 50%
 .tm-zoom .tm-follow[aria-pressed="true"] { background: #0b3d91; color: #fff; }
 .tm-stage.is-empty .tm-zoom { display: none; }
 @media (max-width: 640px) { .tm-zoom { right: 8px; bottom: 8px; } .tm-zoom button { min-width: 36px; height: 34px; font-size: 16px; } .tm-zoom .tm-follow { font-size: 10px; } .tm-dest { font-size: 13.5px; } }
-/* Travel Map on Google Maps (64h edit 21): on only when maps-config.js holds a key */
 .tm-gmap, .tm-canvas .tm-gmap.maplibregl-map { position: absolute; inset: 0; z-index: 1; } .tm-gmap[hidden] { display: none; }
 .tm-globe .tm-canvas { background: radial-gradient(ellipse at 50% 45%, #1d3557 0%, #0d1b2e 62%, #070d18 100%); }
 .tm-globe .route-map { visibility: hidden; } .tm-gmap .maplibregl-ctrl-attrib { font-size: 11px; }
@@ -336,7 +315,6 @@ i.pin { display: inline-block; width: 10px; height: 10px; border-radius: 50% 50%
 .gpin.start { flex-direction: row; } .gpin .gname.small { font-size: 11.5px; font-weight: 600; padding: 2px 8px; color: #5a5060; }
 .gpin .gdot { width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px #5d9fd8, 0 1px 4px rgba(0,0,0,.25); } .gpin.on .gdot { background: #0b3d91; box-shadow: 0 0 0 2px #fff, 0 1px 4px rgba(0,0,0,.25); }
 .grider { width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px #0b3d91, 0 6px 18px rgba(29,22,34,.3); display: grid; place-items: center; }
-/* Travel Map Rev 7 (64h edit 20): Share and save */
 .tm-out { position: absolute; top: 12px; right: 12px; width: min(380px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; background: rgba(255,255,255,.98); border-radius: 16px; padding: 14px 16px; box-shadow: 0 14px 40px rgba(29,22,34,.2); z-index: 7; }
 .tm-out h4 { margin: 0 28px 10px 0; font: 600 1.25rem var(--display); }
 .tm-fmts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--bg-2); border-radius: 99px; padding: 3px; margin-bottom: 10px; }
@@ -357,10 +335,8 @@ i.pin { display: inline-block; width: 10px; height: 10px; border-radius: 50% 50%
   .tm-bar select { max-width: 46vw; }
 }
 
-/* Travel Map page: the map, then the travel log */
 .travel-log { margin-top: 34px; }
 .travel-log .detail-head h3 { font-size: 1.5rem; }
-/* the open trip's name (Logan 2026-12-08 04:57Z: "make Japan Trip text larger"): the size of a page heading, above its sections' headings */
 .detail-head h3.trip-name { font-size: clamp(1.9rem, 4.5vw, 2.5rem); line-height: 1.15; letter-spacing: -.01em; margin: 4px 0 6px; overflow-wrap: anywhere; }
 .detail-head h3.trip-name .pill { vertical-align: middle; letter-spacing: 0; }
 .log-summary { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 15px; color: var(--fg-2); margin: 4px 0 6px; }
@@ -371,7 +347,6 @@ i.pin { display: inline-block; width: 10px; height: 10px; border-radius: 50% 50%
 .row .acts { flex-wrap: wrap; justify-content: end; }
 @media (max-width: 560px) { .row { grid-template-columns: auto 1fr; } .row .acts { grid-column: 1 / -1; justify-content: start; } }
 
-/* Trip breakdown page (#trip/<id>, trip.js): headline numbers, highlights, then each day with its steps */
 .trip-page { padding-top: 26px; }
 .tb-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin: 10px 0 14px; }
 .tb-head h2 { margin: 0; }
@@ -397,7 +372,6 @@ i.pin { display: inline-block; width: 10px; height: 10px; border-radius: 50% 50%
 .tb-share { display: block; height: 4px; max-width: 220px; border-radius: 3px; background: var(--bg-2); margin-top: 4px; overflow: hidden; } .tb-share i { display: block; height: 100%; background: var(--accent); }
 .tb-copy { white-space: pre-wrap; background: #fff; border-radius: 12px; padding: 12px; box-shadow: 0 0 0 1px var(--rule); font-size: 14px; }
 @media (max-width: 640px) { .tb-step { grid-template-columns: 30px 1fr; } .tb-step .acts { grid-column: 2; } .tb-acts .btn { flex: 1 1 auto; } }
-/* Rev 3 (Logan 2026-12-04, "make this program 100x better"): Plan, Reminders, Insights, smart import, offline app */
 .badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; margin-left: 4px; vertical-align: 1px; }
 .subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 16px; }
 .subtabs button { font: inherit; font-size: 14px; border: 1px solid var(--rule); background: #fff; border-radius: 99px; padding: 4px 13px; cursor: pointer; }
@@ -454,23 +428,19 @@ fieldset.pack legend { font-weight: 700; font-size: 14px; padding: 0 6px; color:
   body.printing #print-area { display: block; font-size: 12pt; } body.printing #print-area .day { break-inside: avoid; }
 }
 [hidden] { display: none !important; }
-.bar { grid-template-columns: 130px 1fr minmax(110px, auto); } .bar .track, .bar .fill { display: block; }   /* the bars were inline spans and drew empty */
-/* Receipts (receipts.js): one box per receipt on the review screen, with the receipt agent's pick */
+.bar { grid-template-columns: 130px 1fr minmax(110px, auto); } .bar .track, .bar .fill { display: block; }
 fieldset.receipt { border: 1px solid var(--rule); border-radius: 14px; padding: 6px 14px 4px; margin: 0 0 12px; background: #fff; }
 fieldset.receipt legend { font-weight: 700; font-size: 14px; padding: 0 6px; } fieldset.receipt legend input { margin-right: 6px; }
 .receipt .agent { background: #eef4fb; border-radius: 8px; padding: 6px 10px; margin: 4px 0 8px; }
-/* Activity sub-categories (TA-PAGE-09): sub headers in the trip log and the sub-category totals */
 .subgroup { margin: 0 0 6px 14px; padding-left: 12px; border-left: 2px solid var(--line, rgba(127,127,127,.25)); }
 .subhead { font-size: 1rem; font-weight: 600; margin: 14px 0 6px; display: flex; gap: 8px; align-items: baseline; }
 .subhead span { font-size: 12px; font-weight: 600; color: var(--fg-2); }
 .totals.subs { font-size: 13px; margin-top: -6px; }
 .totals.subs small { color: var(--fg-2); font-weight: 400; }
-/* Profiles (TA-PAGE-10): whose travel log is showing, in the log's header */
 .profile-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--rule, rgba(127,127,127,.3)); border-radius: 999px; background: var(--card, #fff); color: var(--fg); padding: 6px 14px; font: 600 14px var(--body); cursor: pointer; }
 .profile-chip small { font-weight: 400; color: var(--fg-2); }
 .profile-chip:hover, .profile-chip:focus-visible { border-color: var(--accent, #7b2d8e); }
 .pill.current { background: var(--accent, #7b2d8e); color: #fff; }
-/* sign-in and the owner's access report (account.js) */
 .acct-btn { margin-left: 10px; white-space: nowrap; }
 .acct-dlg { width: min(420px, 94vw); border: 0; border-radius: 18px; padding: 22px 22px 18px; box-shadow: 0 24px 60px rgba(29,22,34,.28); }
 .acct-dlg.wide { width: min(860px, 96vw); } .acct-dlg::backdrop { background: rgba(13,27,46,.45); }
@@ -480,26 +450,20 @@ fieldset.receipt legend { font-weight: 700; font-size: 14px; padding: 0 6px; } f
 .acct-alt { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 0; } .acct-acts { display: flex; gap: 8px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
 .acct-report h4 { margin: 18px 0 6px; font-size: 1rem; } .acct-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .acct-table th, .acct-table td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--rule); } .acct-table th { font-weight: 700; color: var(--fg-2); }
-/* upcoming or done: the header under the inputs (Logan 11:11Z) */
 .phase-head { display: grid; gap: 2px; margin: 12px 0 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--rule); background: var(--bg-2); }
 .phase-head b { font-size: .95rem; } .phase-head span { font-size: .85rem; color: var(--fg-2); }
 .phase-head.future { border-color: #a9cbea; background: #eef5fc; } .phase-head.future b { color: #2f6fae; }
 .phase-head.past { border-color: #9fb3d6; background: #eaf0f9; } .phase-head.past b { color: #0b3d91; }
 .scan-phase { margin: -4px 0 12px; } .ph-future[hidden], .ph-past[hidden] { display: none; }
-/* Michelin stars in the Plan tab (michelin.js) */
 .mich-filter { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
 .ico.mich { color: #c8102e; font-size: 13px; letter-spacing: -1px; }
 
-/* legal pages and the cookie note (64h edit 24): quiet, small, left-aligned; the note is Claire-Tian's, in these colours */
 .page.legal > .wrap { align-items: flex-start; text-align: left; max-width: 40rem; gap: .2rem; font-size: .88rem; line-height: 1.7; color: var(--fg-2); }
 .page.legal h2 { font-size: 1.25rem; margin: 0 0 .2rem; color: var(--fg); }
 .page.legal p { margin: 0 0 .7rem; } .page.legal .legal-date { font-size: .78rem; opacity: .8; }
 .legal-list { margin: 0 0 .7rem; padding-left: 1.1rem; } .legal-list b { font-weight: 600; color: var(--fg); }
 .linkish { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .foot-legal { flex-basis: 100%; font-size: .78rem; opacity: .75; } .foot-legal .linkish { text-decoration: none; } .foot-legal .linkish:hover { color: var(--fg); }
-.foot-cookie { display: none; } .ta-web .foot-cookie { display: inline; }   /* no longer in the footer (Logan 2026-12-07 05:28Z); kept for any page that adds it */
-/* The cookie note: Traveler Ai's own card, type and colours (Logan 11:38Z: "do not use the same fonts as claire-tian, match the
-   traveler-ai aesthetic, only model after the pop effect and wording"); it pops in at the bottom right */
 .ta-cookie-note { position: fixed; right: 20px; bottom: 24px; z-index: 60; width: min(34ch, calc(100vw - 40px)); background: #fff; color: var(--fg);
   padding: 14px 16px 12px; border-radius: 18px; border: 1px solid var(--rule); box-shadow: 0 14px 40px rgba(29,22,34,.16); font: 500 13px/1.55 var(--body);
   transform-origin: 100% 100%; }
@@ -515,7 +479,6 @@ fieldset.receipt legend { font-weight: 700; font-size: 14px; padding: 0 6px; } f
 }
 @media (max-width: 720px) { .ta-cookie-note { right: 14px; left: 14px; bottom: 16px; width: auto; } }
 
-/* the sample Travel Map on the open page (64h edit 25): the real map in a frame (index.html?demo, demo.js) */
 html.ta-demo, html.ta-demo body { background: transparent; overflow: hidden; }
 html.ta-demo body > header, html.ta-demo body > footer, html.ta-demo .skip, html.ta-demo .page:not(#map),
 html.ta-demo #map .tm-head, html.ta-demo #map .travel-log, html.ta-demo #map .map-now, html.ta-demo #map .map-skipped { display: none !important; }
@@ -523,7 +486,6 @@ html.ta-demo main { padding: 0; margin: 0; }
 html.ta-demo #map > .wrap-wide { max-width: none; padding: 8px; gap: 8px; }
 html.ta-demo #map .tm-stage { margin: 0; }
 
-/* trip plan details under the Travel Map (64h edit 26): a place clicked on the map opens its trip here, live with the map */
 .tm-detail { margin-top: 14px; background: #fff; border-radius: 22px; box-shadow: 0 0 0 1px var(--rule), 0 10px 40px rgba(29,22,34,.06); padding: 18px 20px 8px; animation: pagein .3s ease; }
 .td-head { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
 .td-head h3 { font-size: 1.35rem; margin: 2px 0 2px; } .td-acts { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
@@ -557,7 +519,6 @@ html.ta-demo #map .tm-stage { margin: 0; }
 @media (max-width: 720px) { .tm-detail { padding: 14px 12px 6px; border-radius: 16px; } .td-head { flex-direction: column; } .td-leg { grid-template-columns: 34px 1fr; } .td-leg > .btn { grid-column: 2; justify-self: start; } }
 @media (prefers-reduced-motion: reduce) { .tm-detail { animation: none; } .td-bar > i, .td-play { transition: none; } }
 
-/* the trip form: stops on the way and invites (edit 28) */
 #dlg .stop-row, #dlg .invite-add { display: flex; gap: 8px; align-items: center; margin: 0 0 6px; }
 #dlg .stop-row input, #dlg .invite-add input { flex: 1; min-width: 0; }
 
@@ -569,7 +530,6 @@ html.ta-demo #map .tm-stage { margin: 0; }
 
 #dlg .pill.cancel { background: #fbe9df; color: var(--warn); }
 
-/* journey pages (edit 28): the drawn route between a journey's two ends */
 .jp-card { padding: 10px; margin: 14px 0; }
 .jp-route { display: block; width: 100%; height: auto; background: var(--bg-2); border-radius: 14px; }
 .jp-route .jp-grid line { stroke: var(--rule); stroke-width: 1; }
@@ -580,7 +540,6 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .jp-route text { font: 700 14px var(--body, sans-serif); fill: var(--fg); paint-order: stroke; stroke: var(--bg-2); stroke-width: 4px; }
 .jp-nav { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 8px 0 14px; }
 
-/* What it does, played (showcase.js, 10:01Z): Rova's card under the steps; each scene pops in, the lit step lifts */
 .wid-steps > li > button.on { outline: 2px solid var(--accent); outline-offset: 3px; }
 .wid-stage { width: 100%; max-width: 640px; text-align: left; background: #fff; border-radius: 28px; padding: 18px 20px 14px; box-shadow: 0 24px 50px -30px rgba(29,22,34,.5); border: 1px solid var(--rule); }
 .ws-head { display: flex; align-items: center; gap: .5rem; font-size: .95rem; }
@@ -608,13 +567,11 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .ws-log li { display: flex; justify-content: space-between; }
 .ws-stats { display: flex; gap: 1.4rem; margin-top: .8rem; font-size: .9rem; color: var(--fg-2); } .ws-stats b { font: 600 1.5rem var(--display); color: var(--fg); margin-right: .2rem; }
 .ws-split li { display: flex; align-items: center; gap: .6rem; background: var(--bg); border-radius: 14px; padding: .55rem .8rem; } .ws-split b { margin-left: auto; }
-/* the trip file: everyone's pictures in one place (11:04Z) */
 .ws-file { background: var(--bg); border-radius: 18px; padding: .7rem; }
 .ws-fhead { display: flex; align-items: baseline; gap: .45rem; flex-wrap: wrap; margin: 0 .2rem .6rem; } .ws-fhead span:last-child { margin-left: auto; font-size: .75rem; color: var(--accent); font-weight: 700; }
 .ws-ficon { font-size: 1.1rem; }
 .ws-pics { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .ws-pics li { position: relative; aspect-ratio: 16 / 10; border-radius: 12px; background: #e9e2d6 center / cover no-repeat; box-shadow: inset 0 -18px 24px -18px rgba(0, 0, 0, .35); }
-/* the trip file's pictures on the trip page (Example_Trip, 11:32Z) */
 .tb-pics { margin: 1.4rem 0; } .tb-pics h3 .meta { font-weight: 400; margin-left: .4rem; }
 .tb-pics > ul { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
 .tb-pics figure { position: relative; margin: 0; border-radius: 14px; overflow: hidden; background: #e9e2d6; box-shadow: 0 6px 16px -10px rgba(40, 20, 50, .45); transition: transform .25s cubic-bezier(.2, 1.4, .4, 1); }
@@ -646,7 +603,6 @@ html.ta-demo #map .tm-stage { margin: 0; }
 }
 @media (max-width: 520px) { .wid-stage { padding: 14px 14px 10px; border-radius: 22px; } }
 
-/* travelling together inside a trip (group.js): votes on each activity, the group's picks, the split */
 .gv { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: .35rem; }
 .gv button { border: 1px solid var(--rule); background: #fff; border-radius: 999px; padding: .1rem .55rem; font: inherit; font-size: .82rem; cursor: pointer; }
 .gv button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
@@ -655,22 +611,20 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .g-acc { font-size: .74rem; margin-left: .2rem; } .g-acc.ok { color: var(--good); font-weight: 600; } .g-acc.wait { color: var(--fg-2); } .g-acc.no { color: var(--warn); }
 .g-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; } @media (max-width: 720px) { .g-cols { grid-template-columns: 1fr; } }
 .g-cols h4 { margin: .2rem 0 .5rem; }
-.g-cols > :only-child { grid-column: 1 / -1; }          /* a trip on now or past: no votes, the split takes the row */
+.g-cols > :only-child { grid-column: 1 / -1; }
 .g-picks { margin: .6rem 0 0; padding-left: 1.2rem; } .g-picks li { margin: .2rem 0; }
 .g-bal, .g-pay { list-style: none; margin: 0 0 .6rem; padding: 0; display: grid; gap: 4px; }
 .g-bal li { display: grid; grid-template-columns: 1fr auto auto; gap: .6rem; align-items: baseline; }
 .g-bal .pos { color: var(--good); } .g-bal .neg { color: var(--warn); }
 .g-split fieldset { border: 1px solid var(--rule); border-radius: 12px; margin: 0 0 .6rem; padding: .5rem .8rem; }
 
-/* Ask Rova (showcase.js, 10:39Z): no card, Rova on the page, larger than its cell; a click opens the thread beside it */
-/* Rova, free: she walks in from the right edge and stays in the panel to the right of the walkthrough (Logan 11:17Z) */
 .wid-play { position: relative; width: 100%; display: flex; justify-content: center; }
 .wid-rova { position: absolute; right: 0; top: 50%; width: 220px; height: 250px; margin-top: -125px; z-index: 5; }
 .wid-rova > button { display: block; position: relative; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; outline: none; will-change: transform; }
 .wid-rova canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: transform .3s cubic-bezier(.2, 1.4, .4, 1), filter .3s ease; }
 .wid-rova button:hover canvas, .wid-rova button:focus-visible canvas, .wid-rova button[aria-expanded="true"] canvas { transform: scale(1.06); filter: drop-shadow(0 10px 18px rgba(160, 50, 140, .25)); }
 .wid-rova button:focus-visible canvas { filter: drop-shadow(0 0 0 var(--accent)) drop-shadow(0 6px 14px rgba(160, 50, 140, .45)); }
-@media (max-width: 1100px) { .wid-rova { position: fixed; top: auto; right: 10px; bottom: 10px; margin: 0; width: 120px; height: 136px; }   /* no room beside it: she floats at the corner */
+@media (max-width: 1100px) { .wid-rova { position: fixed; top: auto; right: 10px; bottom: 10px; margin: 0; width: 120px; height: 136px; }
   body > .rova-pop { position: fixed; top: auto; left: auto; right: 12px; bottom: 156px; } }
 .rova-pop { position: absolute; right: 0; top: calc(100% + 14px); width: min(360px, 92vw); z-index: 30; background: #fff; border-radius: 22px; border: 1px solid var(--rule);
   box-shadow: 0 30px 60px -28px rgba(29, 22, 34, .55); text-align: left; display: flex; flex-direction: column; max-height: 420px; animation: wid-pop .35s cubic-bezier(.2, 1.4, .4, 1) both; }
@@ -689,13 +643,12 @@ html.ta-demo #map .tm-stage { margin: 0; }
 @media (max-width: 860px) { body > .rova-pop { position: fixed; left: 4vw; right: 4vw; width: auto; top: auto; bottom: 12px; } }
 @media (prefers-reduced-motion: reduce) { .rova-pop, .rp-msg.typing i { animation: none; } }
 
-/* Travel Map demo and adding from the map (maptools.js; Logan 2026-12-06 13:30Z) */
 .tm-add { color: var(--accent); }
 .tm-sample { position: absolute; z-index: 4; top: 12px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px;
   background: rgba(255,255,255,.97); border-radius: 18px; padding: 9px 12px 9px 16px; box-shadow: 0 10px 30px rgba(29,22,34,.22); font-size: 13.5px; animation: tm-pop .45s cubic-bezier(.2, 1.4, .4, 1) backwards; }
 .tm-sample b { color: var(--accent); } .tm-sample span { color: var(--fg-2); max-width: 340px; }
 .tm-stage.is-sample .tm-dests { opacity: .9; }
-.tm-stage.tm-popped .tm-sample, .tm-stage:has(.tm-addp:not([hidden])) .tm-sample { opacity: 0; pointer-events: none; transition: opacity .2s; }   /* a card or the form in front of the bar */
+.tm-stage.tm-popped .tm-sample, .tm-stage:has(.tm-addp:not([hidden])) .tm-sample { opacity: 0; pointer-events: none; transition: opacity .2s; }
 .tm-addp { position: absolute; z-index: 6; top: 12px; left: 12px; width: min(340px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; background: rgba(255,255,255,.98);
   border-radius: 18px; padding: 14px 16px; box-shadow: 0 14px 40px rgba(29,22,34,.24); animation: tm-pop .4s cubic-bezier(.2, 1.4, .4, 1) backwards; }
 .tm-addp h3 { margin: 0 28px 10px 0; font: 600 1.25rem var(--display); }
@@ -711,7 +664,7 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .tm-sample { --tx: -50%; }
 @media (prefers-reduced-motion: reduce) { .tm-sample, .tm-addp { animation: none; } .tm-kinds button { transition: none; } }
 @media (max-width: 640px) { .tm-sample { top: 8px; font-size: 12.5px; } .tm-sample span { display: none; } .tm-addp { top: 8px; left: 8px; } }
-.tm-gmap .maplibregl-popup { z-index: 300; }   /* a card stays in front of the pins and the traveller */
+.tm-gmap .maplibregl-popup { z-index: 300; }
 .tm-toast { position: absolute; z-index: 7; left: 50%; bottom: 18px; transform: translate(-50%, 16px) scale(.9); opacity: 0; pointer-events: none; max-width: calc(100% - 120px);
   background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; border-radius: 99px; padding: 9px 18px; box-shadow: 0 10px 26px rgba(160, 48, 143, .35); transition: opacity .25s, transform .35s cubic-bezier(.2, 1.4, .4, 1); }
 .tm-toast.on { opacity: 1; transform: translate(-50%, 0); }

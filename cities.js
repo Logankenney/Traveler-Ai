@@ -1,5 +1,3 @@
-// Known places for Traveler Ai's distance estimates: name, latitude, longitude (city centres, rounded). Public facts.
-// A journey between two of these gets a straight-line (great-circle) distance; anything else is typed by the traveller.
 window.TA_CITIES = [
   ["New York", 40.71, -74.01], ["Boston", 42.36, -71.06], ["Philadelphia", 39.95, -75.17], ["Washington DC", 38.91, -77.04],
   ["Baltimore", 39.29, -76.61], ["Pittsburgh", 40.44, -80.0], ["Charlotte", 35.23, -80.84], ["Raleigh", 35.78, -78.64],
@@ -33,8 +31,6 @@ window.TA_CITIES = [
   ["Queenstown", -45.03, 168.66]
 ];
 
-// Airport codes (IATA) of the places above, so a CSV of old flights (e.g. "LIS", or "Lisbon Portela (LIS/LPPT)") lands
-// on the map (Logan 2026-12-04: "add a feature to upload csv downloads of old trips to fill the journeys"). Public facts.
 window.TA_AIRPORTS = {
   JFK: "New York", LGA: "New York", EWR: "New York", BOS: "Boston", PHL: "Philadelphia", DCA: "Washington DC", IAD: "Washington DC",
   BWI: "Baltimore", PIT: "Pittsburgh", CLT: "Charlotte", RDU: "Raleigh", ATL: "Atlanta", BNA: "Nashville", MIA: "Miami", MCO: "Orlando",
@@ -57,7 +53,6 @@ window.TA_AIRPORTS = {
   HND: "Tokyo", KIX: "Osaka", ITM: "Osaka", TPE: "Taipei", MNL: "Manila", SYD: "Sydney", MEL: "Melbourne", BNE: "Brisbane",
   AKL: "Auckland", ZQN: "Queenstown"
 };
-// Other common spellings of the places above
 window.TA_ALIASES = { "nyc": "New York", "new york city": "New York", "washington": "Washington DC", "washington d.c.": "Washington DC",
   "marrakech": "Marrakesh", "saigon": "Ho Chi Minh City", "denpasar": "Bali", "rome fiumicino": "Rome", "rio": "Rio de Janeiro",
   "ciudad de mexico": "Mexico City", "lisboa": "Lisbon", "roma": "Rome", "milano": "Milan", "venezia": "Venice", "firenze": "Florence",

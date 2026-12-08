@@ -1,7 +1,3 @@
-// Journey pages (Logan 2026-12-06 02:18Z: "Create a page for every "Journey" / new trip made"). Every journey has its own
-// page, #journey/<id>, as every trip has #trip/<id> (trip.js): where it goes, when, how, how far and how long on the move,
-// what it cost, how it was, a drawn route between its two ends, its trip and the journeys before and after it, its notes
-// and reminders. Edit, show on the map or copy a summary from there. Drawn on this device from the log; nothing is fetched.
 (function () {
   'use strict';
   var TA = window.TravelerAi, root = document.getElementById('journey-page');
@@ -11,13 +7,12 @@
   function legOf(id) { return X().db.legs.filter(function (l) { return l.id === id; })[0] || null; }
   function kmOf(x, l) { var d = parseFloat(l.distanceKm); return d > 0 ? d : x.estimate(l.from, l.to) || 0; }
   function hm(h) { var m = Math.round(h * 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); }
-  function hours(l, k) { return k ? k / (SPEED[l.mode] || 60) + (l.mode === 'flight' ? 0.75 : 0) : 0; }   // a flight adds taxi and climb
+  function hours(l, k) { return k ? k / (SPEED[l.mode] || 60) + (l.mode === 'flight' ? 0.75 : 0) : 0; }
   function title(l) { return String(l.from).trim().toLowerCase() === String(l.to).trim().toLowerCase() ? 'Around ' + l.from : l.from + ' → ' + l.to; }
   function siblings(x, l) { return l.tripId ? x.db.legs.filter(function (q) { return q.tripId === l.tripId; })
     .sort(function (a, b) { return ((a.depart || '') + (a.departTime || '')).localeCompare((b.depart || '') + (b.departTime || '')); }) : []; }
   function tile(big, lbl, sub) { var e = X().esc; return '<div class="tile"><b>' + e(big) + '</b><span class="lbl">' + e(lbl) + '</span>' + (sub ? '<span class="sub">' + e(sub) + '</span>' : '') + '</div>'; }
 
-  // the route as a drawing: the great circle between the two ends, on a graticule, framed to fit (no tiles, no requests)
   function routeSvg(x, l) {
     var a = x.place(l.from), b = x.place(l.to); if (!a || !b) return '';
     var r = Math.PI / 180, p1 = [a[1] * r, a[2] * r], p2 = [b[1] * r, b[2] * r], pts = [];
@@ -27,7 +22,7 @@
       var A = Math.sin((1 - f) * d) / Math.sin(d), B = Math.sin(f * d) / Math.sin(d);
       var cx = A * Math.cos(p1[0]) * Math.cos(p1[1]) + B * Math.cos(p2[0]) * Math.cos(p2[1]), cy = A * Math.cos(p1[0]) * Math.sin(p1[1]) + B * Math.cos(p2[0]) * Math.sin(p2[1]), cz = A * Math.sin(p1[0]) + B * Math.sin(p2[0]);
       pts.push([Math.atan2(cy, cx) / r, Math.atan2(cz, Math.sqrt(cx * cx + cy * cy)) / r]); }
-    for (var k = 1; k < pts.length; k++) { while (pts[k][0] - pts[k - 1][0] > 180) pts[k][0] -= 360; while (pts[k][0] - pts[k - 1][0] < -180) pts[k][0] += 360; }   // across the date line
+    for (var k = 1; k < pts.length; k++) { while (pts[k][0] - pts[k - 1][0] > 180) pts[k][0] -= 360; while (pts[k][0] - pts[k - 1][0] < -180) pts[k][0] += 360; }
     var xs = pts.map(function (q) { return q[0]; }), ys = pts.map(function (q) { return q[1]; });
     var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
     var span = Math.max(x1 - x0, (y1 - y0) * 3.6, 1.5), padX = span * 0.18, W = 640, H = 260, cxm = (x0 + x1) / 2, cym = (y0 + y1) / 2;

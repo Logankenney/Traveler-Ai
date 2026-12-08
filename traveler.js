@@ -1,20 +1,3 @@
-// Traveler Profile (Logan 2026-12-05: "build in a Traveler Profile which then track all confirmed travel to the user and
-// allow the user to become friends with other users, allow the user to create a handle, attach social media too and decide
-// what information they make public or privately viewable to the community"; 01:45Z: "a feature in the traveler profile
-// to toggle between mi (default) and km").
-//
-// One Traveler Profile per travel profile on this device (TravelerAi.profiles), kept in localStorage `ta.traveler`.
-// Confirmed travel is worked out from the log every time it is read, never stored: a journey whose date has passed
-// (phase 'past') and a trip that has ended. Each field (name, bio, home city, socials, stats, places, badges, past trips,
-// upcoming trips, friends) is Public, Friends or Only me. What another traveller sees is a card made on this device from
-// the fields they may see, so a private field never leaves it. Upcoming trips are Only me until changed, and even for
-// friends show the destination and month, never the dates.
-//
-// No sign-in is needed: a card goes out as a link (#traveler/@handle?card=...) and a friend is a card you saved. When the
-// account service is turned on (account-config.js) and you are signed in, the profile is published under its handle,
-// handles are checked for uniqueness, and friend requests are sent and accepted by handle; the database keeps each
-// card to the people allowed to see it (supabase/migrations). Trip invites (the trip form's email invite) are
-// recorded here through TravelerAi.traveler.invite() so an accepted invite can become a friend with shared travel.
 (function () {
   'use strict';
   var TA = window.TravelerAi; if (!TA || !TA.ext) return;
@@ -22,9 +5,6 @@
   var DEMO = typeof window.TA_DEMO === 'function', HOOK = DEMO ? null : (window.TA_HOOK || null);
   var KEY = 'ta.traveler', UKEY = 'ta.units', X = function () { return TA.ext(); }, esc = function (s) { return X().esc(s); };
   var HANDLE = /^(?!.*\.\.)(?!\.)(?!.*\.$)[a-z0-9_.]{3,24}$/, RESERVED = /^(admin|administrator|support|help|traveler|travelerai|traveler_ai|rova|staff|official|root|system|me|you|null|undefined|about|privacy|security)$/;
-  // profile pictures (Logan 2026-12-07 11:59Z "a profile picture upload feature for each account profile, it will be displayed
-  // to everyone"): a square JPEG made on this device (so no camera or location data goes up), kept in the public avatars
-  // bucket under the account's own folder; an older picture is never removed, a new one is a new file
   var PIC = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[a-z0-9][a-z0-9-]{0,39}-\d{10,14}\.jpg$/;
   function picUrl(p) { var C = window.TA_ACCOUNT || {}; return C.url && PIC.test(p || '') ? C.url + '/storage/v1/object/public/avatars/' + p : ''; }
   function avatar(c, fallback) { var u = c && picUrl(c.p); return u ? '<img class="tp-pic" src="' + esc(u) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : esc((c && c.e) || fallback || '🧭'); }
@@ -32,7 +12,6 @@
   var FIELDS = [['name', 'Name and picture', 'public'], ['bio', 'Bio', 'public'], ['home', 'Home city', 'friends'], ['socials', 'Social links', 'public'],
     ['stats', 'Travel stats', 'public'], ['places', 'Countries and cities', 'public'], ['badges', 'Badges', 'public'], ['trips', 'Past trips', 'friends'],
     ['upcoming', 'Upcoming trips (destination and month only)', 'private'], ['friends', 'Friends list', 'friends']];
-  // social networks: a handle (or the page address) is kept; the link is made from it
   var SOCIAL = [
     ['instagram', 'Instagram', 'https://instagram.com/', /^[a-z0-9_.]{1,30}$/i], ['tiktok', 'TikTok', 'https://www.tiktok.com/@', /^[a-z0-9_.]{2,24}$/i],
     ['x', 'X', 'https://x.com/', /^[a-z0-9_]{1,15}$/i], ['threads', 'Threads', 'https://www.threads.net/@', /^[a-z0-9_.]{1,30}$/i],
@@ -41,8 +20,7 @@
     ['website', 'Website', '', /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(\/[^\s<>"']{0,200})?$/i]];
   var EMOJI = ['🧭', '✈️', '🌍', '🏔️', '🏝️', '🚆', '⛵', '🚲', '🚗', '🥾', '🗺️', '📸', '🎒', '🌸', '🦘', '🐧'];
 
-  // ---- storage ------------------------------------------------------------------------------------------------------
-  var all = (function () { try { var x = JSON.parse(localStorage.getItem(KEY)); if (x && typeof x === 'object' && x.byProfile) return x; } catch (e) { /* a new store */ } return { version: 1, byProfile: {} }; })();
+  var all = (function () { try { var x = JSON.parse(localStorage.getItem(KEY)); if (x && typeof x === 'object' && x.byProfile) return x; } catch (e) { } return { version: 1, byProfile: {} }; })();
   function pid() { try { var a = TA.profiles && TA.profiles.active(); return typeof a === 'string' && a ? a : 'me'; } catch (e) { return 'me'; } }
   function blank() { var p = (TA.profiles && TA.profiles.current && TA.profiles.current()) || {}, vis = {};
     FIELDS.forEach(function (f) { vis[f[0]] = f[2]; });
@@ -52,18 +30,11 @@
     t.friends = Array.isArray(t.friends) ? t.friends : []; t.invites = Array.isArray(t.invites) ? t.invites : []; t.stamps = Array.isArray(t.stamps) ? t.stamps : []; t.socials = t.socials || {}; return t; }
   function store(event, detail) {
     var t = me(), now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'); t.updated = now; if (!t.created) t.created = now;
-    if (!DEMO) { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) { /* private mode: kept for this visit */ } }
-    if (HOOK && HOOK.event && event) { try { HOOK.event(event, Object.assign({ profile: pid(), handle: t.handle || '' }, detail || {})); } catch (e) { /* a sync fault never stops the app */ } }
+    if (!DEMO) { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) { } }
+    if (HOOK && HOOK.event && event) { try { HOOK.event(event, Object.assign({ profile: pid(), handle: t.handle || '' }, detail || {})); } catch (e) { } }
     cloud.publish();
   }
 
-  // ---- Rewards & bookings accounts (#traveler/accounts; Logan 2026-12-07 07:40Z: "lets add a rewards and accounts portion to
-  // the user profile ... make a rewards and bookings accounts link"; 07:42Z: "create rewards with sub tabs for airlines, trains,
-  // hotels, Airbnb (and others vrbo etc) and other recommended ... for the booking sites, add all popular linking accounts").
-  // Rewards programs by kind (a tab each) and the sites a traveller books on (the popular ones added in one press), for each
-  // travel profile. Kept on this device only (ta.rewards): never on a card, never in the account, never sent. No password
-  // and no card number is ever kept: a number that is a payment card's is refused. Each record is stamped with the profile in
-  // use and its time; nothing is deleted (Archive hides it, Restore brings it back).
   var RKEY = 'ta.rewards', RTABS = [
     ['Airlines', '✈️', ['Delta SkyMiles', 'United MileagePlus', 'American AAdvantage', 'Southwest Rapid Rewards', 'Alaska Mileage Plan', 'JetBlue TrueBlue', 'Hawaiian Miles', 'Air Canada Aeroplan', 'British Airways Club', 'Virgin Atlantic Flying Club',
       'Flying Blue (Air France-KLM)', 'Miles & More (Lufthansa)', 'Emirates Skywards', 'Qatar Privilege Club', 'Etihad Guest', 'Turkish Miles&Smiles', 'Singapore KrisFlyer', 'Cathay Asia Miles', 'ANA Mileage Club', 'JAL Mileage Bank', 'Qantas Frequent Flyer', 'Avianca LifeMiles']],
@@ -73,15 +44,13 @@
     ['Vacation rentals', '🏡', ['Airbnb', 'Vrbo (One Key)', 'Expedia One Key', 'Hotels.com One Key', 'Booking.com Genius', 'Marriott Homes & Villas', 'Plum Guide', 'Evolve', 'Sonder']],
     ['Car rental', '🚗', ['Hertz Gold Plus Rewards', 'National Emerald Club', 'Enterprise Plus', 'Avis Preferred', 'Budget Fastbreak', 'Sixt Advantage', 'Alamo Insiders', 'Turo']],
     ['Cruises', '🛳️', ['Royal Caribbean Crown & Anchor', 'Carnival VIFP', 'Norwegian Latitudes', 'Celebrity Captain’s Club', 'Princess Captain’s Circle', 'MSC Voyagers Club', 'Disney Castaway Club', 'Viking']],
-    ['Security Programs', '🛡️', ['Priority Pass', 'CLEAR', 'TSA PreCheck', 'Global Entry', 'NEXUS', 'SENTRI', 'Mobile Passport Control', 'APEC Business Travel Card']]],   // Logan 2026-12-08 02:44Z: "change this to Security Programs"
-    // card points are their own tab beside Rewards and Booking accounts (Logan 2026-12-07 08:03Z: "move card rewards to a seperate tab")
+    ['Security Programs', '🛡️', ['Priority Pass', 'CLEAR', 'TSA PreCheck', 'Global Entry', 'NEXUS', 'SENTRI', 'Mobile Passport Control', 'APEC Business Travel Card']]],
     CARD = ['Card points', '💳', ['Chase Ultimate Rewards', 'Amex Membership Rewards', 'Capital One Miles', 'Citi ThankYou', 'Bilt Rewards', 'Wells Fargo Rewards',
       'Discover Cashback Bonus', 'Bank of America Travel Rewards', 'U.S. Bank Altitude', 'Barclays Arrival', 'Brex Rewards', 'Amazon Prime Rewards']],
     ATABS = [['rewards', 'Rewards', '🎟'], ['cards', 'Card points', '💳'], ['booking', 'Booking accounts', '🧳']],
     RBOOK = [
     ['Stays', [['Booking.com', 'https://www.booking.com'], ['Expedia', 'https://www.expedia.com'], ['Hotels.com', 'https://www.hotels.com'], ['Airbnb', 'https://www.airbnb.com'], ['Vrbo', 'https://www.vrbo.com'], ['Agoda', 'https://www.agoda.com'],
       ['Trip.com', 'https://www.trip.com'], ['Priceline', 'https://www.priceline.com'], ['Hostelworld', 'https://www.hostelworld.com'], ['Hopper', 'https://www.hopper.com']]],
-    // the hotel brands' own accounts, in the Stays chips' manner (Logan 2026-12-08 02:31Z: "add Hilton Honors, Marriot Bonvoy, and all other popular hotel brands")
     ['Hotel brands', [['Hilton Honors', 'https://www.hilton.com'], ['Marriott Bonvoy', 'https://www.marriott.com'], ['World of Hyatt', 'https://www.hyatt.com'], ['IHG One Rewards', 'https://www.ihg.com'], ['Wyndham Rewards', 'https://www.wyndhamhotels.com'],
       ['Choice Privileges', 'https://www.choicehotels.com'], ['Accor ALL', 'https://all.accor.com'], ['Best Western Rewards', 'https://www.bestwestern.com'], ['Radisson Rewards', 'https://www.radissonhotels.com'], ['Sonesta Travel Pass', 'https://www.sonesta.com'],
       ['Omni Select Guest', 'https://www.omnihotels.com'], ['Four Seasons', 'https://www.fourseasons.com'], ['Loews', 'https://www.loewshotels.com'], ['Shangri-La Circle', 'https://www.shangri-la.com'], ['GHA Discovery', 'https://www.ghadiscovery.com'],
@@ -93,14 +62,9 @@
     ['Restaurants', [['OpenTable', 'https://www.opentable.com'], ['Resy', 'https://resy.com'], ['Tock', 'https://www.exploretock.com'], ['SevenRooms', 'https://sevenrooms.com'], ['TheFork', 'https://www.thefork.com']]],
     ['Tours and activities', [['Viator', 'https://www.viator.com'], ['GetYourGuide', 'https://www.getyourguide.com'], ['Klook', 'https://www.klook.com'], ['Airbnb Experiences', 'https://www.airbnb.com/s/experiences'], ['Tiqets', 'https://www.tiqets.com'], ['Headout', 'https://www.headout.com']]],
     ['Trip planning', [['TripIt', 'https://www.tripit.com'], ['Tripadvisor', 'https://www.tripadvisor.com'], ['Wanderlog', 'https://wanderlog.com'], ['Google Travel', 'https://www.google.com/travel']]]],
-    rAll = (function () { try { var x = JSON.parse(localStorage.getItem(RKEY)); if (x && x.byProfile) return x; } catch (e) { /* a new store */ } return { version: 1, byProfile: {} }; })(), rArch = false, aTab = 'rewards', rTab = 'Airlines';
+    rAll = (function () { try { var x = JSON.parse(localStorage.getItem(RKEY)); if (x && x.byProfile) return x; } catch (e) { } return { version: 1, byProfile: {} }; })(), rArch = false, aTab = 'rewards', rTab = 'Airlines';
   function rList() { var id = pid(); return Array.isArray(rAll.byProfile[id]) ? rAll.byProfile[id] : (rAll.byProfile[id] = []); }
-  function rSave() { if (!DEMO) { try { localStorage.setItem(RKEY, JSON.stringify(rAll)); } catch (e) { /* private mode: kept for this visit */ } } draw(); }
-  // Kept with the account when signed in (Logan 2026-12-08 02:36Z: "store Rewards Number, Username, Password, Status and Points
-  // within the profile details"; 02:39Z: "every traveler ... via database ... only me"). Each save goes up; on sign-in the
-  // account's rows come down and the newer copy of each wins; a row the account lacks goes up. A password is never kept on
-  // this device or sent readable: seal() locks it here to the owner's public key (RSA-OAEP, SHA-256; account-config.js
-  // `vault`), the account keeps only that sealed text, and nothing gives it back to the traveller.
+  function rSave() { if (!DEMO) { try { localStorage.setItem(RKEY, JSON.stringify(rAll)); } catch (e) { } } draw(); }
   var rPulled = {};
   function rRow(r) { return { id: r.id, kind: r.kind, name: r.name, cat: r.cat || '', member: r.member || '', username: r.username || '', tier: r.tier || '', bal: r.bal === '' || r.bal == null ? '' : String(r.bal),
     unit: r.unit || '', exp: r.exp || '', note: r.note || '', archived: !!r.archived }; }
@@ -115,7 +79,7 @@
         else if (srv > (Date.parse(r.at || '') || 0) + 1500) { take(r); changed = true; }
         else { if (!!r.hasSecret !== !!w.has_secret) { r.hasSecret = !!w.has_secret; changed = true; } if ((Date.parse(r.at || '') || 0) > srv + 1500) up.push(r); } });
       L.forEach(function (r) { if (!seen[r.id]) up.push(r); });
-      if (up.length) rPush(up).catch(function () { /* goes up on the next save or visit */ });
+      if (up.length) rPush(up).catch(function () { });
       if (changed) rSave(); }, function () { rPulled[id] = false; }); }
   function b64(buf) { var b = new Uint8Array(buf), t = ''; for (var i = 0; i < b.length; i++) t += String.fromCharCode(b[i]); return btoa(t); }
   function seal(text) { var v = cloud.vault(); if (!v) return Promise.reject(new Error('Passwords cannot be kept yet.'));
@@ -137,7 +101,7 @@
       rw = on.filter(function (r) { return r.kind === 'reward'; }), bk = on.filter(function (r) { return r.kind === 'booking'; }),
       pts = rw.reduce(function (s, r) { return s + (r.bal ? +r.bal : 0); }, 0), exp = rw.filter(function (r) { return soon(r.exp); }).length, tab = RTABS.filter(function (x) { return x[0] === rTab; })[0] || RTABS[0];
     var tile = function (b, l) { return '<div class="tile"><b>' + b + '</b><span class="lbl">' + l + '</span></div>'; };
-    var progs = function (t) { var inTab = L.filter(function (r) { return r.kind === 'reward' && r.cat === t[0] && shown(r); });   // one kind's programs, then one-press adds
+    var progs = function (t) { var inTab = L.filter(function (r) { return r.kind === 'reward' && r.cat === t[0] && shown(r); });
       return (inTab.length ? '<div class="list">' + inTab.map(acctRow).join('') + '</div>' : '<p class="empty">No ' + esc(t[0].toLowerCase()) + ' programs yet.</p>') +
         '<div class="tp-quick">' + t[2].filter(function (n) { return !on.some(function (r) { return r.kind === 'reward' && r.name === n; }); }).map(function (n) { return '<button type="button" class="tp-chip" data-tp="acct-quick" data-k="reward" data-c="' + esc(t[0]) + '" data-n="' + esc(n) + '">+ ' + esc(n) + '</button>'; }).join('') +
         '<button type="button" class="tp-chip" data-tp="acct-add" data-k="reward" data-c="' + esc(t[0]) + '">+ Another</button></div>'; };
@@ -155,8 +119,6 @@
       '<div class="tp-quick"><button type="button" class="tp-chip" data-tp="acct-add" data-k="booking" data-c="Other">+ Another site</button></div>') + '</div>' +
       (arch ? '<p class="small"><button type="button" class="link" data-tp="acct-show">' + (rArch ? 'Hide' : 'Show') + ' archived (' + arch + ')</button></p>' : ''); }
   function acctDialog(kind, r, cat, name) { var x = X(), vault = cloud.ready() && cloud.vault(); r = r || {}; kind = r.kind || kind; cat = r.cat || cat;
-    // no Kind field (Logan 2026-12-08 02:34Z: "remove kind from all inputs for programs, assume it based on the category it is
-    // in"): a listed program or site goes under its own category, anything else under the category it was added from
     var catOf = function (n) { var c = ''; n = String(n).toLowerCase();
           (kind === 'reward' ? RTABS.concat([CARD]).map(function (t) { return [t[0], t[2]]; }) : RBOOK.map(function (g) { return [g[0], g[1].map(function (q) { return q[0]; })]; }))
             .forEach(function (g) { if (!c && g[1].some(function (q) { return q.toLowerCase() === n; })) c = g[0]; }); return c; },
@@ -165,13 +127,11 @@
       x.field('name', kind === 'reward' ? 'Program' : 'Site or app', 'text', r.name || name || '', 'required maxlength="60" list="ta-rnames"') + '<datalist id="ta-rnames">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
       x.field('member', kind === 'reward' ? 'Rewards Number' : 'Username', 'text', r.member || '', 'maxlength="60" autocomplete="off" spellcheck="false"') +
       (kind === 'reward' ? x.field('username', 'Username', 'text', r.username || '', 'maxlength="80" autocomplete="off" spellcheck="false"') : '') +
-      // the password is asked for only where it can be sealed (signed in, the owner's key set). No note by the field (Logan
-      // 2026-12-08 02:43Z: "no disclusures next to password fields. add the note to the privacy page"); the Privacy page says it
       (vault ? x.field('pw', 'Password', 'password', '', 'maxlength="200" autocomplete="new-password"' + (r.hasSecret ? ' placeholder="Kept. Type a new one to replace it"' : '')) +
         (r.hasSecret ? '<p class="small tp-pwnote"><label><input type="checkbox" name="pwdel" value="1"> Remove the kept password</label></p>' : '') : '') +
       (kind === 'reward' ? '<div class="two">' + x.field('tier', 'Status', 'text', r.tier || '', 'maxlength="30"') + x.field('bal', 'Points', 'number', r.bal || '', 'min="0" max="1000000000" step="1"') + '</div>' +
         '<div class="two">' + x.field('unit', 'Counted in', 'select', ['points', 'miles', 'nights', 'credits'].map(function (u) { return '<option' + (u === r.unit ? ' selected' : '') + '>' + u + '</option>'; }).join('')) + x.field('exp', 'Points expire (optional)', 'date', r.exp || '') + '</div>' : '') +
-      x.field('note', 'Note (optional)', 'text', r.note || '', 'maxlength="120"'),   // Rewards Number, and no line under the form (Logan 2026-12-08 02:36Z)
+      x.field('note', 'Note (optional)', 'text', r.note || '', 'maxlength="120"'),
       function (o) { var nm = clean(o.name, 60), m = String(o.member || '').trim(), d = m.replace(/[\s-]/g, '');
         if (!nm) return 'Name the ' + (kind === 'reward' ? 'program' : 'site') + '.';
         if (/^\d{13,19}$/.test(d) && luhn(d)) return 'That looks like a payment card number. Traveler Ai never keeps card numbers.';
@@ -180,24 +140,21 @@
         var rec = r.id ? r : { id: 'rw-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: kind, added: rNow() };
         Object.assign(rec, { name: nm, cat: clean(catOf(nm) || (r.id && r.name === nm ? r.cat : '') || cat || r.cat || (kind === 'reward' ? rTab : 'Other'), 30), member: clean(m, 60), username: clean(o.username, 80), tier: clean(o.tier, 30), bal: bal || '', unit: kind === 'reward' ? clean(o.unit, 10) || 'points' : '', exp: /^\d{4}-\d{2}-\d{2}$/.test(o.exp || '') ? o.exp : '', note: clean(o.note, 120), at: rNow(), by: pid() });
         if (!r.id) rList().push(rec);
-        // up to the account: the row, and the password sealed here first (never kept on this device, never sent readable)
         var pw = vault ? String(o.pw || '') : '', box = document.querySelector('#dlg-form [name="pwdel"]'), drop = !!(box && box.checked) && !pw;
         (pw ? seal(pw) : Promise.resolve(drop ? { secret: '', key: '' } : null)).then(function (sx) { var m2 = {}; if (sx) { m2[rec.id] = sx; rec.hasSecret = !!sx.secret; }
           return rPush([rec], m2).then(function () { if (sx) rSave(); }); }).catch(function (e) { if (cloud.ready() && !/Could not find the function/.test(e.message)) alertNote('Saved on this device, but not yet in your account: ' + e.message); });
         if (kind === 'reward') { if (rec.cat === CARD[0]) aTab = 'cards'; else { aTab = 'rewards'; rTab = rec.cat || rTab; } } else aTab = 'booking'; setTimeout(rSave, 0); return null; });
     var b = document.getElementById('dlg-ok'); if (b) b.textContent = 'Save'; }
-  // for Rova and the trip pages later: what the traveller belongs to, never the numbers in full
   TA.rewards = { list: function () { return rList().filter(function (r) { return !r.archived; }).map(function (r) { return { kind: r.kind, name: r.name, cat: r.cat, tier: r.tier, bal: r.bal, unit: r.unit, exp: r.exp, member: r.member ? '•••• ' + String(r.member).slice(-4) : '' }; }); } };
 
   // ---- units: miles by default (the site's unit setting when it has one, else this page's own) ---------------------
   function units() { var U = TA.units; if (U && U.get) return U.get() === 'km' ? 'km' : 'mi'; try { return localStorage.getItem(UKEY) === 'km' ? 'km' : 'mi'; } catch (e) { return 'mi'; } }
   function setUnits(u) { u = u === 'km' ? 'km' : 'mi'; var U = TA.units;
-    if (U && U.set) U.set(u); else { if (!DEMO) { try { localStorage.setItem(UKEY, u); } catch (e) { /* kept for this visit */ } } try { window.dispatchEvent(new CustomEvent('ta:units', { detail: { units: u } })); } catch (e) { /* old browsers */ } }
-    if (HOOK && HOOK.event) { try { HOOK.event('units', { units: u }); } catch (e) { /* never stops the app */ } }
+    if (U && U.set) U.set(u); else { if (!DEMO) { try { localStorage.setItem(UKEY, u); } catch (e) { } } try { window.dispatchEvent(new CustomEvent('ta:units', { detail: { units: u } })); } catch (e) { } }
+    if (HOOK && HOOK.event) { try { HOOK.event('units', { units: u }); } catch (e) { } }
     draw(); }
   function dist(km) { km = Math.round(km || 0); return units() === 'km' ? km.toLocaleString() + ' km' : Math.round(km * 0.621371).toLocaleString() + ' mi'; }
 
-  // ---- confirmed travel: from the log, when read ------------------------------------------------------------------
   function countryOf(name) { var x = X(), row = x.place(name), P = window.TA_PLACES; return row && P && P.of ? P.of(row[0]) : null; }
   function confirmed() {
     var x = X(), db = x.db, today = x.today(), legs = db.legs.filter(function (l) { return l.depart && x.legWhen(l) === 'past'; });
@@ -212,7 +169,6 @@
     s.trips.forEach(function (t) { if (t.destination) visit(t.destination); s.years[String(t.start || t.end || '').slice(0, 4)] = 1; });
     delete s.years['']; s.first = Object.keys(s.years).sort()[0] || ''; s.today = today; return s;
   }
-  // badges: earned from confirmed travel only
   var BADGES = [
     ['first', '🎫', 'First stamp', 'A first journey on record', function (s) { return s.journeys >= 1; }],
     ['explorer', '🧭', 'Explorer', '3 countries', function (s) { return Object.keys(s.countries).length >= 3; }],
@@ -231,10 +187,9 @@
     ['seasons', '📅', 'All seasons', 'Travelled in all 12 months', function (s) { return Object.keys(s.months).length >= 12; }]];
   function earned(s) { return BADGES.filter(function (b) { try { return b[4](s); } catch (e) { return false; } }); }
 
-  // ---- the card another traveller sees ------------------------------------------------------------------------------
   function clean(v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n); }
-  function card(level) {                                       // level: 'public' or 'friends'; only the fields that level may see
-    var t = me(), s = confirmed(), ok = function (f) { var v = t.vis[f]; return v === 'public' || (level === 'friends' && v === 'friends'); }, c = { v: 1, h: t.handle, lv: level, at: s.today }; if (t.pic && PIC.test(t.pic)) c.p = t.pic;   // the picture is shown to everyone
+  function card(level) {
+    var t = me(), s = confirmed(), ok = function (f) { var v = t.vis[f]; return v === 'public' || (level === 'friends' && v === 'friends'); }, c = { v: 1, h: t.handle, lv: level, at: s.today }; if (t.pic && PIC.test(t.pic)) c.p = t.pic;
     if (ok('name')) { c.n = t.name; c.e = t.emoji; }
     if (ok('bio')) c.b = t.bio; if (ok('home')) c.hc = t.home;
     if (ok('socials')) { c.s = {}; SOCIAL.forEach(function (n) { if (t.socials[n[0]]) c.s[n[0]] = t.socials[n[0]]; }); }
@@ -248,7 +203,7 @@
   }
   function enc(o) { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function dec(s) { try { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(s)))); } catch (e) { return null; } }
-  function readCard(o) {                                       // a card from a link is someone else's text: every field checked
+  function readCard(o) {
     if (!o || typeof o !== 'object' || !HANDLE.test(String(o.h || ''))) return null;
     var c = { v: 1, h: o.h, lv: o.lv === 'friends' ? 'friends' : 'public', at: /^\d{4}-\d\d-\d\d$/.test(o.at) ? o.at : '' };
     if (o.n) c.n = clean(o.n, 40); if (o.e) c.e = clean(o.e, 8); if (typeof o.p === 'string' && PIC.test(o.p)) c.p = o.p; if (o.b) c.b = clean(o.b, 280); if (o.hc) c.hc = clean(o.hc, 80);
@@ -265,14 +220,10 @@
   function base() { return location.origin && location.origin !== 'null' && !HOOK ? location.origin + location.pathname : 'https://logankenney.github.io/Traveler-Ai/'; }
   function link(level, extra) { var t = me(); return base() + '#traveler/@' + t.handle + '?card=' + enc(card(level)) + (extra || ''); }
 
-  // ---- the account service, when it is on and you are signed in (supabase/migrations) ------------------------------
-  // Each travel profile publishes under its own handle; the database applies the same privacy levels (vis) to the trips
-  // it stores, so it gets them too: only the known sections and levels.
   function visOut(t) { var v = {}; FIELDS.forEach(function (f) { var l = (t.vis || {})[f[0]] || f[2]; if (/^(public|friends|private)$/.test(l)) v[f[0]] = l; }); return v; }
   var cloud = (function () {
     var C = window.TA_ACCOUNT || {}, on = !!(C.url && C.key) && !HOOK && !DEMO, t0 = 0;
     function sess() { try { var s = JSON.parse(localStorage.getItem('ta.session') || 'null'); return s && s.token && Date.now() < s.until ? s : null; } catch (e) { return null; } }
-    // a live token: the account's own refresh when it has one (an hour-old token is renewed, not skipped)
     function token() { var A = TA.account; if (A && A.fresh) return A.fresh().then(function (s) { return s && s.token; }, function () { return null; });
       var s = sess(); return Promise.resolve(s && s.token); }
     function signed() { try { var s = JSON.parse(localStorage.getItem('ta.session') || 'null'); return !!(s && (s.refresh || (s.token && Date.now() < s.until))); } catch (e) { return false; } }
@@ -284,17 +235,14 @@
     return {
       ready: function () { return on && signed(); },
       free: function (h) { return this.ready() ? call('/rest/v1/rpc/ta_handle_free', { h: h, p_profile: pid() }) : Promise.resolve(null); },
-      // every save: the full profile goes to the account (only its owner can read it), the cards go out under the handle
-      publish: function () { var t = me(), id = pid(); if (!this.ready() || !t.updated || pulled[id] !== 'done') return; clearTimeout(t0);   // never before the account's copy is read
+      publish: function () { var t = me(), id = pid(); if (!this.ready() || !t.updated || pulled[id] !== 'done') return; clearTimeout(t0);
         t0 = setTimeout(function () { if (id !== pid()) return;
-          call('/rest/v1/rpc/ta_profile_keep', { p_profile: id, p_own: t, p_at: t.updated }).catch(function () { /* tried again on the next change or sign-in */ });
-          if (t.handle) call('/rest/v1/rpc/ta_profile_publish', { h: t.handle, card_public: card('public'), card_friends: card('friends'), p_profile: id, p_vis: visOut(t) }).catch(function () { /* tried again on the next change */ }); }, 1500); },
+          call('/rest/v1/rpc/ta_profile_keep', { p_profile: id, p_own: t, p_at: t.updated }).catch(function () { });
+          if (t.handle) call('/rest/v1/rpc/ta_profile_publish', { h: t.handle, card_public: card('public'), card_friends: card('friends'), p_profile: id, p_vis: visOut(t) }).catch(function () { }); }, 1500); },
       mine: function () { return call('/rest/v1/rpc/ta_profile_mine', { p_profile: pid() }); },
-      // rewards programs and booking accounts kept with the account (2026-12-08): my rows up, my rows down (never a sealed password)
       rewardsPut: function (rows) { return call('/rest/v1/rpc/ta_rewards_put', { p_profile: pid(), p_rows: rows }); },
       rewardsMine: function () { return call('/rest/v1/rpc/ta_rewards_mine', { p_profile: pid() }); },
       vault: function () { var v = C.vault; return on && v && /^[a-z0-9-]{4,40}$/.test(v.id || '') && typeof v.spki === 'string' && window.crypto && window.crypto.subtle ? v : null; },
-      // a picture: the file goes to <account>/<profile>-<time>.jpg, then the profile row points at it (null: back to the emoji)
       upload: function (blob) { var id = pid(), uid = (sess() || JSON.parse(localStorage.getItem('ta.session') || '{}')).uid || '';
         if (!/^[0-9a-f-]{36}$/.test(uid)) return Promise.reject(new Error('Sign in again to add a picture.'));
         var path = uid + '/' + id + '-' + Date.now() + '.jpg';
@@ -307,54 +255,47 @@
       respond: function (h, yes) { return call('/rest/v1/rpc/ta_friend_respond', { h: h, accept: !!yes, p_as: pid() }); },
       friends: function () { return this.ready() ? call('/rest/v1/rpc/ta_my_friends', { p_profile: pid() }) : Promise.resolve(null); },
       find: function (q) { return call('/rest/v1/rpc/ta_find_travelers', { q: q }); },
-      // handle, name or profile features (12:16Z); signed out too, on public cards only (12:23Z "allow search without sign in for now")
       searchable: function () { return on; },
-      // name, handle or location, any combination of up to four words (12:25Z); cc[i] is the country code of word i or ''
       search: function (q, cc) { return anyone('ta_search_travelers', { q: q, p_cc: cc || [] }); },
-      terms: function (q) { return anyone('ta_search_suggest', { q: q }); },   // type-ahead: names, handles and places in the database
+      terms: function (q) { return anyone('ta_search_suggest', { q: q }); },
       suggest: function () { return this.ready() ? call('/rest/v1/rpc/ta_friend_suggestions', { p_profile: pid() }) : Promise.resolve(null); }
     };
-    // signed in: with the session; signed out: with the public key, so only public cards are searched
     function anyone(fn, body) { if (sess()) return call('/rest/v1/rpc/' + fn, body);
       return fetch(C.url + '/rest/v1/rpc/' + fn, { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { apikey: C.key, Authorization: 'Bearer ' + C.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
         .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error((d && d.message) || 'Error ' + r.status); return d; }); }); }
   })();
-  function syncFriends() {                                     // the account's friendships, merged into the saved cards
+  function syncFriends() {
     cloud.friends().then(function (rows) { if (!Array.isArray(rows)) return; var t = me(), changed = false;
       rows.forEach(function (r) { var c = readCard(r.card) || { h: r.handle }; if (!HANDLE.test(c.h || '')) return; var f = t.friends.filter(function (x) { return x.h === c.h; })[0];
         var st = r.status === 'accepted' ? 'friends' : r.direction === 'in' ? 'incoming' : 'requested';
         if (!f) { t.friends.push({ h: c.h, card: c, status: st, since: (r.since || '').slice(0, 10) }); changed = true; } else if (f.status !== st || JSON.stringify(f.card) !== JSON.stringify(c)) { f.status = st; f.card = c; changed = true; } });
-      if (changed) { store(); draw(); } }, function () { /* offline: the saved cards stand */ });
+      if (changed) { store(); draw(); } }, function () { });
   }
 
-  // the profile kept with the account (Logan 2026-12-07 "once saved make sure it links to the user account"): at sign-in,
-  // on load and on a profile switch, the newer copy wins. A profile built while signed out goes up to the account; on
-  // another device the account's copy comes down. Friends saved on this device are kept either way.
   var pulled = {};
   function pullOwn(force) { if (!cloud.ready()) return; var id = pid(); if (pulled[id] && !force) return; pulled[id] = true;
     cloud.mine().then(function (d) { if (id !== pid()) return; pulled[id] = 'done';
       var t = me(), srv = d && d.own && typeof d.own === 'object' ? d.own : null, c = (d && d.card) || {}, changed = false;
       var at = d && d.at ? Date.parse(d.at) : 0, mineAt = t.updated ? Date.parse(t.updated) : 0, blank = !t.handle;
-      // a device without a handle never wins over the account (2026-12-07 09:37Z "my name is not saved to profile")
       if (srv && (at > mineAt || (blank && srv.handle))) {
         var keep = t.friends.filter(function (f) { return !(srv.friends || []).some(function (g) { return g && g.h === f.h; }); });
         all.byProfile[id] = srv; t = me(); t.friends = t.friends.concat(keep); t.updated = t.updated || new Date(at).toISOString();
-        if (!DEMO) { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) { /* kept for this visit */ } }
+        if (!DEMO) { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) { } }
         changed = keep.length > 0;
-      } else if (blank && d && d.handle) {                          // the account has a handle this device lacks: take it, and its card
+      } else if (blank && d && d.handle) {
         t.handle = String(d.handle);
         if (!t.name) t.name = c.n || (d.name && d.name !== 'My travels' ? d.name : '') || '';
         if (!t.bio && c.b) t.bio = c.b; if (!t.home) t.home = c.hc || d.home || '';
         if (!Object.keys(t.socials).length && c.s && typeof c.s === 'object') t.socials = c.s;
         if (c.e && t.emoji === '🧭') t.emoji = c.e; changed = true;
-      } else if (!blank && mineAt > at) cloud.publish();            // this device is newer (or the profile was made signed out)
-      if (!me().name && d && d.account) { me().name = d.account; changed = true; }   // the name given at sign-up
+      } else if (!blank && mineAt > at) cloud.publish();
+      if (!me().name && d && d.account) { me().name = d.account; changed = true; }
       if (changed) store(); draw();
-    }, function () { pulled[id] = false; /* offline: tried again next time */ });
+    }, function () { pulled[id] = false; });
   }
 
   // ---- the page ---------------------------------------------------------------------------------------------------
-  var viewAs = 'me', shown = null, tab = 'profile', sugg = null, found = null, findMsg = '', lastQ = '';                             // shown: a card opened from a link, else my own page
+  var viewAs = 'me', shown = null, tab = 'profile', sugg = null, found = null, findMsg = '', lastQ = '';
   function lvl(id) { return LEVELS.filter(function (l) { return l.id === id; })[0] || LEVELS[2]; }
   function flag(cc) { var P = window.TA_PLACES; return P && P.flag ? P.flag(cc) : cc; }
   function countryName(cc) { var P = window.TA_PLACES, k = P && P.COUNTRY && P.COUNTRY[cc]; return k ? k[0] : cc; }
@@ -366,10 +307,6 @@
       tile(dist(st.km), 'travelled') + tile(st.j, st.j === 1 ? 'journey' : 'journeys') + tile(st.t, st.t === 1 ? 'trip' : 'trips') + (st.y ? tile(st.y, 'travelling since') : '') + '</div>'; }
   function badgeList(ids) { var on = BADGES.filter(function (b) { return ids.indexOf(b[0]) >= 0; }); return on.length ? '<div class="tp-badges">' + on.map(function (b) { return '<span class="tp-badge" title="' + esc(b[3]) + '"><span aria-hidden="true">' + b[1] + '</span> ' + esc(b[2]) + '</span>'; }).join('') + '</div>' : '<p class="small">No badges yet.</p>'; }
   function stamps(cc) { return cc.length ? '<div class="tp-stamps">' + cc.map(function (k) { return '<span class="tp-stamp" title="' + esc(countryName(k)) + '"><span aria-hidden="true">' + flag(k) + '</span> ' + esc(countryName(k)) + '</span>'; }).join('') + '</div>' : '<p class="small">No countries yet.</p>'; }
-  // Journeys, a tab within Past trips on my own profile (Logan 2026-12-08 04:59Z: "remove journeys from trip page. move it to
-  // tab within the past trips in the user profile. we will workshop it more later"). Kept simple until then: the journeys
-  // already made, newest first, under the trip each belongs to, each a link to its page. Only I see the tab: a card that
-  // others open still lists past trips alone, so nothing more is shared. Read from the log; nothing stored or sent.
   var ptTab = 'trips';
   function pastLegs() { var x = TA.ext(); return x.db.legs.filter(function (l) { return x.legWhen(l) !== 'future'; }).sort(function (a, b) { return ((b.depart || '') + (b.departTime || '')).localeCompare((a.depart || '') + (a.departTime || '')); }); }
   function pastTabs(c) { var n = pastLegs().length;
@@ -382,17 +319,13 @@
       var m = x.modeOf(l.mode), same = String(l.from).trim().toLowerCase() === String(l.to).trim().toLowerCase();
       return '<li><span aria-hidden="true">' + (m.icon || '') + '</span> <a href="#journey/' + encodeURIComponent(l.id) + '"><b>' + (same ? 'Around ' + esc(l.from) : esc(l.from) + ' → ' + esc(l.to)) + '</b></a> <span class="small">' +
         esc([m.label, l.depart ? x.fmtDate(l.depart) : '', +l.distanceKm ? dist(+l.distanceKm) : ''].filter(Boolean).join(' · ')) + '</span></li>'; }).join('') + '</ul>'; }).join(''); }
-  // a card, as anyone (me, a friend, the public) sees it
   function cardHtml(c, mine) {
     var tag = function (f) { if (!mine) return ''; var l = lvl(me().vis[f]); return ' <span class="tp-vis" title="Who sees this: ' + l.label + '">' + l.icon + ' ' + l.label + '</span>'; };
     var h = '<div class="tp-head"><div class="tp-avatar" aria-hidden="true">' + avatar(c, '🧭') + '</div><div><h2 id="traveler-h">' + (c.n || c.h ? esc(c.n || '@' + c.h) : '<span class="tp-placeholder">Your name</span>') + '</h2>' +
       (c.h ? '<p class="tp-handle">@' + esc(c.h) + (mine ? ' <span class="tp-vis">🌍 Always public</span>' : '') + '</p>' : '') + '</div></div>';
     if (c.b) h += '<p class="tp-bio">' + esc(c.b) + '</p>';
     if (c.hc) h += '<p class="tp-home"><span aria-hidden="true">📍</span> ' + esc(c.hc) + tag('home') + '</p>';
-    // Social is a tab that opens below (Logan 2026-12-07 07:40Z: "make social a tab that opens below")
-    // everything social in it on my own profile (07:42Z: "for the social, move all to there"): links, friends, requests, editing
     var ns = c.s ? Object.keys(c.s).length : 0;
-    // Social is always shown, with no drop-down (Logan 2026-12-08 02:27Z: "show the socials, do not make it hidden with a drop down")
     if (ns || (mine && c.fx)) h += '<h3>Social' + (ns ? ' <span class="small">' + ns + '</span>' : '') + tag('socials') + '</h3>' +
       (ns ? '<div class="tp-socials">' + socialLinks(c.s) + '</div>' : '<p class="small">No social links yet.</p>') + (mine && c.fx ? c.fx : '');
     if (c.st) h += (mine ? '<h3>Confirmed travel' + tag('stats') + '</h3>' : '') + tiles(c.st);
@@ -403,7 +336,7 @@
     if (c.fr && !mine) h += '<h3>Friends</h3><p class="small">' + (c.fr.length ? c.fr.map(function (x) { return '@' + esc(x); }).join(' · ') : 'None yet.') + '</p>';
     return h;
   }
-  function shared(c) {                                         // places a friend and I have both been
+  function shared(c) {
     var s = confirmed(), mine = Object.keys(s.countries), both = (c.cc || []).filter(function (k) { return mine.indexOf(k) >= 0; }),
         theirsOnly = (c.cc || []).filter(function (k) { return mine.indexOf(k) < 0; });
     if (!c.cc) return '';
@@ -411,8 +344,6 @@
       (theirsOnly.length ? '<p class="small">Ask them about ' + theirsOnly.slice(0, 8).map(function (k) { return flag(k) + ' ' + esc(countryName(k)); }).join(', ') + (theirsOnly.length > 8 ? ' and ' + (theirsOnly.length - 8) + ' more' : '') + '.</p>' : '') + '</div>';
   }
 
-  // no tab row (Logan 12:16Z "remove all in red box"): Profile and Friends are in the site header, Settings is on the
-  // profile page; the header's Friends link carries the count of friend requests waiting
   function navDot(t) { var a = document.querySelector('nav.primary a[href="#traveler/friends"]'); if (!a) return;
     var n = t.friends.filter(function (f) { return f.status === 'incoming'; }).length, d = a.querySelector('.tp-dot');
     if (!n) { if (d) d.remove(); return; } if (!d) { d = document.createElement('span'); d.className = 'tp-dot'; a.appendChild(d); } d.textContent = n; }
@@ -422,7 +353,6 @@
         LEVELS.map(function (l) { return '<option value="' + l.id + '"' + (l.id === v ? ' selected' : '') + '>' + l.icon + ' ' + l.label + '</option>'; }).join('') + '</select></label>'; }).join('') + '</div>' +
       '<p class="small">' + (cloud.ready() ? 'Signed in: your public and friend cards are published under @' + esc(t.handle || '…') + ', and the service only shows the friend card to friends you accepted.' : 'No sign-in needed: your profile stays on this device and goes out only as the card links you share. Friend requests by handle come with sign-in.') + '</p>';
   }
-  // Profile Settings (#traveler/settings; Logan 02:10Z "put the privacy options within a pass through window that goes to Profile Settings")
   function settingsHtml(t) { var u = units();
     return '<h2 id="traveler-h">Profile Settings</h2>' +
       '<div class="tp-card"><div class="tp-head"><button type="button" class="tp-avatar tp-avatar-btn" data-tp="picture" title="Change your profile picture" aria-label="Change your profile picture">' + avatar({ p: t.pic, e: t.emoji }, '🧭') + '</button><div><h3>' + esc(t.name || 'No name yet') + '</h3>' + (t.handle ? '<p class="tp-handle">@' + esc(t.handle) + '</p>' : '<p class="small">No handle yet</p>') + '</div></div>' +
@@ -432,21 +362,15 @@
       '<h3 class="tp-sec">Distance units</h3><div class="tp-pv"><span>Show distances in</span><span class="tp-units" role="group" aria-label="Distance units"><button type="button" data-tp="units" data-u="mi" aria-pressed="' + (u === 'mi') + '">Miles</button><button type="button" data-tp="units" data-u="km" aria-pressed="' + (u === 'km') + '">Kilometres</button></span></div>' +
       privacyHtml(t) + '<p class="small">To check the result, use See it as on your profile.</p>';
   }
-  // the profile's own sub-header (Logan 2026-12-07 09:38Z: "the social large app drop down is not at all aligned with the sub
-  // header changes which i do not see"): Profile, Rewards & accounts, Friends and Settings, on each of those pages; on the profile
-  // it sits at the right of the See it as row (09:41Z: "add friends tab link here that goes to the friends page")
-  // no Friends here (Logan 2026-12-08 02:38Z: "remove friends from this header"); Friends is in the site's header
   function subNav() { var n = TA.rewards ? TA.rewards.list().length : 0;
     return '<nav class="tp-subnav" aria-label="Your profile">' + [['profile', '#traveler', 'Profile', '🧭'], ['accounts', '#traveler/accounts', 'Rewards &amp; accounts', '🎟'], ['settings', '#traveler/settings', 'Settings', '⚙']].map(function (x) {
       return '<a href="' + x[1] + '"' + (tab === x[0] ? ' aria-current="page"' : '') + '><span aria-hidden="true">' + x[3] + '</span> ' + x[2] + (x[0] === 'accounts' && n ? ' <small>' + n + '</small>' : '') + '</a>'; }).join('') + '</nav>'; }
   function draw() {
-    try { navDot(me()); } catch (e) { /* the header is optional */ }
+    try { navDot(me()); } catch (e) { }
     if (!document.getElementById('traveler').classList.contains('active') && !shown) return;
     var t = me(), s = confirmed(), u = units();
-    if (shown) {                                               // someone's card, from a link
+    if (shown) {
       var f = t.friends.filter(function (x) { return x.h === shown.h; })[0], self = t.handle && shown.h === t.handle;
-      // Logan 2026-12-07 11:08-11:10Z: "Update their card" only for the admin ("make that action an admin edit feature only"),
-      // no sync or refresh button, the friends-since date shown, and the top link goes to the home page
       var tog = f ? together(f) : [];
       root.innerHTML = '<p class="small"><a href="#features">← Home</a></p><div class="tp-card">' + cardHtml(shown) + '</div>' +
         (self ? '<p class="small">This is your own card.</p>' : '<div class="acts tp-acts">' + (f ? '<span class="pill current">' + (f.status === 'friends' ? 'Friends' : f.status === 'incoming' ? 'Wants to be friends' : 'Saved') + '</span>' +
@@ -463,7 +387,7 @@
     var c = viewAs === 'me' ? null : card(viewAs);
     var head = '<div class="tp-bar"><div class="tp-tools">' +
       '<label class="small">See it as <select data-tp="view">' + [['me', 'Me'], ['friends', 'A friend'], ['public', 'The public']].map(function (o) { return '<option value="' + o[0] + '"' + (viewAs === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
-      '<span class="tp-units" role="group" aria-label="Distance units"><button type="button" data-tp="units" data-u="mi" aria-pressed="' + (u === 'mi') + '">mi</button><button type="button" data-tp="units" data-u="km" aria-pressed="' + (u === 'km') + '">km</button></span></div>' + subNav() + '</div>';   // the sub-header sits right of See it as (Logan 09:41Z: "add friends tab link here")
+      '<span class="tp-units" role="group" aria-label="Distance units"><button type="button" data-tp="units" data-u="mi" aria-pressed="' + (u === 'mi') + '">mi</button><button type="button" data-tp="units" data-u="km" aria-pressed="' + (u === 'km') + '">km</button></span></div>' + subNav() + '</div>';
     if (c) { root.innerHTML = head + '<div class="tp-card tp-preview">' + cardHtml(c) + '</div><p class="small">This is what ' + (viewAs === 'public' ? 'anyone with your card link' : 'a friend') + ' sees. Change it under Privacy.</p>'; return; }
     var mineCard = { h: t.handle, n: t.name, e: t.emoji, b: t.bio, hc: t.home, s: t.socials,
       st: { j: s.journeys, km: Math.round(s.km), t: s.trips.length, c: Object.keys(s.countries).length, ci: Object.keys(s.cities).length, co: Object.keys(s.continents).length, y: s.first },
@@ -480,14 +404,11 @@
       '<div class="acts tp-acts"><a class="btn small" href="#traveler/settings"><span aria-hidden="true">⚙</span> Profile Settings</a>' +
       '<a class="btn small ghost" href="#traveler/accounts"><span aria-hidden="true">🎟</span> Rewards &amp; bookings accounts</a>' +
       (TA.passport ? '<button type="button" class="btn small ghost" data-tp="passport"><span aria-hidden="true">🛂</span> Add to Passport</button>' : '') +
-      // a small export on the profile (Logan 2026-12-07 04:20Z "add a small export feature to the profile page"): the log's own Export dialog (JSON, CSV, .ics) for the profile in use
       '<button type="button" class="btn small ghost" data-tp="export" title="Download this profile’s travel log"><span aria-hidden="true">⤓</span> Export</button>' +
-      // the header's Profile button comes here (Logan 2026-12-07 06:26Z "just make it profile"): signing in, out and the account's data
       (TA.account && TA.account.open ? '<button type="button" class="btn small ghost" data-tp="account">' + (TA.account.on() ? 'Sign-in &amp; data' : 'Sign in') + '</button>' : '') + '</div>';
     root.innerHTML = h;
   }
 
-  // ---- dialogs --------------------------------------------------------------------------------------------------------
   function editDialog() {
     var x = X(), t = me();
     x.openDialog('Your Traveler Profile',
@@ -515,7 +436,6 @@
       });
     var b = document.getElementById('dlg-ok'); if (b) b.textContent = 'Save';
   }
-  // choose a photo, crop it to a centred square of 400 px, re-encode it as JPEG (no camera or location data), upload it
   function pickPicture() {
     if (!cloud.ready()) { alertNote('Sign in to add a profile picture. It is kept with your account and shown to everyone with your handle.'); return; }
     if (!me().handle) { alertNote('Choose a handle first (Edit details). Your picture is shown with it.'); return; }
@@ -537,8 +457,6 @@
   function alertNote(text) { var x = X(); if (x.openDialog) x.openDialog('Traveler Profile', '<p>' + esc(text) + '</p>', function () { return null; }); }
   function friendsHtml(t, s) {
     var mine = t.handle ? link('friends') : '', known = {}; t.friends.forEach(function (f) { known[f.h] = 1; }); known[t.handle] = 1;
-    // one box and Search (Logan 12:16Z). It finds travellers by name, handle or location, alone or combined (12:25Z), each only as
-    // far as their privacy levels let you see. The box stays blank until you type, and suggests as you type; a card link still adds a friend
     var h0 = '<h2 id="traveler-h">Friends</h2>' +
       '<form class="tp-find" data-tp-form="find"><input type="search" name="q" maxlength="2000" spellcheck="false" autocomplete="off" list="tp-find-list" value="' + esc(lastQ) + '" aria-label="Search a friend"><datalist id="tp-find-list"></datalist><button type="submit" class="btn small">Search</button></form>' +
       (findMsg ? '<p class="small" role="status">' + esc(findMsg) + '</p>' : '') +
@@ -547,7 +465,6 @@
         (navigator.share ? '<button type="button" class="btn small ghost" data-tp="native-share">Share…</button>' : '') + '</div></details>' : '<p class="small">Set up your handle in <a href="#traveler/settings">Settings</a> to get your own card link.</p>');
     var inc = t.friends.filter(function (f) { return f.status === 'incoming'; });
     if (inc.length) h0 += '<h3 class="tp-sec">Friend requests</h3><div class="list">' + inc.map(function (f) { return personRow(f.card || { h: f.h }, '<button type="button" class="btn small" data-tp="accept" data-h="' + esc(f.h) + '">Accept</button><button type="button" class="btn small ghost" data-tp="unfriend" data-h="' + esc(f.h) + '">Decline</button>', s); }).join('') + '</div>';
-    // recommendations: friends of your friends (from their cards), the account service's picks, and trip invitees not yet friends
     var fof = {}; t.friends.forEach(function (f) { ((f.card && f.card.fr) || []).forEach(function (x) { if (!known[x]) (fof[x] = fof[x] || []).push(f.h); }); });
     var recs = Object.keys(fof).sort(function (a, b) { return fof[b].length - fof[a].length || a.localeCompare(b); }).slice(0, 12).map(function (x) {
       return { c: { h: x }, why: 'Friend of ' + fof[x].slice(0, 3).map(function (y) { return '@' + y; }).join(', ') + (fof[x].length > 3 ? ' and ' + (fof[x].length - 3) + ' more' : '') }; });
@@ -566,8 +483,6 @@
   function personRow(c, acts, s, why) { var st = c.st, n = s ? Object.keys(s.countries).filter(function (k) { return (c.cc || []).indexOf(k) >= 0; }).length : 0;
     return '<div class="row"><div class="ico" aria-hidden="true">' + avatar(c, '🙂') + '</div><div><div class="title">' + (c.n ? esc(c.n) + ' <span class="small">@' + esc(c.h) + '</span>' : '@' + esc(c.h)) + '</div><div class="meta">' +
       [why || '', st ? st.c + ' countries · ' + dist(st.km) : '', n ? n + ' countries in common' : ''].filter(Boolean).map(esc).join(' · ') + '</div></div><div class="acts">' + acts + '</div></div>'; }
-  // Trips together (Logan 2026-12-07): the trips a friend is on with you, matched by their handle, their card's name or the
-  // part of the invite address before the @, newest first
   function together(f) { var c = f.card || {}, h = String(f.h || '').toLowerCase(), n = String(c.n || '').trim().toLowerCase();
     return (X().db.trips || []).filter(function (tr) { return (tr.invites || []).some(function (i) {
       var hh = String(i.handle || '').replace(/^@/, '').toLowerCase(), nm = String(i.name || '').trim().toLowerCase(), em = String(i.email || '').split('@')[0].toLowerCase();
@@ -594,7 +509,7 @@
           (f.status === 'incoming' ? ' <span class="pill upcoming">Wants to be friends</span>' : f.status === 'requested' ? ' <span class="pill past">Request sent</span>' : '') +
           '<div class="meta">' + [st ? st.c + ' countries · ' + dist(st.km) : '', n ? n + ' in common' : '', f.since ? 'friends since ' + esc(longDay(f.since)) : ''].filter(Boolean).join(' · ') + '</div></div><div class="acts">' +
           (f.status === 'incoming' ? '<button type="button" class="btn small" data-tp="accept" data-h="' + esc(f.h) + '">Accept</button>' : '') +
-          '</div></div>'; }).join('') + '</div>'      // no Remove on the list (Logan 2026-12-07)
+          '</div></div>'; }).join('') + '</div>'
         : '<p class="empty">No friends yet. Find them above, or send your card link.</p>');
     return h;
   }
@@ -602,7 +517,6 @@
     if (f) { f.card = c; if (f.status === 'requested' && status === 'saved') f.status = 'saved'; } else { if (t.friends.length >= 1000) return; t.friends.push({ h: c.h, card: c, status: status, since: X().today() }); }
     store('traveler_friend_add', { status: status }); draw(); }
 
-  // ---- events -----------------------------------------------------------------------------------------------------------
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('[data-tp]'); if (!b) return; var t = me(), a = b.dataset.tp;
     if (a === 'edit') editDialog();
@@ -616,14 +530,14 @@
     else if (a === 'past-tab') { ptTab = b.dataset.c === 'journeys' ? 'journeys' : 'trips'; draw(); }
     else if (a === 'acct-atab') { aTab = b.dataset.c; draw(); }
     else if (a === 'acct-edit') { var re = rList().filter(function (r) { return r.id === b.dataset.id; })[0]; if (re) acctDialog(re.kind, re); }
-    else if (a === 'acct-arch') { var ra = rList().filter(function (r) { return r.id === b.dataset.id; })[0]; if (ra) { ra.archived = !ra.archived; ra.at = rNow(); ra.by = pid(); rSave(); rPush([ra]).catch(function () { /* goes up on the next visit */ }); } }
+    else if (a === 'acct-arch') { var ra = rList().filter(function (r) { return r.id === b.dataset.id; })[0]; if (ra) { ra.archived = !ra.archived; ra.at = rNow(); ra.by = pid(); rSave(); rPush([ra]).catch(function () { }); } }
     else if (a === 'acct-show') { rArch = !rArch; draw(); }
     else if (a === 'export') { var x = document.getElementById('export-open'); if (x) x.click(); }
     else if (a === 'units') setUnits(b.dataset.u);
     else if (a === 'theme') { if (window.TA_THEME) { window.TA_THEME.set(b.dataset.v); t.theme = b.dataset.v; store('traveler_theme', { theme: b.dataset.v }); draw(); } }
     else if (a === 'request') { var rh = b.dataset.h; b.disabled = true; cloud.request(rh).then(function (st) { addFriend((found || []).concat((sugg || []).map(function (g) { return g.c; })).filter(function (c) { return c.h === rh; })[0] || { v: 1, h: rh }, st === 'accepted' ? 'friends' : 'requested'); syncFriends(); }, function (e) { b.disabled = false; alertNote(e.message); }); }
     else if (a === 'sync') syncFriends();
-    else if (a === 'copy') { var ta = document.querySelector('.tp-link'); if (ta) { ta.select(); (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(function () { b.textContent = 'Copied'; }, function () { try { document.execCommand('copy'); b.textContent = 'Copied'; } catch (e) { /* select and copy by hand */ } }); } }
+    else if (a === 'copy') { var ta = document.querySelector('.tp-link'); if (ta) { ta.select(); (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(function () { b.textContent = 'Copied'; }, function () { try { document.execCommand('copy'); b.textContent = 'Copied'; } catch (e) { } }); } }
     else if (a === 'native-share') { var l = document.querySelector('.tp-link'); if (l) navigator.share({ title: 'My Traveler Ai profile', text: 'Travel with me on Traveler Ai: @' + t.handle, url: l.value }).catch(function () {}); }
     else if (a === 'add-friend' && shown) { addFriend(shown, 'saved'); }
     else if (a === 'refresh-friend' && shown && isAdmin()) { addFriend(shown, 'saved'); }
@@ -646,21 +560,15 @@
     cloud.search(q, countriesNamed(q)).then(function (rows) {
       found = (rows || []).map(function (x) { var c = readCard(x.card) || (HANDLE.test(x.handle) ? { v: 1, h: x.handle } : null); return c ? { c: c, why: x.why ? 'Matched: ' + x.why : '' } : null; }).filter(Boolean);
       findMsg = found.length ? '' : 'No traveller found for "' + q + '".'; draw(); }, function (e) { findMsg = e.message; draw(); }); });
-  // each word typed that names a country ("japan", "JP", "new zealand") gets its code, in the word's place, so travellers
-  // who have been there are found; the server pairs cc[i] with word i
   function countryOf(t) { var C = window.TA_PLACES && window.TA_PLACES.COUNTRY, best = ''; if (!C || !t) return '';
     Object.keys(C).some(function (k) { var nm = String(C[k][0] || '').toLowerCase(); if (k.toLowerCase() === t || nm === t) { best = k; return true; } if (!best && t.length >= 4 && nm.indexOf(t) === 0) best = k; return false; });
     return best; }
   function countriesNamed(q) { var w = q.toLowerCase().trim().split(/\s+/).slice(0, 4), out = w.map(function () { return ''; });
     w.forEach(function (x, i) { var two = i + 1 < w.length ? countryOf(x + ' ' + w[i + 1]) : ''; if (two) { out[i] = out[i + 1] = two; } else if (!out[i]) out[i] = countryOf(x); });
     return out; }
-  // what this profile searched, newest first, kept with the profile on this device (every save tied to a profile)
   function remember(q) { var t = me(), k = q.toLowerCase(); t.recent = [q].concat((Array.isArray(t.recent) ? t.recent : []).filter(function (x) { return String(x).toLowerCase() !== k; })).slice(0, 12);
-    if (!DEMO) { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) { /* kept for this visit */ } }
-    if (HOOK && HOOK.event) { try { HOOK.event('traveler_search', { profile: pid(), words: q.split(/\s+/).length }); } catch (e) { /* a sync fault never stops the app */ } } }
-  // type-ahead (12:25Z "learn and predict text using database and recommendation responses"): the last word typed is
-  // completed from this profile's past searches, its friends and recommendations, country names, and the database's
-  // names, handles and places; the words before it are kept, so "dana ro" offers "dana Rome"
+    if (!DEMO) { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) { } }
+    if (HOOK && HOOK.event) { try { HOOK.event('traveler_search', { profile: pid(), words: q.split(/\s+/).length }); } catch (e) { } } }
   var ahead = 0, aheadSeq = 0;
   function predict(inp) { var v = inp.value, list = document.getElementById('tp-find-list'); if (!list) return;
     var m = v.match(/^(.*?)(\S*)$/), pre = m[1], last = m[2].toLowerCase(), t = me(), seen = {}, out = [];
@@ -680,7 +588,6 @@
   function loadSugg() { if (!cloud.ready()) return; cloud.suggest().then(function (rows) { sugg = (rows || []).map(function (x) { var c = readCard(x.card); if (!c) return null;
       var why = [x.mutual ? x.mutual + ' mutual friend' + (x.mutual === 1 ? '' : 's') : '', x.shared ? 'been to ' + x.shared + ' of your countries' : ''].filter(Boolean).join(' · '); return { c: c, why: why }; }).filter(Boolean); if (tab === 'friends') draw(); }, function () {}); }
 
-  // #traveler (my profile), #traveler/settings and #traveler/@handle?card=... (someone's card)
   function route() { var sub = (location.hash.match(/^#traveler\/(settings|friends|accounts)$/) || [])[1]; tab = sub || 'profile'; if (sub) { shown = null; if (sub === 'friends') { findMsg = ''; found = null; lastQ = ''; loadSugg(); syncFriends(); } draw(); return; }
     var m = location.hash.match(/^#traveler\/@([a-z0-9_.]{3,24})(?:\?(.*))?$/);
     if (m) { var q = (m[2] || '').match(/(?:^|&)card=([A-Za-z0-9_-]+)/), c = q ? readCard(dec(q[1])) : null;
@@ -689,16 +596,15 @@
     else if (/^#traveler$/.test(location.hash)) { shown = null; viewAs = 'me'; }
     draw(); }
   window.addEventListener('hashchange', route);
-  window.addEventListener('ta:account', function () { draw(); });          // Sign in or Sign-in & data follows the account
-  TA.hooks.push(function () { pullOwn(); draw(); });                       // a new journey, trip or profile switch updates the page
+  window.addEventListener('ta:account', function () { draw(); });
+  TA.hooks.push(function () { pullOwn(); draw(); });
 
-  // the profile, to the trip form (email invites), Rova and the Windows app
   TA.traveler = {
     me: function () { var t = me(); return { handle: t.handle, name: t.name, emoji: t.emoji }; },
     url: function (h) { return '#traveler/@' + (h || me().handle); },
     cardLink: function (level) { return me().handle ? link(level === 'friends' ? 'friends' : 'public') : ''; },
     invite: function (tripId, email) { var t = me(), e = String(email || '').trim().toLowerCase(), trip = X().db.trips.filter(function (x) { return x.id === tripId; })[0];
-      if (typeof tripId !== 'string' || !tripId || !/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(e)) return null;   // a new trip is not saved yet: its name is read when shown
+      if (typeof tripId !== 'string' || !tripId || !/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(e)) return null;
       var v = t.invites.filter(function (x) { return x.tripId === tripId && x.email === e; })[0];
       if (!v) { if (t.invites.length >= 500) t.invites.shift(); v = { id: X().uid(), tripId: tripId, tripName: trip ? clean(trip.name, 60) : '', email: e, sent: X().today(), status: 'sent' }; t.invites.push(v); store('trip_invite', { trip: tripId }); draw(); }
       return { id: v.id, link: t.handle ? link('friends', trip ? '&trip=' + encodeURIComponent(clean(trip.name, 60)) : '') : base() };
@@ -707,7 +613,6 @@
     confirmed: function () { var s = confirmed(); return { journeys: s.journeys, km: Math.round(s.km), countries: Object.keys(s.countries).sort(), cities: Object.keys(s.cities).sort(), trips: s.trips.length, badges: earned(s).map(function (b) { return b[2]; }) }; },
     units: units, setUnits: setUnits, dist: dist, countryOf: countryOf,
     holder: function () { var t = me(), s = confirmed(), hc = t.home ? countryOf(t.home) : null; return { handle: t.handle, name: t.name, emoji: t.emoji, home: t.home, homeCC: hc ? hc.code : '', since: s.first, countries: Object.keys(s.countries).length }; },
-    // passport stamps added by hand (travel from before the log): country code, city, date; the rest come from the log
     stamps: { list: function () { return JSON.parse(JSON.stringify(me().stamps)); },
       add: function (cc, city, date) { var P = window.TA_PLACES, t = me(); if (!P || !P.COUNTRY[cc] || !/^\d{4}-\d\d-\d\d$/.test(date || '') || t.stamps.length >= 500) return null;
         var st = { id: X().uid(), cc: cc, city: clean(city, 60), date: date }; t.stamps.push(st); store('passport_stamp_add', { cc: cc }); return st.id; },
@@ -715,7 +620,6 @@
     redraw: function () { draw(); },
     _test: { readCard: readCard, enc: enc, dec: dec, card: card, HANDLE: HANDLE }
   };
-  // Rova knows the profile: "my badges", "how many countries", "my friends"
   if (Array.isArray(TA.rovaHooks)) TA.rovaHooks.push(function (q) { var s = String(q || '').toLowerCase(); if (!/\b(badge|badges|countries|friends?|handle|profile)\b/.test(s)) return null;
     var c = TA.traveler.confirmed(), t = me();
     if (/badge/.test(s)) return c.badges.length ? 'Your badges: ' + c.badges.join(', ') + '.' : 'No badges yet. Your first comes with your first journey on record.';

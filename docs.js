@@ -1,9 +1,3 @@
-// Traveler Ai documents and reminders (Rev 3, 2026-12-04, "Make Traveler AI 100x better").
-// The Reminders tab: dates a traveller must not miss (passport and licence expiry, visas, insurance, vaccinations,
-// free-cancellation deadlines, anything else), kept as a title and a date only, never a document number; plus reminders
-// Traveler Ai works out from the log (online check-in, a trip a few days off, the passport six-month rule, packing not
-// done). They can go to the traveller's own calendar as an .ics file with alarms, and show as a notice on this device
-// while the page is open, if the traveller allows it. Nothing is sent anywhere.
 (function () {
   'use strict';
   var TA = window.TravelerAi; if (!TA || !TA.ext) return;
@@ -15,7 +9,6 @@
     { id: 'licence', label: 'Driving licence expires', icon: '🪪', lead: 60 }, { id: 'cancel', label: 'Free cancellation ends', icon: '⏳', lead: 3 },
     { id: 'custom', label: 'Something else', icon: '🔔', lead: 7 }];
   var kindOf = function (id) { return KINDS.filter(function (k) { return k.id === id; })[0] || KINDS[KINDS.length - 1]; };
-  // a long run of digits, or a card-like number: Traveler Ai keeps no document or card numbers
   var NUMBERISH = /\d[\d \-]{7,}\d|\b[A-Z]{1,2}\d{6,9}\b/;
 
   function addDays(d, n) { var t = new Date(d + 'T12:00:00'); t.setDate(t.getDate() + n); return t.toISOString().slice(0, 10); }
@@ -25,7 +18,6 @@
     if (!ds.length) out.push('An international trip and no passport date in Reminders: add when your passport expires, so Traveler Ai can check the six-month rule.');
     else if (ends && ds[ds.length - 1] < addDays(ends, 182)) out.push('Your passport expires ' + x.fmtDate(ds[ds.length - 1]) + ', less than six months after this trip ends (' + x.fmtDate(ends) + '). Many countries refuse entry: renew it first.');
     return out; }
-  // reminders worked out from the log, never stored
   function derived() { var x = X(), td = x.today(), out = [], P = TA.plan;
     x.db.legs.forEach(function (l) { if (l.mode !== 'flight' || !l.depart || l.depart < td) return; var d = x.daysBetween(td, l.depart); if (d > 30) return;
       out.push({ auto: true, key: 'checkin-' + l.id, icon: '✈', title: 'Online check-in for ' + l.from + ' → ' + l.to + (l.ref ? ' (' + l.ref + ')' : ''), date: addDays(l.depart, -1), note: 'Usually opens 24 hours before departure' + (l.departTime ? ' (' + l.departTime + ')' : '') + '.' }); });
@@ -34,7 +26,6 @@
       if (P) { var cs = P.checksOf(t), left = cs.filter(function (c) { return !c.done; }).length; if (d <= 4 && (!cs.length || left))
         out.push({ auto: true, key: 'pack-' + t.id, icon: '🎒', title: cs.length ? left + ' thing' + (left === 1 ? '' : 's') + ' still to pack for ' + t.name : 'Make a packing list for ' + t.name, date: addDays(t.start, -1), trip: t.id, act: 'pack' }); }
       passportIssues(t).forEach(function (m) { out.push({ auto: true, key: 'pp-' + t.id, icon: '🛂', title: m, date: td, trip: t.id, warn: true }); }); });
-    // Logan 2026-12-06 03:56Z: reminders for check-ins, leave times, visa submissions and the like
     var hm = function (t, m) { var a = String(t || '').split(':'), v = (+a[0]) * 60 + (+a[1] || 0) - m, dd = 0; while (v < 0) { v += 1440; dd--; } return { t: String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'), d: dd }; };
     var tripOf = function (id) { return x.db.trips.filter(function (t) { return t.id === id; })[0]; }, intl = function (t) { return t && P && P.international(t); };
     x.db.legs.forEach(function (l) { if (!l.depart || l.depart < td || !l.departTime || x.daysBetween(td, l.depart) > 30) return; var t = tripOf(l.tripId), r = l.from + ' → ' + l.to + (l.ref ? ' (' + l.ref + ')' : '');
@@ -44,7 +35,6 @@
     x.db.items.forEach(function (i) { if (i.category !== 'hotel' || !i.date) return; var nm = i.name || 'your stay';
       if (i.date >= td && x.daysBetween(td, i.date) <= 30) out.push({ auto: true, key: 'in-' + i.id, icon: '🛎️', title: 'Check in at ' + nm, date: i.date, trip: i.tripId, note: (i.place ? i.place + ' · ' : '') + 'Check-in is usually from 3 PM; tell the hotel if you arrive late.' });
       if (i.endDate && i.endDate >= td && x.daysBetween(td, i.endDate) <= 30) out.push({ auto: true, key: 'out-' + i.id, icon: '🧳', title: 'Check out of ' + nm, date: i.endDate, trip: i.tripId, note: 'Check-out is usually by 11 AM.' }); });
-    // entry permissions to apply for before going: a reminder six weeks ahead, unless a visa reminder for the trip is already in
     var EA = { US: 'an ESTA (or a visa)', GB: 'a UK ETA (or a visa)', CA: 'an eTA if you fly in (or a visa)', AU: 'an ETA or eVisitor visa', NZ: 'an NZeTA (or a visa)', KR: 'a K-ETA (or a visa)', LK: 'an ETA', IN: 'an e-Visa', KH: 'an e-Visa', VN: 'an e-Visa', TR: 'an e-Visa, if your passport needs one', EG: 'an e-Visa', KE: 'an eTA' };
     x.db.trips.forEach(function (t) { if (!t.start || t.start < td || x.daysBetween(td, t.start) > 120 || !intl(t)) return;
       if (x.db.reminders.some(function (r) { return r.kind === 'visa' && r.tripId === t.id; })) return; var home = P.homeCountry(), cs = P.countriesOf(t).filter(function (c) { return c.code !== home; });
@@ -88,12 +78,11 @@
       alarms: [['-P' + Math.min(lead, 60) + 'D', r.title], ['-P1D', r.title]] }; }); }
   function notifyDue() { if (!('Notification' in window) || Notification.permission !== 'granted') return; var x = X(), k = 'traveler-ai.notified', td = x.today();
     try { if (localStorage.getItem(k) === td) return; localStorage.setItem(k, td); } catch (e) { return; }
-    var d = due(3); if (d.length) try { new Notification('Traveler Ai · ' + d.length + ' reminder' + (d.length === 1 ? '' : 's'), { body: d.slice(0, 3).map(function (r) { return r.title + ' (' + when(r) + ')'; }).join('\n'), icon: 'favicon.svg' }); } catch (e) { /* not allowed here */ } }
-  // the badge: reminders due in the next 7 days, or passed and not done (Logan 03:56Z); also on the installed app's icon
+    var d = due(3); if (d.length) try { new Notification('Traveler Ai · ' + d.length + ' reminder' + (d.length === 1 ? '' : 's'), { body: d.slice(0, 3).map(function (r) { return r.title + ' (' + when(r) + ')'; }).join('\n'), icon: 'favicon.svg' }); } catch (e) { } }
   function badge() { var b = document.getElementById('tab-reminders'), n = due(7).length, late = due(0).filter(function (r) { return r.date < X().today(); }).length; if (!b) return;
     b.innerHTML = 'Reminders' + (n ? ' <span class="badge rem-badge' + (late ? ' late' : '') + '" aria-label="' + n + ' due soon">' + (n > 99 ? '99+' : n) + '</span>' : '');
-    var nav = document.querySelector('nav.primary a[href="#app/trips"]');   // the header's way into the app (Open the app left it, Logan 09:53Z) if (nav) { var nb = nav.querySelector('.rem-badge'); if (n && !nb) nav.insertAdjacentHTML('beforeend', ' <span class="badge rem-badge" aria-label="' + n + ' reminders due soon"></span>'); else if (!n && nb) nb.remove(); nb = nav.querySelector('.rem-badge'); if (nb) { nb.textContent = n > 99 ? '99+' : n; nb.classList.toggle('late', !!late); } }
-    try { if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch (e) { /* not installed */ } }
+    var nav = document.querySelector('nav.primary a[href="#app/trips"]');
+    try { if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch (e) { } }
 
   root.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var x = X(), find = function (id) { return x.db.reminders.filter(function (r) { return r.id === id; })[0]; };
     if (b.dataset.act === 'new') dialog(null);

@@ -1,10 +1,3 @@
-// Michelin stars for trip planning (Logan 2026-12-04 11:26Z: "for the trip planning feature, lets also add a "Michelin
-// Star" map toggle feature"). The restaurants are kept in the Windows app's database and published to
-// the site as michelin-data.js with only the rows their licence lets the site show, the source and licence of each, and
-// how many sources list each restaurant (Logan 11:35Z: "a combined comparative").
-// Two places use them: a "Michelin stars" layer on the Travel Map globe (TravelerAi.mapLayers, drawn by basemap.js),
-// and a Michelin section in the Plan tab: the starred restaurants near a trip's places, filtered by stars, each one a
-// click from the trip log (a restaurant entry, Dinner). Read on this device only; nothing is sent.
 (function () {
   'use strict';
   var TA = window.TravelerAi; if (!TA || !TA.ext) return;
@@ -14,13 +7,11 @@
   function all() { return D.rows.map(row); }
   function credit() { return D.sources.length ? 'Source: ' + D.sources.map(function (s) { return s.source + ' (' + s.licence + ')'; }).join('; ') + (D.updated ? ', updated ' + D.updated : '') + '.' : ''; }
 
-  // the map layer: one GeoJSON point a restaurant, with what its popup shows
   TA.mapLayers = TA.mapLayers || [];
   TA.mapLayers.push({ id: 'michelin', label: 'Michelin stars', icon: '⭐', load: function () {
     return Promise.resolve({ type: 'FeatureCollection', features: all().map(function (r) { return { type: 'Feature', geometry: { type: 'Point', coordinates: [r.lon, r.lat] },
       properties: { name: r.name, stars: r.stars, label: '★'.repeat(r.stars) + (r.green ? ' · green star' : ''), city: [r.city, r.country].filter(Boolean).join(', '), cuisine: r.cuisine || '', sources: r.sources } }; }) }); } });
 
-  // the trip's places: its destination, every journey's ends and every entry's place that cities.js knows
   function tripPlaces(t) { var x = X(), seen = {}, out = [];
     [t.destination].concat(t.stops || [], x.db.legs.filter(function (l) { return l.tripId === t.id; }).reduce(function (a, l) { return a.concat([l.from, l.to]); }, []))
       .concat(x.db.items.filter(function (i) { return i.tripId === t.id; }).map(function (i) { return i.place; }))
@@ -29,7 +20,6 @@
     return all().map(function (r) { var d = Infinity, at = '';
       ps.forEach(function (p) { var k = x.haversine ? x.haversine(p, ['', r.lat, r.lon]) : Infinity; if (k < d) { d = k; at = p[0]; } }); return Object.assign(r, { km: d, near: at }); })
       .filter(function (r) { return r.km <= NEAR_KM && r.stars >= (min || minStars); }).sort(function (a, b) { return b.stars - a.stars || a.km - b.km; }); }
-  // for the Daily Itinerary's Michelin filter (spots.js): the restaurants around one point, and the row a name belongs to
   function around(c, min, km) { var x = X(); if (!c || !x.haversine) return [];
     return all().map(function (r) { return Object.assign(r, { km: x.haversine(c, ['', r.lat, r.lon]), near: c[0] }); })
       .filter(function (r) { return r.km <= (km || NEAR_KM) && r.stars >= (min || 1); }).sort(function (a, b) { return b.stars - a.stars || a.km - b.km; }); }
