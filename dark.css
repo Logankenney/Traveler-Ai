@@ -129,6 +129,7 @@
 :where(html[data-theme="dark"]) .tm-chip[aria-pressed="true"], :where(html[data-theme="dark"]) .tm-chip-opt[aria-pressed="true"] { background: #dbd2e2; border-color: #dbd2e2; color: #2c2029; }
 :where(html[data-theme="dark"]) .tm-chip:focus-visible, :where(html[data-theme="dark"]) .tm-chip-opt:focus-visible { outline: 2px solid var(--sky); }
 :where(html[data-theme="dark"]) .ly-card .ly-msg { color: #8aefbe; }
+:where(html[data-theme="dark"]) .ly-card .ly-by { color: #a79dad; }
 :where(html[data-theme="dark"]) .ly-card { color: #dbd2e2; }
 :where(html[data-theme="dark"]) .ly-card span { color: #a79dad; }
 :where(html[data-theme="dark"]) .tm-zoom button:hover { background: var(--bg-2); }

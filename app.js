@@ -49,7 +49,7 @@
   function addSub(map, i, list) { var s = subOf(i, list); if (s) { map[s.id] = map[s.id] || {}; addTo(map[s.id], i.currency, num(i.cost), i.date); } }
   function subTotals(map, list, trip) { return (list || subs()).filter(function (s) { return map[s.id]; }).map(function (s) { return '<span>' + esc(s.icon) + ' ' + esc(s.label) + ' <b>' + esc(moneyList(map[s.id], trip)) + '</b></span>'; }).join(''); }
 
-  var EXTRA = ['reminders', 'checks', 'settings', 'wishes', 'settles'];
+  var EXTRA = ['reminders', 'checks', 'settings', 'wishes', 'settles', 'mapUse'];
   function blank() { return { version: 1, trips: [], legs: [], items: [], reminders: [], checks: [], settings: [], wishes: [], settles: [] }; }
   function valid(d) { return d && typeof d === 'object' && Array.isArray(d.trips) && Array.isArray(d.legs) && Array.isArray(d.items); }
   function norm(d) { EXTRA.forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; }); return d; }

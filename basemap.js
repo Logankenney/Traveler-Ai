@@ -191,7 +191,7 @@
       tag.classList.toggle('gone', hit); if (!hit) taken.push(bx);
     });
   }
-  var lyr = { btn: {}, on: {}, data: {}, defs: {}, wired: {}, pop: null, t: 0 }, LCOL = { michelin: '#c8102e', destinations: '#a0308f', stays: '#0f8a7e' };
+  var lyr = { btn: {}, on: {}, data: {}, defs: {}, wired: {}, pop: null, t: 0 }, LCOL = { michelin: '#c8102e', destinations: '#a0308f', stays: '#0f8a7e', eats: '#d9822b' };
   function layerKit() {
     var zoom = stage.querySelector('.tm-zoom'); if (!zoom || !map) return;
     (TA.mapLayers || []).forEach(function (L) {
