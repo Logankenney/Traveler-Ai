@@ -1,4 +1,4 @@
-<!-- Published copy of a private control copy. Do not edit it here: change the control copy and publish it again. SHA-256 of the text below this line: 2f50ed5a41414bead5812c96fa32892122cc801328c2730ad1f7e9a20ca40b3c -->
+<!-- Published copy of a private control copy. Do not edit it here: change the control copy and publish it again. SHA-256 of the text below this line: 161e102acf6d6ee094bb0119a152d8a724c79ffbfd4226c76ccf1c44601d32b7 -->
 # Traveler Ai
 
 The working notes for a Claude session in this public repository. The site is built in a private source repository and copied here, so a change is made there first and arrives in a pull request.
@@ -42,6 +42,7 @@ Each feature is its own file that hooks into `app.js` through `window.TravelerAi
 | papers.js | Travel papers on the Passport's holder page (passport, TSA PreCheck, Global Entry, other clearances, visas): for the traveller alone, dates only and never a number, kept in the profile's own record, with renewal reminders in Reminders |
 | account.js, account-config.js, cloudsync.js, auth.html | Sign-in and cloud sync of the active profile |
 | calsync.js, calendar-config.js | Google and Outlook two-way calendar sync, Apple by .ics |
+| social.js | Instagram post cards from a trip breakdown (route map, numbers, photo; 1080 x 1350), caption and alt text, download and copy for everyone, the owner's queue for @thetraveler.ai |
 | home.js, showcase.js, demo.js, consent.js | Home page, sample map, demo mode (`window.TA_DEMO`), cookie consent |
 | pwa.js, sw.js, manifest.webmanifest, icons/ | Installable web app |
 | rova-plus.js | Rova's extra rule answers |
