@@ -43,6 +43,7 @@
 :where(html[data-theme="dark"]) .pill.current { background: #31192a; color: var(--good); }
 :where(html[data-theme="dark"]) .pill.past { background: var(--bg-2); color: var(--fg-2); }
 :where(html[data-theme="dark"]) .empty { color: var(--fg-2); background: #2c2029; border: 1px dashed var(--rule); }
+:where(html[data-theme="dark"]) .trip-invited .pill.cancel { background: #2c1f17; color: var(--warn); }
 :where(html[data-theme="dark"]) .cats button { border: 1px solid var(--rule); background: #2c2029; }
 :where(html[data-theme="dark"]) .cats button[aria-pressed="true"] { background: var(--fg); color: #2c2029; border-color: var(--fg); }
 :where(html[data-theme="dark"]) .totals { color: var(--fg-2); }
