@@ -140,6 +140,12 @@
 .sp-tips li { margin: 0 0 2px; }
 @media (max-width: 760px) { .sp-fill-b { grid-template-columns: 1fr; } .sp-map { height: 240px; } }
 .sp-fill-f input[name=name] { flex: none; }
+.sp-findw { position: relative; display: flex; flex-direction: column; }
+.sp-find { list-style: none; margin: 4px 0 0; padding: 4px; border: 1px solid var(--rule); border-radius: 10px; background: #fff; max-height: 280px; overflow: auto; }
+.sp-find[hidden] { display: none; }
+.sp-find button { display: block; width: 100%; text-align: left; font: inherit; font-size: 14px; padding: 7px 8px; border: 0; border-radius: 8px; background: none; cursor: pointer; }
+.sp-find button:hover, .sp-find button:focus { background: rgba(124, 58, 237, .08); outline: none; }
+.sp-find .small { display: block; }
 .sp-stay-top { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
 .sp-tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--bg-2); border: 1px solid var(--rule); white-space: nowrap; }
 .sp-tag.on { background: var(--accent); border-color: var(--accent); color: #fff; }

@@ -197,7 +197,11 @@
   function ensure() { if (wrap) return wrap; var main = document.querySelector('main') || document.body, sec = document.getElementById('plan-days');
     if (!sec) { sec = document.createElement('section'); sec.id = 'plan-days'; sec.className = 'page trip-page spots-page'; sec.setAttribute('aria-labelledby', 'sp-h');
       sec.innerHTML = '<div class="wrap-wide"><div id="spots-root"></div></div>'; var trip = document.getElementById('trip'); main.insertBefore(sec, trip ? trip.nextSibling : null); }
-    wrap = sec.querySelector('#spots-root'); wrap.addEventListener('click', onClick); wrap.addEventListener('change', onChange); wrap.addEventListener('input', function (ev) { if (ev.target.closest && ev.target.closest('[data-sp-addstay]')) staySumDraw(); }); wrap.addEventListener('submit', onSubmit); return wrap; }
+    wrap = sec.querySelector('#spots-root'); wrap.addEventListener('click', onClick); wrap.addEventListener('change', onChange); wrap.addEventListener('input', function (ev) { if (ev.target.hasAttribute && ev.target.hasAttribute('data-sp-find')) return findInput(ev.target); if (ev.target.closest && ev.target.closest('[data-sp-addstay]')) staySumDraw(); });
+    wrap.addEventListener('keydown', function (ev) { var el = ev.target; if (!el.hasAttribute || !(el.hasAttribute('data-sp-find') || el.hasAttribute('data-sp-findpick'))) return; var ul = wrap.querySelector('#sp-find-list'); if (!ul || ul.hidden) return;
+      var bs = [].slice.call(ul.querySelectorAll('button')), at = bs.indexOf(el);
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); var to = bs[Math.max(0, Math.min(bs.length - 1, at + (ev.key === 'ArrowDown' ? 1 : -1)))]; if (to) to.focus(); }
+      else if (ev.key === 'Escape') { ul.hidden = true; var fi = wrap.querySelector('[data-sp-find]'); if (fi) { fi.setAttribute('aria-expanded', 'false'); fi.focus(); } } }); wrap.addEventListener('submit', onSubmit); return wrap; }
   function chip(i, t) { var x = X(), e = x.esc, ty = typeOf(i), n = votesOn(t, i);
     return '<span class="sp-chip' + (i.plan === 'idea' ? ' idea' : '') + (mich.on && !michOk(michOf(i)) ? ' dim' : '') + '" data-sp="' + e(i.id) + '">' + ty.icon + ' ' + e(i.name) + michBadge(i) + (i.reserve === 'confirmed' ? ' <span class="sp-ok" title="Booked">✓</span>' : i.reserve === 'needed' ? ' <span class="sp-warn" title="Needs booking">!</span>' : '') + (n ? ' <span class="small">👍' + n.up + '</span>' : '') + '</span>'; }
   function nightsOpen(t, p) { var P = TA.plan && TA.plan.days ? TA.plan.days(t) : null, has = {}; if (P) P.forEach(function (d) { has[d.date] = !!d.stay; });
@@ -472,9 +476,44 @@
   function ideas(t, ty, hotel) { var where = hotel ? hotel.name : t.destination || '', out = [];
     if (ty.id === 'breakfast' && hotel) out.push({ name: 'Breakfast at ' + hotel.name, place: hotel.place || '', lat: pinned(hotel) ? +hotel.lat : null, lon: pinned(hotel) ? +hotel.lon : null, why: 'Check whether your booking includes it', from: 'idea' });
     return where ? out.concat((IDEAS[ty.id] || []).map(function (n) { return { name: n + ' near ' + where, place: '', why: 'Search nearby on Google Maps', from: 'idea' }; })) : out; }
+  var find = { list: [], seq: 0, timer: 0, remote: {} };
+  function findWhere(t, d) { var h = stayOn(t, d); return h ? h.name : t.destination || 'this place'; }
+  function fold(s) { return String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+  function findPool(t, d) { var c = fillCenter(t, d), out = [], seen = {}; if (!c) return { c: null, list: out }; var a = (+c[1]).toFixed(2) + ',' + (+c[2]).toFixed(2);
+    function add(name, place, lat, lon, url, why, mapId) { var k = fold(name); if (!name || seen[k] || !isFinite(+lat) || !isFinite(+lon)) return; seen[k] = 1;
+      out.push({ name: String(name).slice(0, 80), place: String(place || '').slice(0, 120), lat: Math.round(+lat * 1e5) / 1e5, lon: Math.round(+lon * 1e5) / 1e5, url: /^https:\/\//.test(url || '') ? String(url).slice(0, 300) : '', why: why || '', mapId: mapId || '' }); }
+    var j = mai[maiKey(c)]; if (j) j.places.forEach(function (p) { add(p.name, [j.city, j.country].filter(Boolean).join(', '), p.lat, p.lon, p.url, [p.kind, String(p.cuisine || '').split(/[,;]/)[0]].filter(Boolean).map(eatWord).join(' · '), p.id); });
+    (wiki[a] || []).forEach(function (p) { add(p.name, c[0], p.lat, p.lon, p.url, p.d); });
+    Object.keys(near).forEach(function (k) { if (k.split('|')[1] === a) near[k].forEach(function (g) { add(g.name, g.place, g.lat, g.lon, g.url, (g.why || '').replace(/ · OpenStreetMap$/, '')); }); });
+    if (TA.michelin && TA.michelin.around) try { TA.michelin.around(c, 1).forEach(function (r) { add(r.name, [r.city, r.country].filter(Boolean).join(', '), r.lat, r.lon, '', '★'.repeat(r.stars) + ' Michelin'); }); } catch (e) { }
+    return { c: c, list: out }; }
+  function findMatch(t, d, q) { var pool = findPool(t, d), x = X(), f = fold(q).trim(); if (f.length < 2 || !pool.c) return [];
+    var r = find.remote[(+pool.c[1]).toFixed(2) + ',' + (+pool.c[2]).toFixed(2) + '|' + f] || [], seen = {};
+    return pool.list.concat(r).filter(function (g) { var n = fold(g.name); if (seen[n] || n.indexOf(f) < 0) return false; seen[n] = 1; return true; })
+      .map(function (g) { var n = fold(g.name); return { g: g, s: (n.indexOf(f) === 0 ? 0 : n.indexOf(' ' + f) >= 0 ? 1 : 2) * 100 + x.haversine(pool.c, ['', g.lat, g.lon]) }; })
+      .sort(function (a, b) { return a.s - b.s; }).slice(0, 8).map(function (q2) { return q2.g; }); }
+  function findDraw(el, t, d) { var ul = wrap.querySelector('#sp-find-list'), e = X().esc; if (!ul) return; find.list = findMatch(t, d, el.value);
+    ul.innerHTML = find.list.map(function (g, n) { return '<li role="option"><button type="button" data-sp-findpick="' + n + '"><b>' + e(g.name) + '</b>' + (g.why || g.place ? ' <span class="small">' + e([g.why, g.place].filter(Boolean).join(' · ')) + '</span>' : '') + '</button></li>'; }).join('');
+    ul.hidden = !find.list.length; el.setAttribute('aria-expanded', String(!!find.list.length)); }
+  function findAsk(t, d, q) { var c = fillCenter(t, d), f = fold(q).trim(); if (!c || f.length < 3 || window.TA_DEMO || !window.fetch) return; var k = (+c[1]).toFixed(2) + ',' + (+c[2]).toFixed(2) + '|' + f; if (find.remote[k]) return;
+    var safe = String(q).trim().replace(/[^\p{L}\p{N} '&-]/gu, '').slice(0, 40); if (safe.length < 3) return; find.remote[k] = [];
+    var ql = '[out:json][timeout:10];nwr(around:5000,' + (+c[1]).toFixed(4) + ',' + (+c[2]).toFixed(4) + ')[name~"' + safe.replace(/"/g, '') + '",i][~"^(amenity|tourism|shop|leisure|historic)$"~"."];out center 12;';
+    osmAsk(ql, 0).then(function (j) { if (!j) { delete find.remote[k]; return; } find.remote[k] = j.elements.map(function (el) { var g = el.tags || {}, la = el.lat != null ? el.lat : el.center && el.center.lat, lo = el.lon != null ? el.lon : el.center && el.center.lon;
+        var kind = (g.cuisine || g.tourism || g.historic || g.leisure || g.amenity || g.shop || '').split(';')[0].replace(/_/g, ' ');
+        return (g['name:en'] || g.name) && la != null ? { name: String(g['name:en'] || g.name).slice(0, 80), place: [g['addr:street'] || '', c[0]].filter(Boolean).join(', ').slice(0, 120), lat: Math.round(la * 1e5) / 1e5, lon: Math.round(lo * 1e5) / 1e5,
+          url: /^https:\/\//.test(g.website || '') ? String(g.website).slice(0, 300) : '', why: kind ? eatWord(kind) : '' } : null; }).filter(Boolean);
+      var el2 = wrap && wrap.querySelector('[data-sp-find]'); if (el2 && document.activeElement === el2 && fold(el2.value).trim() === f) findDraw(el2, t, d); }); }
+  function findInput(el) { var t = tripOf(cur); if (!t || !pending) return; var d = pending.date, f = el.form;
+    if (f && f.elements.namedItem('name').value !== el.value.trim()) { f.elements.namedItem('name').value = ''; el.removeAttribute('data-map-id'); }
+    findDraw(el, t, d); clearTimeout(find.timer); var q = el.value; find.timer = setTimeout(function () { findAsk(t, d, q); }, 450); }
+  function findPick(n) { var g = find.list[n], el = wrap.querySelector('[data-sp-find]'), f = el && el.form; if (!g || !f) return;
+    el.value = g.name; f.elements.namedItem('name').value = g.name; f.elements.namedItem('place').value = g.place; f.elements.namedItem('url').value = g.url;
+    if (g.mapId) el.setAttribute('data-map-id', g.mapId); else el.removeAttribute('data-map-id');
+    pending.pin = [g.lat, g.lon]; var ul = wrap.querySelector('#sp-find-list'); if (ul) { ul.hidden = true; el.setAttribute('aria-expanded', 'false'); }
+    var nt = wrap.querySelector('[data-sp-pinnote]'); if (nt) nt.innerHTML = PINNED; mapUpdate(); el.focus(); }
   function nearState(ty, c) { if (!ty || !c || !NEAR_Q[ty.id] || window.TA_DEMO) return ''; var k = ty.id + '|' + (+c[1]).toFixed(2) + ',' + (+c[2]).toFixed(2); return !near[k] && nearBusy[k] ? 'busy' : ''; }
   function keepDraft() { var f = wrap && wrap.querySelector('[data-sp-addslot], .sp-fill [data-sp-addstay]'); if (!f || !pending) return; pending.draft = {};
-    ['name', 'place', 'url', 'nights', 'nightly', 'notes', 'kind'].forEach(function (n) { var el = f.elements.namedItem(n); if (el) pending.draft[n] = el.value; }); }
+    ['name', 'place', 'url', 'nights', 'nightly', 'notes', 'kind', 'find'].forEach(function (n) { var el = f.elements.namedItem(n); if (el) pending.draft[n] = el.value; }); }
   function fillCenter(t, d) { var x = X(), h = stayOn(t, d); return h && pinned(h) ? [h.place || h.name, +h.lat, +h.lon] : (h && h.place && x.place(h.place)) || x.place(t.destination) || null; }
   function fillSug(t, ty, d) { var taken0 = {};
     if (mich.on && MEAL.test(ty.id) && TA.michelin && TA.michelin.around) { spotsOf(t, true).forEach(function (i) { taken0[i.name.toLowerCase()] = 1; });
@@ -507,7 +546,9 @@
       '<button type="button" class="btn small ghost" data-sp-pclose>Close</button></div><div class="sp-fill-b"><div class="sp-fill-map"><div id="sp-map-slot" class="sp-map"></div>' +
       '<p class="small sp-map-key"><span class="sp-key"><span class="sp-dot sug"></span> Rova\'s suggestions</span> ' + legend + ' <span class="sp-key">🏨 ' + (hotel ? e(hotel.name) + (pinned(hotel) ? '' : ' (no pin: shown at the city centre)') : 'no stay that night') + '</span>' + (mich.on && MEAL.test(ty.id) ? ' <span class="sp-key small">Michelin stars filter on: only starred places are suggested' + (sug.length ? '' : ', and none is within ' + fmtDist((TA.michelin && TA.michelin.km) || 40) + ' of this day') + '</span>' : '') + '</p></div>' +
       '<form class="sp-fill-f" data-sp-addslot><select name="type" data-sp-ptype aria-label="Kind of spot">' + tys.map(function (y) { return '<option value="' + y.id + '"' + (y === ty ? ' selected' : '') + '>' + y.icon + ' ' + e(y.label) + '</option>'; }).join('') + '</select>' +
-      '<input name="name" placeholder="Name" maxlength="80" required aria-label="Name" value="' + e(dr.name || '') + '"><input name="place" placeholder="Place (optional)" maxlength="120" aria-label="Place" value="' + e(dr.place || '') + '"><input name="url" placeholder="Link (optional)" maxlength="300" aria-label="Link" value="' + e(dr.url || '') + '">' +
+      '<span class="sp-findw"><input name="find" data-sp-find placeholder="' + e('Search places near ' + findWhere(t, d)) + '" maxlength="80" required autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sp-find-list" aria-label="Search places" value="' + e(dr.find || dr.name || '') + '">' +
+      '<ul class="sp-find" id="sp-find-list" role="listbox" aria-label="Places" hidden></ul></span>' +
+      '<input type="hidden" name="name" value="' + e(dr.name || '') + '"><input type="hidden" name="place" value="' + e(dr.place || '') + '"><input type="hidden" name="url" value="' + e(dr.url || '') + '">' +
       '<span class="small" data-sp-pinnote>' + (pending.pin ? PINNED : (pending.note ? e(pending.note) : 'Tap the map to pin it')) + '</span>' +
       '<span class="sp-fill-btns"><button class="btn small">Add option</button><button type="button" class="btn small ghost" data-sp-addvote>Add and vote</button>' + voteBySel() + '</span></form></div>' +
       goStrip(t, p, k, s) + (eatJ ? eatBar(eatJ) : '') + '<div class="sp-opts-wrap"><table class="sp-opts"><thead><tr><th scope="col">Option</th><th scope="col">From the hotel</th><th scope="col">Ways there</th><th scope="col">Cost</th><th scope="col">Google</th><th scope="col">Timing tips</th><th scope="col">Booking</th></tr></thead><tbody>' +
@@ -693,7 +734,8 @@
     if (b.dataset.spStayopen) { pending = view === 'days' && pending && pending.date === b.dataset.spStayopen && pending.slot === 'stay' ? null : { date: b.dataset.spStayopen, slot: 'stay', type: '' }; view = 'days'; return show(cur); }
     if (b.dataset.spPsug != null && pending) { var f1 = wrap.querySelector('[data-sp-addslot]'), ty1 = f1 && BY[f1.elements.namedItem('type').value], g1 = ty1 && fillSug(t, ty1, pending.date)[+b.dataset.spPsug];
       if (g1) { var n1 = addSpot(t, ty1, Object.assign({}, g1, { pick: false })); if (n1) { n1.date = pending.date; n1.slot = pending.slot; if (g1.hours) n1.hours = g1.hours; if (n1.mapId && TA.mapUse) TA.mapUse('pick', n1); done(); } } return; }
-    if (b.hasAttribute('data-sp-unpin') && pending) { pending.pin = null; var un = wrap.querySelector('[data-sp-pinnote]'); if (un) un.textContent = 'Tap the map to pin it'; mapUpdate(); return; }
+    if (b.dataset.spFindpick != null) return findPick(+b.dataset.spFindpick);
+    if (b.hasAttribute('data-sp-unpin') && pending) { pending.pin = null; var fu = wrap.querySelector('[data-sp-find]'); if (fu) fu.removeAttribute('data-map-id'); var un = wrap.querySelector('[data-sp-pinnote]'); if (un) un.textContent = 'Tap the map to pin it'; mapUpdate(); return; }
     if (b.dataset.spEatt && b.dataset.spEatt in eat) { keepDraft(); eat[b.dataset.spEatt] = !eat[b.dataset.spEatt]; return show(cur); }
     if (b.hasAttribute('data-sp-addvote')) { var f2 = b.closest('form'); if (!f2 || !f2.reportValidity()) return; var av = addOption(t, f2, false, +f2.elements.namedItem('voteBy').value || 2); if (av) { pending.note = voteNote(t, av); done(); } return; }
     if (i && b.dataset.spPropose != null && typeOf(i)) { var pp = proposals(t, i)[+b.dataset.spPropose]; if (!pp || pp.have) return; var ns = addSpot(t, typeOf(i), { name: pp.name, notes: 'Suggested by ' + pp.who });
@@ -721,7 +763,9 @@
     else if (el.hasAttribute('data-sp-reserve')) { i.reserve = el.value; if (el.value === 'needed' && !i.reserveBy && i.date) i.reserveBy = addDays(i.date, -((suggestBooking(i) || {}).days || 3)); } else return;
     if (i.date && !i.slot) i.slot = typeOf(i).slots[0]; done(); }
   function addOption(t, f, choose, days) { var ty = BY[f.elements.namedItem('type').value]; if (!ty || !pending) return null;
-    var ni = addSpot(t, ty, { name: f.elements.namedItem('name').value, place: f.elements.namedItem('place').value, url: (f.elements.namedItem('url') || {}).value, pick: choose }); if (!ni) return null;
+    var fd = f.elements.namedItem('find'), typed = fd ? String(fd.value || '').trim() : '', own = !fd || f.elements.namedItem('name').value === typed;
+    var ni = addSpot(t, ty, { name: own ? f.elements.namedItem('name').value : typed, place: own ? f.elements.namedItem('place').value : '', url: own ? (f.elements.namedItem('url') || {}).value : '', mapId: own && fd ? fd.getAttribute('data-map-id') || '' : '', pick: choose }); if (!ni) return null;
+    if (ni.mapId && TA.mapUse) TA.mapUse('pick', ni);
     ni.date = pending.date; ni.slot = pending.slot; if (pending.pin) { ni.lat = pending.pin[0]; ni.lon = pending.pin[1]; } pending.pin = null; pending.draft = null; pending.note = '';
     if (days) { askVote(ni, days); return ni; } if (!choose && goers(t) && TA.group && TA.group.votable(t)) ni.voteAsk = true; if (choose) pending = null; done(); return ni; }
   function onSubmit(ev) { var rf = ev.target.closest('[data-sp-rowform]');
