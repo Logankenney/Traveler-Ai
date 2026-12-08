@@ -235,7 +235,8 @@
   // Logan 2026-12-07 10:59Z: the trip page's row is "Trip Details, Trip Notifications, Trip Dependencies, Packing, Tips & Tricks
   // ... remove all others for now, they will be accesible in other actions": Budget, Split costs and Michelin stars stay as
   // tabs of the plan page these open, and Add receipts is on Trips
-  var SECTIONS = [['itinerary', 'Daily Itinerary'], ['notify', 'Trip Notifications'], ['check', 'Trip Dependencies'], ['pack', 'Packing'], ['world', 'Tips & Tricks'], ['budget', 'Budget'], ['split', 'Split costs'], ['michelin', 'Michelin stars']],
+  // Logan 2026-12-08 03:30Z, on the Trip Dependencies button: "Things to double check" (its name now, with the same count)
+  var SECTIONS = [['itinerary', 'Daily Itinerary'], ['notify', 'Trip Notifications'], ['check', 'Things to double check'], ['pack', 'Packing'], ['world', 'Tips & Tricks'], ['budget', 'Budget'], ['split', 'Split costs'], ['michelin', 'Michelin stars']],
       STRIP = ['details', 'notify', 'check', 'pack', 'world'];
   // the trip's own notifications: its reminders, stored and worked out from the log (docs.js), soonest first
   function renderNotify(t) { var x = X(), esc = x.esc, D = TA.docs, list = D ? D.all().filter(function (r) { return r.trip === t.id && !r.done; }) : [];

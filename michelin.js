@@ -50,10 +50,17 @@
     [t.destination].concat(t.stops || [], x.db.legs.filter(function (l) { return l.tripId === t.id; }).reduce(function (a, l) { return a.concat([l.from, l.to]); }, []))
       .concat(x.db.items.filter(function (i) { return i.tripId === t.id; }).map(function (i) { return i.place; }))
       .forEach(function (n) { var p = n && x.place(n); if (p && !seen[p[0]]) { seen[p[0]] = 1; out.push(p); } }); return out; }
-  function near(t) { var x = X(), ps = tripPlaces(t);
+  function near(t, min) { var x = X(), ps = tripPlaces(t);
     return all().map(function (r) { var d = Infinity, at = '';
       ps.forEach(function (p) { var k = x.haversine ? x.haversine(p, ['', r.lat, r.lon]) : Infinity; if (k < d) { d = k; at = p[0]; } }); return Object.assign(r, { km: d, near: at }); })
-      .filter(function (r) { return r.km <= NEAR_KM && r.stars >= minStars; }).sort(function (a, b) { return b.stars - a.stars || a.km - b.km; }); }
+      .filter(function (r) { return r.km <= NEAR_KM && r.stars >= (min || minStars); }).sort(function (a, b) { return b.stars - a.stars || a.km - b.km; }); }
+  // for the Daily Itinerary's Michelin filter (spots.js): the restaurants around one point, and the row a name belongs to
+  function around(c, min, km) { var x = X(); if (!c || !x.haversine) return [];
+    return all().map(function (r) { return Object.assign(r, { km: x.haversine(c, ['', r.lat, r.lon]), near: c[0] }); })
+      .filter(function (r) { return r.km <= (km || NEAR_KM) && r.stars >= (min || 1); }).sort(function (a, b) { return b.stars - a.stars || a.km - b.km; }); }
+  var byName = null, byRows = null;
+  function find(name) { if (byRows !== D.rows) { byName = {}; byRows = D.rows; D.rows.forEach(function (r) { byName[String(r[0]).toLowerCase()] = r; }); }
+    var r = byName[String(name || '').trim().toLowerCase()]; return r ? row(r) : null; }
   function onTrip(t, r) { return X().db.items.some(function (i) { return i.tripId === t.id && i.category === 'restaurant' && i.name.toLowerCase() === r.name.toLowerCase(); }); }
 
   function render(t) { var x = X(), esc = x.esc;
