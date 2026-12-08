@@ -76,7 +76,7 @@
     if (!pa || !pb) { var ca = a.place && x.place(a.place), cb = b.place && x.place(b.place);
       if (ca && cb && x.haversine(ca, cb) > 15) { pa = ca; pb = cb; }
       else return { icon: '🚶', text: a.place && b.place && a.place.trim().toLowerCase() === b.place.trim().toLowerCase() ? 'same place' : 'allow ~20 min', guess: true }; }
-    var km = x.haversine(pa, pb) * 1.33, mi = km * 0.621371, walk = mi <= 1.2, min = Math.max(1, Math.round(walk ? mi / 3 * 60 : mi / 12 * 60 + 10));
+    var km = x.haversine(pa, pb) * 1.33, mi = km * 0.621371, walk = mi <= 1.2, min = Math.max(1, Math.round(walk ? mi / 3 * 60 : mi > 15 ? mi / 45 * 60 + 20 : mi / 12 * 60 + 10));
     var d = x.unit && x.unit() === 'km' ? km : mi, ds = (d < 10 ? Math.round(d * 10) / 10 : Math.round(d)) + ' ' + (x.unit && x.unit() === 'km' ? 'km' : 'mi');
     return { icon: walk ? '🚶' : '🚕', text: (min >= 60 ? Math.floor(min / 60) + ' h ' + (min % 60 ? min % 60 + ' min' : '') : min + ' min') + ' ' + (walk ? 'walk' : 'ride') + ' · ' + ds, guess: false }; }
   function where(i) { if (i.lat != null && i.lon != null && i.lat !== '' && i.lon !== '') return ['', +i.lat, +i.lon]; var p = i.place && X().place(i.place); return p || null; }
@@ -330,7 +330,7 @@
   function gap(a, b) { var x = X(), pa = pinned(a) ? ['', +a.lat, +a.lon] : null, pb = pinned(b) ? ['', +b.lat, +b.lon] : null;
     if (!pa || !pb) { var ca = a && a.place && x.place(a.place), cb = b && b.place && x.place(b.place); if (ca && cb && x.haversine(ca, cb) > 15) { pa = ca; pb = cb; } else return null; }
     return x.haversine(pa, pb) * 1.33; }
-  function mins(km, how) { var mi = km * 0.621371; return Math.max(1, Math.round(how === 'walk' ? mi / 3 * 60 : how === 'transit' ? mi / 12 * 60 + 8 : mi / 15 * 60 + 5)); }
+  function mins(km, how) { var mi = km * 0.621371; return Math.max(1, Math.round(how === 'walk' ? mi / 3 * 60 : how === 'transit' ? (mi > 15 ? mi / 30 * 60 + 15 : mi / 12 * 60 + 8) : mi > 15 ? mi / 45 * 60 + 15 : mi / 15 * 60 + 5)); }
   function fmtMin(m) { return m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min'; }
   function fmtDist(km) { var u = X().unit && X().unit() === 'km', d = u ? km : km * 0.621371; return (d < 10 ? Math.round(d * 10) / 10 : Math.round(d)) + (u ? ' km' : ' mi'); }
   function ways(km) { if (km == null) return []; var mi = km * 0.621371, out = [];
@@ -495,7 +495,8 @@
       (s && own ? '<button type="button" class="btn small ghost" data-sp-rowhide="' + s[0] + '"' + (used ? ' disabled title="Move or set aside what is on this row first"' : '') + '>Hide row</button>' : '') + '</span></form>'; }
   function tzOf(t) { var W = TA.weather, pl = W && W.tz && X().place(t.destination), z = pl ? W.tz(pl[1], pl[2]) : ''; return z ? ' (' + X().esc(z) + ')' : ''; }
   // ---- travel between two parts of the day, chosen by the traveller ----------------------------------------------------
-  var goEdit = '', WAYS = [['walk', '🚶', 'Walk'], ['transit', '🚇', 'Transit'], ['taxi', '🚕', 'Taxi or car'], ['bike', '🚲', 'Bike'], ['drive', '🚗', 'Own car'], ['other', '🧭', 'Other']];
+  var goEdit = '', WAYS = [['walk', '🚶', 'Walk'], ['transit', '🚇', 'Transit'], ['taxi', '🚕', 'Taxi or car'], ['bike', '🚲', 'Bike'], ['drive', '🚗', 'Own car'], ['train', '🚆', 'Train'], ['boat', '⛴', 'Boat'], ['flight', '✈', 'Flight'], ['other', '🧭', 'Other']],
+      LEGWAY = { walk: 'walk', bicycle: 'bike', car: 'drive', train: 'train', boat: 'boat', flight: 'flight' };
   function goAll(t) { var r = X().db.settings.filter(function (q) { return q.id === 'travel:' + t.id; })[0], v = null, out = {}; try { v = r ? JSON.parse(r.value) : null; } catch (e) { v = null; }
     if (v && typeof v === 'object') Object.keys(v).slice(0, 400).forEach(function (k) { var c = v[k]; if (!/^\d{4}-\d\d-\d\d\|[a-z0-9]{1,16}$/.test(k) || !Array.isArray(c)) return;
       var w = WAYS.some(function (q) { return q[0] === c[0]; }) ? c[0] : '', m = Math.max(0, Math.min(1440, Math.round(+c[1] || 0))), nt = String(c[2] || '').slice(0, 80); if (w || m || nt) out[k] = [w, m, nt]; });
@@ -506,13 +507,23 @@
   function goEnds(d, n) { var a = null, b = d.slots[SLOTS[n][0]][0]; for (var j = n - 1; j >= 0 && !a; j--) { var l = d.slots[SLOTS[j][0]]; if (l.length) a = l[l.length - 1]; } return { a: a, b: b }; }
   function goWays(a, b) { var km = a && b ? gap(a, b) : null, est = {}, mi = km == null ? 0 : km * 0.621371;
     ways(km).forEach(function (w) { est[w[1] === 'Walk' ? 'walk' : w[1] === 'Transit' ? 'transit' : 'taxi'] = w; });
-    return WAYS.map(function (w) { var q = est[w[0]], m = q ? q[2] : km == null ? 0 : w[0] === 'bike' ? Math.max(1, Math.round(mi / 9 * 60)) : w[0] === 'drive' ? mins(km, 'car') : w[0] === 'walk' ? mins(km, 'walk') : w[0] === 'transit' ? mins(km, 'transit') : 0;
+    return WAYS.map(function (w) { var q = est[w[0]], m = q ? q[2] : km == null ? 0 : w[0] === 'bike' ? Math.max(1, Math.round(mi / 9 * 60)) : w[0] === 'drive' ? mins(km, 'car') : w[0] === 'walk' ? mins(km, 'walk') : w[0] === 'transit' ? mins(km, 'transit') : w[0] === 'train' ? Math.round(mi / 50 * 60 + 20) : w[0] === 'boat' ? Math.round(mi / 15 * 60 + 15) : w[0] === 'flight' ? Math.round(mi / 450 * 60 + 120) : 0;
       return { id: w[0], icon: w[1], label: w[2], min: m, fare: q ? q[3] : w[0] === 'walk' || w[0] === 'bike' ? 'free' : '' }; }); }
+  function goFit(t, d, a, b, keep) { var km = a && b ? gap(a, b) : null, mi = km == null ? null : km * 0.621371, on = {}, car = false;
+    X().db.legs.forEach(function (l) { if (l.tripId !== t.id) return; if (l.mode === 'car') car = true; if (LEGWAY[l.mode] && (l.depart === d.date || l.arrive === d.date)) on[LEGWAY[l.mode]] = 1; });
+    return goWays(a, b).filter(function (w) { var id = w.id; if (on[id]) w.booked = true;
+      return id === 'other' || id === keep || on[id] || (mi == null ? id === 'walk' || id === 'transit' || id === 'taxi' || (id === 'drive' && car)
+        : id === 'walk' ? mi <= 2.5 : id === 'bike' ? mi >= 0.3 && mi <= 8 : id === 'transit' ? mi >= 0.4 && mi <= 40 : id === 'taxi' ? mi >= 0.3 && mi <= 100 : id === 'drive' ? car && mi >= 0.5 : id === 'train' ? mi >= 15 : id === 'flight' ? mi >= 150 : false); }); }
+  function goOpt(w, on, text) { return '<option value="' + w.id + '"' + (on ? ' selected' : '') + '>' + w.icon + ' ' + X().esc(text) + (w.booked ? ' · in your travel' : '') + '</option>'; }
+  function goPick(t, d, n) { var e = X().esc, en = goEnds(d, n), c = goChosen(t, d, n), h = en.a && en.b ? hop(en.a, en.b) : null, own = c && !c.way.id;
+    return '<select class="sp-go sp-go-s' + (c ? ' chosen' : h ? (h.guess ? ' guess' : '') : ' none') + '" data-sp-gocell="' + d.date + '|' + SLOTS[n][0] + '" title="' + (en.a && en.b ? 'From ' + e(en.a.name) + ' to ' + e(en.b.name) + (c ? ': your choice' : h && h.guess ? ' (add a map pin to each for a better estimate)' : ' (an estimate)') : 'Travel before ' + e(SLOTS[n][1])) +
+      '" aria-label="Travel type before ' + e(SLOTS[n][1]) + ', ' + e(X().fmtDate(d.date)) + '"><option value="">' + (own ? c.way.icon + ' ' + e(c.text + (c.note ? ' · ' + c.note : '')) : h ? h.icon + ' ' + e(h.text) : '↓ Travel type') + '</option>' +
+      goFit(t, d, en.a, en.b, c ? c.way.id : '').map(function (w) { var on = !!c && c.way.id === w.id; return goOpt(w, on, on ? c.text + (c.note ? ' · ' + c.note : '') : w.label + (w.min ? ' ' + fmtMin(w.min) : '') + (w.fare ? ' (' + w.fare + ')' : '')); }).join('') + '</select>'; }
   function goChosen(t, d, n) { var c = goAll(t)[d.date + '|' + SLOTS[n][0]]; if (!c) return null; var en = goEnds(d, n), w = goWays(en.a, en.b).filter(function (q) { return q.id === c[0]; })[0] || { id: '', icon: '🧭', label: 'Travel', min: 0, fare: '' };
     var m = c[1] || w.min; return { way: w, min: m, own: !!c[1], note: c[2], text: [w.label + (m ? ' ' + fmtMin(m) : ''), !c[1] && w.fare ? '(' + w.fare + ')' : ''].filter(Boolean).join(' ') }; }
   function goSelect(t, d, n) { var en = goEnds(d, n), c = goAll(t)[d.date + '|' + SLOTS[n][0]] || ['', 0, ''], est = en.a && en.b ? hop(en.a, en.b) : null;
     return '<select data-sp-goway="' + d.date + '|' + SLOTS[n][0] + '" aria-label="How you get from ' + X().esc(en.a ? en.a.name : 'the part of the day above') + ' to ' + X().esc(en.b ? en.b.name : 'the part of the day below') + '"><option value="">' + (est ? 'Rova\'s estimate: ' + X().esc(est.text) : 'Not chosen') + '</option>' +
-      goWays(en.a, en.b).map(function (w) { return '<option value="' + w.id + '"' + (c[0] === w.id ? ' selected' : '') + '>' + w.icon + ' ' + w.label + (w.min ? ' · ' + fmtMin(w.min) : '') + (w.fare ? ' (' + w.fare + ')' : '') + '</option>'; }).join('') + '</select>'; }
+      goFit(t, d, en.a, en.b, c[0]).map(function (w) { return goOpt(w, c[0] === w.id, w.label + (w.min ? ' · ' + fmtMin(w.min) : '') + (w.fare ? ' (' + w.fare + ')' : '')); }).join('') + '</select>'; }
   function goPanel(t, p) { var x = X(), e = x.esc, n = -1; SLOTS.forEach(function (s, k) { if (s[0] === goEdit) n = k; }); if (n < 1) { goEdit = ''; return ''; }
     var all = goAll(t);
     return '<section class="sp-pend sp-fill sp-gop" data-sp-gopanel aria-label="Edit travel"><div class="sp-fill-h"><b>Travel before ' + e(SLOTS[n][1]) + ' (' + ampm(SLOTS[n][2]) + ')</b><button type="button" class="btn small ghost" data-sp-goedit="">Close</button></div>' +
@@ -527,10 +538,7 @@
           '<td><input data-sp-gonote="' + key + '" maxlength="80" value="' + e(c[2]) + '" placeholder="Line, ticket, where to meet" aria-label="Note, day ' + (k + 1) + '"></td></tr>'; }).join('') + '</tbody></table></div></section>'; }
   function travelRow(t, p, n) { var e = X().esc, on = goEdit === SLOTS[n][0];
     return '<tr class="sp-cal-go' + (on ? ' on' : '') + '"><th scope="row" class="sp-cal-c"><span class="small">Travel</span> <button type="button" class="sp-go-e" data-sp-goedit="' + (on ? '' : SLOTS[n][0]) + '" aria-expanded="' + on + '" aria-label="Edit travel before ' + e(SLOTS[n][1]) + '">' + (on ? 'Close' : 'Edit') + '</button></th>' + p.days.map(function (d) {
-      var en = goEnds(d, n), a = en.a, b = en.b, c = goChosen(t, d, n);
-      if (c) return '<td><span class="sp-go chosen" title="' + (a && b ? 'From ' + e(a.name) + ' to ' + e(b.name) + ': your choice' : 'Your choice') + '"><span aria-hidden="true">' + c.way.icon + '</span> ' + e(c.text) + (c.note ? ' · ' + e(c.note) : '') + '</span></td>';
-      var h = a && b ? hop(a, b) : null;
-      return '<td>' + (h ? '<span class="sp-go' + (h.guess ? ' guess' : '') + '" title="From ' + e(a.name) + ' to ' + e(b.name) + (h.guess ? ' (add a map pin to each for a better estimate)' : ' (an estimate)') + '"><span aria-hidden="true">' + h.icon + '</span> ' + e(h.text) + '</span>' : '<span class="sp-go-none" aria-hidden="true">↓</span>') + '</td>'; }).join('') + '</tr>'; }
+      return '<td>' + goPick(t, d, n) + '</td>'; }).join('') + '</tr>'; }
   function goStrip(t, p, k, s) { var d = p.days[k], e = X().esc, n = -1, m = -1; SLOTS.forEach(function (q, j) { if (q[0] === s) n = j; }); if (n < 0 || !d) return '';
     if (!d.slots[s].length) return '<p class="small sp-gos">Travel: choose an option below, then set how you get here and where you go on.</p>';
     for (var j = n + 1; j < SLOTS.length && m < 0; j++) if (d.slots[SLOTS[j][0]].length) m = j;
@@ -596,9 +604,9 @@
     if (b.hasAttribute('data-sp-needs')) { i.reserve = 'needed'; return done(); }
     if (b.hasAttribute('data-sp-remind')) { var bk = bookings(t).filter(function (o) { return o.i.id === i.id; })[0]; if (bk && remind(t, i, bk.by)) done(); b.textContent = 'Reminder set'; b.disabled = true; } }
   function onChange(ev) { var el = ev.target; if (el.hasAttribute('data-sp-ptype') && pending) { pending.type = el.value; return show(cur); }
-    var gk = el.getAttribute('data-sp-goway') || el.getAttribute('data-sp-gomin') || el.getAttribute('data-sp-gonote');
+    var gk = el.getAttribute('data-sp-goway') || el.getAttribute('data-sp-gocell') || el.getAttribute('data-sp-gomin') || el.getAttribute('data-sp-gonote');
     if (gk) { var gt = tripOf(cur); if (!gt) return; var gc = goAll(gt)[gk] || ['', 0, ''];
-      if (el.hasAttribute('data-sp-goway')) gc[0] = el.value; else if (el.hasAttribute('data-sp-gomin')) gc[1] = Math.max(0, Math.min(1440, Math.round(+el.value || 0))); else gc[2] = String(el.value || '').trim().slice(0, 80);
+      if (el.hasAttribute('data-sp-goway') || el.hasAttribute('data-sp-gocell')) gc[0] = el.value; else if (el.hasAttribute('data-sp-gomin')) gc[1] = Math.max(0, Math.min(1440, Math.round(+el.value || 0))); else gc[2] = String(el.value || '').trim().slice(0, 80);
       keepDraft(); goSave(gt, gk, gc); return show(cur); } var i = item(el); if (!i) return;
     if (el.hasAttribute('data-sp-nightly')) { if (stayRate(el.value)) i.nightly = stayRate(el.value); else delete i.nightly; stayCost(i); return done(); }
     if (el.hasAttribute('data-sp-price')) { if (el.value) i.price = +el.value; else delete i.price; return done(); }

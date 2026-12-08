@@ -434,6 +434,7 @@
 :where(html[data-theme="dark"]) .sp-cal tr.sp-cal-go th, :where(html[data-theme="dark"]) .sp-cal tr.sp-cal-go td { color: var(--fg-2); background: #161616; }
 :where(html[data-theme="dark"]) .sp-cal tr.sp-cal-go .sp-cal-c { background: #161616; }
 :where(html[data-theme="dark"]) .sp-go.chosen { color: var(--fg); }
+:where(html[data-theme="dark"]) .sp-go-s:hover, :where(html[data-theme="dark"]) .sp-go-s:focus-visible { border-color: var(--accent); background: #2c2029; color: var(--fg); }
 :where(html[data-theme="dark"]) .sp-go-e { color: var(--accent); border: 1px solid var(--rule); }
 :where(html[data-theme="dark"]) .sp-go-e:hover, :where(html[data-theme="dark"]) .sp-go-e:focus-visible, :where(html[data-theme="dark"]) .sp-cal tr.sp-cal-go.on .sp-go-e { background: var(--accent-soft); border-color: var(--accent); }
 :where(html[data-theme="dark"]) .sp-tz { color: var(--fg-2); }

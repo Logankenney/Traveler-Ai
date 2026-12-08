@@ -81,6 +81,10 @@
 .sp-go.guess { font-style: italic; }
 .sp-go-none { opacity: .35; }
 .sp-go.chosen { color: var(--fg); font-weight: 600; white-space: normal; }
+.sp-go-s { font: inherit; font-size: 12px; width: 100%; min-width: 96px; padding: 1px 2px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; text-overflow: ellipsis; }
+.sp-go-s:hover, .sp-go-s:focus-visible { border-color: var(--accent); background: #fff; color: var(--fg); }
+.sp-go-s.none { opacity: .6; }
+.sp-go-s.chosen { white-space: nowrap; }
 .sp-go-e { font: inherit; font-size: 11px; color: var(--accent); background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 0 8px; margin-left: 4px; cursor: pointer; }
 .sp-go-e:hover, .sp-go-e:focus-visible, .sp-cal tr.sp-cal-go.on .sp-go-e { background: var(--accent-soft); border-color: var(--accent); }
 .sp-got select, .sp-got input { max-width: 100%; } .sp-got input[type=number] { width: 5.5rem; } .sp-got input[data-sp-gonote] { width: 14rem; }

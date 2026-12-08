@@ -14,6 +14,8 @@ expense splits. The site works the same without it; `account-config.js` names th
 | `20261206100500_roster.sql` | The owner's traveller roster and full access log (Excel export from the Access report) |
 | `20261206121700_search.sql` | `ta_search_travelers`: find travellers by handle, name, home city, countries, cities, social handles or bio, only through the card the searcher may see |
 | `20261206122600_search_names_places.sql` | Search narrowed to name, handle or location, up to four words that must all match ("dana rome"); `ta_search_suggest` type-ahead of names, handles and places from the cards the searcher may see |
+| `20261208120000_social_sync.sql` | Instagram post queue for @thetraveler.ai (`ta_social_posts`): the owner queues a post (`ta_social_put`, 20 a day), sees and withdraws it (`ta_social_mine`, `ta_social_withdraw`); Traveler Ai's own computers take it, attach the approval card and write the outcome back (`ta_social_take`, `ta_social_card`, `ta_social_state`, `ta_social_mark`, service role only). A withdrawn post can never be approved or published; nothing is deleted |
+| `20261208120100_social_bucket.sql` | Public `social` picture bucket (JPEG, 8 MB), the owner writing only to their own folder |
 
 Rules kept by the database, not the page:
 
