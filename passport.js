@@ -109,7 +109,7 @@
     }
     if (pages.length % 2 === 0) pages.push('<div class="pp-page pp-visa"><p class="pp-ph">Visas · Entries · Exits</p><div class="pp-grid"></div></div>');
     var cs = countries(list);
-    pages.push('<div class="pp-page pp-countries"><p class="pp-ph">Countries</p>' + (cs.length ? '<p class="small">A badge for every entry and exit. Choose a country for its stamps and pictures.</p><div class="pp-clist">' + cs.map(function (c) {
+    pages.push('<div class="pp-page pp-countries"><p class="pp-ph">Countries</p>' + (cs.length ? '<div class="pp-clist">' + cs.map(function (c) {
         return '<div class="pp-crow"><button type="button" class="pp-cname" data-pp="country" data-cc="' + esc(c.cc) + '"><span aria-hidden="true">' + flag(c.cc) + '</span> ' + esc(cname(c.cc)) + ' <small>' + counts(c) + '</small></button><span class="pp-badges">' + badgeRow(c) + '</span></div>'; }).join('') + '</div>'
       : '<p class="small pp-empty">No countries yet. Each country you enter or leave gets a badge here.</p>') + '</div>');
     addAt = pages.length;
@@ -154,7 +154,7 @@
     var ds = c.stamps.map(function (s) { return s.date; }).filter(Boolean).sort(), box = dlg.querySelector('.pp-pop'), word = function (s) { return (s.type === 'exit' ? 'Exit' : 'Entry') + ' · ' + [when(s.date), s.city].filter(Boolean).join(' · '); };
     box.innerHTML = '<button type="button" class="tm-x" data-pp="pop-close" aria-label="Close the country">×</button><h3 class="pp-ctitle">' + flag(cc) + ' ' + esc(cname(cc)) + '</h3>' +
       '<p>' + counts(c) + (ds.length ? ' · first ' + esc(X().fmtDate(ds[0])) + (ds.length > 1 ? ' · last ' + esc(X().fmtDate(ds[ds.length - 1])) : '') : '') + '</p>' +
-      '<h4>Entries and exits</h4>' + (c.stamps.length ? '<div class="pp-badges big">' + c.stamps.map(function (s) { return '<span class="pp-bitem">' + badge(s) + '<small>' + esc(when(s.date) || 'no date') + '</small></span>'; }).join('') + '</div><p class="small">Choose a badge to open that stamp.</p>'
+      '<h4>Entries and exits</h4>' + (c.stamps.length ? '<div class="pp-badges big">' + c.stamps.map(function (s) { return '<span class="pp-bitem">' + badge(s) + '<small>' + esc(when(s.date) || 'no date') + '</small></span>'; }).join('') + '</div>'
         : '<p class="small">No stamps from ' + esc(cname(cc)) + ' yet. Choose Add Stamp for travel from before your log.</p>') +
       '<h4>Pictures of your ' + esc(cname(cc)) + ' stamps</h4><div class="pp-photos" aria-live="polite"><p class="small">Loading…</p></div>' +
       (DEMO ? '' : '<div class="pp-cadd"><label class="small">This picture is of <select data-pp="c-for"><option value="c:' + esc(cc) + '">any ' + esc(cname(cc)) + ' stamp</option>' +
