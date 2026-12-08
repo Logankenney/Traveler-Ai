@@ -268,7 +268,7 @@
     if (choose) stayChoose(t, null, pending.date); else ni.plan = 'idea'; x.db.items.push(ni); return ni; }
   function stayChoose(t, i, d) { stayItems(t).forEach(function (q) { if (q !== i && q.plan !== 'idea' && q.date === d) q.plan = 'idea'; }); if (i) delete i.plan; }
   function stayPanel(t, p, k) { var x = X(), e = x.esc, d = pending.date, left = Math.max(1, p.days.length - 1 - k), dr = pending.draft || {}, sug = staySug(t, d), c = fillCenter(t, d),
-      nights = Math.min(Math.max(1, +dr.nights || left), Math.min(left, 30)), ns = nearState(STAY, c), busy = !sug.length && ns === 'busy', failed = !sug.length && ns === 'failed',
+      nights = Math.min(Math.max(1, +dr.nights || left), Math.min(left, 30)), busy = !sug.length && nearState(STAY, c) === 'busy',
       chosen = stayOn(t, d), opts = (chosen ? [chosen] : []).concat(stayOpts(t, d)), up = TA.group && TA.group.votable(t), cp = x.place(t.destination) || c, c3 = (t.currency || 'USD').toUpperCase(),
       kmOf = function (i, isSug) { return cp && (isSug || pinned(i)) && i.lat != null ? x.haversine(cp, ['', +i.lat, +i.lon]) * 1.3 : null; },
       priced = opts.filter(function (i) { return stayNightly(i) > 0; }), far = opts.filter(function (i) { return kmOf(i) != null; }),
@@ -315,7 +315,7 @@
       '<span class="sp-fill-btns"><button class="btn small">Add option</button><button type="button" class="btn small ghost" data-sp-stayaddpick>Add and choose</button></span></form></div>' +
       '<div class="sp-opts-wrap"><table class="sp-opts"><thead><tr><th scope="col">Stay</th><th scope="col">From the centre</th><th scope="col">Ways there</th><th scope="col">Cost</th><th scope="col">Google</th><th scope="col">Timing tips</th><th scope="col">Booking</th></tr></thead><tbody>' +
       opts.map(function (i) { return row(i, false); }).join('') + sug.map(function (g, n) { return row(g, true, n); }).join('') +
-      (!sug.length ? '<tr><td colspan="7" class="small">' + (busy ? 'Looking for stays nearby…' : (failed ? 'The list of stays nearby did not load (the map data service is busy). <button type="button" class="link small" data-sp-nearagain>Try again</button> Or add one above' : 'No stays listed nearby: add one above') + (opts.length ? '' : ', or several to compare and vote on') + '. <a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('hotels in ' + (t.destination || '')) + '" target="_blank" rel="noopener noreferrer">Search stays on Google Maps</a>') + '</td></tr>' : '') + '</tbody></table></div></section>'; }
+      (busy ? '<tr><td colspan="7" class="small">Looking for stays nearby…</td></tr>' : !opts.length && !sug.length ? '<tr><td colspan="7" class="small">No options yet.</td></tr>' : '') + '</tbody></table></div></section>'; }
   var PAL = ['#7c3aed', '#0b7a75', '#d9480f', '#1971c2', '#c2255c', '#5c940d', '#e67700', '#495057'];
   function members(t) { var G = TA.group; return G && G.travellers ? G.travellers(t) : [{ who: me(), name: 'You', me: true }]; }
   function colorOf(t, who) { who = who || me(); var k = -1; members(t).forEach(function (q, n) { if (q.who === who) k = n; });
@@ -367,13 +367,13 @@
     landmarks: [['historic', 'monument|castle|memorial|ruins|archaeological_site'], ['tourism', 'attraction']], sightseeing: [['tourism', 'viewpoint|attraction']],
     activities: [['leisure', 'park|garden|water_park'], ['tourism', 'zoo|aquarium|theme_park']], misc: [['tourism', 'attraction']], stay: [['tourism', 'hotel|hostel|guest_house|apartment|motel']] };
   function nearby(ty, c) { if (!ty || !c || !NEAR_Q[ty.id] || window.TA_DEMO || !window.fetch) return [];
-    var k = ty.id + '|' + (+c[1]).toFixed(2) + ',' + (+c[2]).toFixed(2); if (near[k]) return near[k]; if (nearBusy[k] || nearFail[k] >= 3) return []; nearBusy[k] = 1;
+    var k = ty.id + '|' + (+c[1]).toFixed(2) + ',' + (+c[2]).toFixed(2); if (near[k]) return near[k]; if (nearBusy[k] || nearFail[k] >= 2) return []; nearBusy[k] = 1;
     var lat = (+c[1]).toFixed(4), lon = (+c[2]).toFixed(4), q = '[out:json][timeout:20];(' + NEAR_Q[ty.id].map(function (f) { return 'nwr(around:' + NEAR_R + ',' + lat + ',' + lon + ')[name][' + f[0] + '~"^(' + f[1] + ')$"];'; }).join('') + ');out center 60;';
-    var ac = window.AbortController ? new AbortController() : null; if (ac) setTimeout(function () { ac.abort(); }, 25000);
+    var ac = window.AbortController ? new AbortController() : null; if (ac) setTimeout(function () { ac.abort(); }, 12000);
     fetch(OSM, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, credentials: 'omit', referrerPolicy: 'no-referrer', signal: ac ? ac.signal : undefined })
       .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (j) {
         var again = function () { if (pending && (pending.slot === 'stay') === (ty.id === 'stay') && cur && /^#plan\//.test(location.hash)) { keepDraft(); show(cur); } };
-        if (!j || !Array.isArray(j.elements)) { nearFail[k] = (nearFail[k] || 0) + 1; if (nearFail[k] >= 3) { delete nearBusy[k]; return again(); } return void setTimeout(function () { delete nearBusy[k]; again(); }, 4000 * nearFail[k]); }
+        if (!j || !Array.isArray(j.elements)) { nearFail[k] = (nearFail[k] || 0) + 1; if (nearFail[k] >= 2) { delete nearBusy[k]; setTimeout(function () { delete nearFail[k]; }, 60000); return again(); } return void setTimeout(function () { delete nearBusy[k]; again(); }, 2000); }
         var x = X(), seen = {}, list = ((j && j.elements) || []).map(function (el) { var g = el.tags || {}, la = el.lat != null ? el.lat : el.center && el.center.lat, lo = el.lon != null ? el.lon : el.center && el.center.lon;
           var nm = g['name:en'] || g.name; if (!nm || la == null || seen[nm.toLowerCase()]) return null; seen[nm.toLowerCase()] = 1;
           var web = g.website || g['contact:website'] || '', kind = (g.cuisine || g.tourism || g.historic || g.leisure || g.amenity || '').split(';')[0].replace(/_/g, ' ');
@@ -382,7 +382,7 @@
             why: 'Nearby' + (kind ? ': ' + kind : '') + ' · OpenStreetMap', from: 'osm', d: x.haversine(c, ['', la, lo]) + (web ? 0 : 0.3) + (g.opening_hours ? 0 : 0.2) + (g.wikidata ? -0.3 : 0) }; }).filter(Boolean);
         near[k] = list.sort(function (a, b) { return a.d - b.d; }).slice(0, 5); delete nearBusy[k];
         again(); }); return []; }
-  function nearState(ty, c) { if (!ty || !c || !NEAR_Q[ty.id] || window.TA_DEMO) return ''; var k = ty.id + '|' + (+c[1]).toFixed(2) + ',' + (+c[2]).toFixed(2); return near[k] ? '' : nearBusy[k] ? 'busy' : nearFail[k] >= 3 ? 'failed' : ''; }
+  function nearState(ty, c) { if (!ty || !c || !NEAR_Q[ty.id] || window.TA_DEMO) return ''; var k = ty.id + '|' + (+c[1]).toFixed(2) + ',' + (+c[2]).toFixed(2); return !near[k] && nearBusy[k] ? 'busy' : ''; }
   function keepDraft() { var f = wrap && wrap.querySelector('[data-sp-addslot], .sp-fill [data-sp-addstay]'); if (!f || !pending) return; pending.draft = {};
     ['name', 'place', 'url', 'nights', 'nightly', 'notes', 'kind'].forEach(function (n) { var el = f.elements.namedItem(n); if (el) pending.draft[n] = el.value; }); }
   function fillCenter(t, d) { var x = X(), h = stayOn(t, d); return h && pinned(h) ? [h.place || h.name, +h.lat, +h.lon] : (h && h.place && x.place(h.place)) || x.place(t.destination) || null; }
@@ -419,13 +419,17 @@
       goStrip(t, p, k, s) + '<div class="sp-opts-wrap"><table class="sp-opts"><thead><tr><th scope="col">Option</th><th scope="col">From the hotel</th><th scope="col">Ways there</th><th scope="col">Cost</th><th scope="col">Google</th><th scope="col">Timing tips</th><th scope="col">Booking</th></tr></thead><tbody>' +
       opts.map(function (i) { return row(i, false); }).join('') + sug.map(function (g, n) { return row(g, true, n); }).join('') +
       (!opts.length && !sug.length ? '<tr><td colspan="7" class="small">No options yet.</td></tr>' : '') +
-      (function (ns) { return ns === 'busy' ? '<tr><td colspan="7" class="small">Looking for places nearby…</td></tr>' : ns === 'failed' ? '<tr><td colspan="7" class="small">Places nearby did not load (the map data service is busy). <button type="button" class="link small" data-sp-nearagain>Try again</button></td></tr>' : ''; })(mich.on && MEAL.test(ty.id) ? '' : nearState(ty, fillCenter(t, d))) + '</tbody></table></div></section>'; }
-  var fm = { ml: null, map: null, el: null, marks: [], failed: false, loading: false, want: null };
+      (function (ns) { return ns === 'busy' ? '<tr><td colspan="7" class="small">Looking for places nearby…</td></tr>' : ''; })(mich.on && MEAL.test(ty.id) ? '' : nearState(ty, fillCenter(t, d))) + '</tbody></table></div></section>'; }
+  var fm = { ml: null, map: null, el: null, marks: [], failed: '', loading: false, want: null, n: 0, at: 0 };
+  function glOk() { try { var c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
+  function mapOff(why) { fm.failed = why; fm.loading = false; fm.at = Date.now(); fm.map = fm.el = null; fm.marks = []; mapUpdate(); }
   function mapUpdate() { var a = fm.want = arguments.length ? [].slice.call(arguments) : fm.want, slot = wrap && wrap.querySelector('#sp-map-slot'); if (!slot || !a) return;
-    if (fm.failed) { slot.innerHTML = '<p class="small sp-map-off">The map could not load here; the list below has everything.</p>'; return; }
+    if (fm.failed && arguments.length && Date.now() - fm.at > 20000) fm.failed = '';
+    if (fm.failed) { slot.innerHTML = '<p class="small sp-map-off">' + (fm.failed === 'gl' ? 'The map needs WebGL, which this browser has turned off. Reload the page, or turn on hardware acceleration in the browser settings.' : 'The map did not load.') + ' <button type="button" class="link small" data-sp-mapagain>Try again</button></p>'; return; }
     if (!fm.ml) { if (!fm.loading) { fm.loading = true;
         if (!document.querySelector('link[href="vendor/maplibre/maplibre-gl.css"]')) { var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'vendor/maplibre/maplibre-gl.css'; document.head.appendChild(css); }
-        import('./vendor/maplibre/maplibre-gl.mjs').then(function (m) { fm.ml = m.default || m; mapUpdate(); }, function () { fm.failed = true; mapUpdate(); }); } return; }
+        (fm.n ? import('./vendor/maplibre/maplibre-gl.mjs?r=' + fm.n) : import('./vendor/maplibre/maplibre-gl.mjs')).then(function (m) { fm.ml = m.default || m; fm.loading = false; mapUpdate(); },
+          function () { fm.n++; fm.loading = false; if (fm.n % 3) setTimeout(function () { mapUpdate(); }, 1200 * (fm.n % 3)); else mapOff('load'); }); } return; }
     var t = a[0], opts = a[4], sug = a[5], hotel = a[6], hp = a[7], x = X(), ty = a[3], pts = [];
     if (hp) pts.push({ kind: 'hotel', lat: hp[1], lon: hp[2], icon: '🏨', title: hotel.name });
     opts.forEach(function (i) { if (pinned(i)) pts.push({ kind: 'opt', lat: +i.lat, lon: +i.lon, icon: (typeOf(i) || ty || {}).icon || '', color: colorOf(t, i.by), title: i.name + ' · ' + whoName(t, i.by) }); });
@@ -433,13 +437,13 @@
     if (pending && pending.pin) pts.push({ kind: 'pin', lat: pending.pin[0], lon: pending.pin[1], icon: '📍', title: 'The option you are adding' });
     var c = hp || fillCenter(t, a[1]) || ['', 0, 0];
     if (!fm.el) { fm.el = document.createElement('div'); fm.el.className = 'sp-map-c'; }
-    if (fm.el.parentNode !== slot) slot.appendChild(fm.el);
+    if (fm.el.parentNode !== slot) { slot.textContent = ''; slot.appendChild(fm.el); }
     if (!fm.map) { try { fm.map = new fm.ml.Map({ container: fm.el, style: 'https://tiles.openfreemap.org/styles/positron', center: [c[2], c[1]], zoom: 13, attributionControl: { compact: true } });
         fm.map.on('click', function (ev) { if (!pending) return; var ll = [Math.round(ev.lngLat.lat * 1e5) / 1e5, Math.round(ev.lngLat.lng * 1e5) / 1e5];
           if (pending.pinFor) { var pi = X().db.items.filter(function (q) { return q.id === pending.pinFor; })[0]; pending.pinFor = ''; if (pi) { pi.lat = ll[0]; pi.lon = ll[1]; keepDraft(); return done(); } }
           pending.pin = ll;
           var nt = wrap.querySelector('[data-sp-pinnote]'); if (nt) nt.textContent = '📍 Pinned on the map'; mapUpdate(); });
-      } catch (err) { fm.failed = true; return mapUpdate(); } } else fm.map.resize();
+      } catch (err) { return mapOff(glOk() ? 'load' : 'gl'); } } else fm.map.resize();
     fm.marks.forEach(function (m) { m.remove(); }); fm.marks = [];
     pts.forEach(function (q) { var el = document.createElement('div'); el.className = 'sp-mk ' + q.kind; if (q.color) el.style.setProperty('--c', q.color); el.title = q.title; el.textContent = q.icon;
       fm.marks.push(new fm.ml.Marker({ element: el }).setLngLat([q.lon, q.lat]).addTo(fm.map)); });
@@ -587,7 +591,7 @@
       if (si && si.category === 'hotel' && b.hasAttribute('data-sp-pinrow')) { keepDraft(); pending.pinFor = si.id; show(cur); var mp = wrap.querySelector('#sp-map-slot'); if (mp && mp.scrollIntoView) mp.scrollIntoView({ block: 'nearest' }); return; }
       if (si && si.category === 'hotel' && b.hasAttribute('data-sp-staychoose')) { stayChoose(t, si, si.date); return done(); }
       if (si && si.category === 'hotel' && b.hasAttribute('data-sp-stayunpick')) { si.plan = 'idea'; return done(); } }
-    if (b.hasAttribute('data-sp-nearagain')) { nearFail = {}; keepDraft(); return show(cur); }
+    if (b.hasAttribute('data-sp-mapagain')) { fm.failed = ''; return mapUpdate(); }
     if (b.dataset.spStayopen) { pending = view === 'days' && pending && pending.date === b.dataset.spStayopen && pending.slot === 'stay' ? null : { date: b.dataset.spStayopen, slot: 'stay', type: '' }; view = 'days'; return show(cur); }
     if (b.dataset.spPsug != null && pending) { var f1 = wrap.querySelector('[data-sp-addslot]'), ty1 = f1 && BY[f1.elements.namedItem('type').value], g1 = ty1 && fillSug(t, ty1, pending.date)[+b.dataset.spPsug];
       if (g1) { var n1 = addSpot(t, ty1, Object.assign({}, g1, { pick: false })); if (n1) { n1.date = pending.date; n1.slot = pending.slot; if (g1.hours) n1.hours = g1.hours; done(); } } return; }
