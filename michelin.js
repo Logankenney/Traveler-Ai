@@ -81,5 +81,5 @@
     if (!t) return; var r = near(t)[+b.dataset.michAdd]; if (!r) return;
     addTo(t, r); if (TA.plan) TA.plan.show(t.id, 'michelin'); });
 
-  TA.michelin = { render: render, near: near, all: all, credit: credit, addTo: addTo, data: function () { return D; } };
+  TA.michelin = { render: render, near: near, around: around, find: find, km: NEAR_KM, all: all, credit: credit, addTo: addTo, data: function () { return D; } };
 })();
