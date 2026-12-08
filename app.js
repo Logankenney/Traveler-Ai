@@ -238,7 +238,7 @@
   function invitedList(t) { var G = window.TravelerAi.group, inv = G && G.joinedOrder ? G.joinedOrder(t.invites || []) : t.invites || [];
     return inv.slice(0, 6).map(function (i) { return '<li><span class="ti-who">' + esc(String(i.name || i.handle || i.email || '').replace(/^@/, '').slice(0, 60)) + '</span>' + invitePill(i) + '</li>'; }).join('') +
       (inv.length > 6 ? '<li><button type="button" class="link" id="invite-more">' + (inv.length - 6) + ' more</button></li>' : ''); }
-  function invitedBox(t) { return '<div class="trip-invite"><button type="button" class="btn small" id="invite-trip">Invite</button><ul class="trip-invited" id="trip-invited">' + invitedList(t) + '</ul></div>'; }
+  function invitedBox(t) { return '<div class="trip-invite"><span class="trip-acts"><button type="button" class="link small" data-receipts="' + esc(t.id) + '">Add a receipt or booking</button><button type="button" class="btn small" id="invite-trip">Invite</button></span><ul class="trip-invited" id="trip-invited">' + invitedList(t) + '</ul></div>'; }
   function invitedPaint(t) { var ul = $('#trip-invited'); if (ul && openTrip === t.id) ul.innerHTML = invitedList(t); }
   function inviteDialog(t) { if (!t) return; t.invites = t.invites || [];
     openDialog('Invite to ' + (t.name || 'the trip'), '<div class="field"><div class="invite-add"><input id="invite-email" type="email" maxlength="120" placeholder="friend@example.com" aria-label="Friend\'s email">' +

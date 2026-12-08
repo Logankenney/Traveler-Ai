@@ -17,7 +17,7 @@
     if (m[3]) { var pm = /p/i.test(m[3]); if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0; } return h < 24 ? String(h).padStart(2, '0') + ':' + m[2] : ''; }
   function money(text) { var best = null, re = /(total|amount|grand total|price|paid|charged)[^\n\d$€£¥]{0,30}(US\$|C\$|A\$|[$€£¥]|[A-Z]{3})?\s?([\d.,]+\d)\s?([A-Z]{3})?/gi, m;
     while ((m = re.exec(text))) { var cur = CUR[m[2]] || (m[2] && /^[A-Z]{3}$/.test(m[2]) ? m[2] : '') || m[4] || '', raw = m[3];
-      var n = /\d[.,]\d{3}[.,]\d{2}$/.test(raw) || /,\d{2}$/.test(raw) && raw.indexOf('.') >= 0 ? raw.replace(/\./g, '').replace(',', '.') : raw.replace(/,(?=\d{3}\b)/g, '').replace(',', '.');
+      var n = /\d\.\d{3},\d{2}$/.test(raw) || /,\d{2}$/.test(raw) && raw.indexOf('.') >= 0 ? raw.replace(/\./g, '').replace(',', '.') : raw.replace(/,(?=\d{3}\b)/g, '').replace(',', '.');
       var v = parseFloat(n); if (isFinite(v) && v > 0 && (!best || /total/i.test(m[1]))) best = { cost: String(v), currency: cur }; }
     return best; }
   function bookingRef(text) { var m = text.match(/(?:confirmation|booking|reservation|record locator|pnr)(?:\s*(?:code|number|no\.?|reference|ref|#))?\s*[:#]?\s*([A-Z0-9]{5,8})\b/i); return m && /[A-Z]/.test(m[1]) && /\d|[A-Z]{6}/.test(m[1]) ? m[1].toUpperCase() : ''; }
@@ -73,10 +73,10 @@
         name: sum.slice(0, 80) || 'Plan', place: String(e.LOCATION || '').slice(0, 120), date: s.date, endDate: en && en.date > s.date && !/T/.test(e.DTEND || '') ? '' : '', cost: '', currency: '' }); });
     var seen = {}; return out.filter(function (r) { var k = r.kind === 'leg' ? [r.depart, r.to].join('|') : [r.kind, r.name, r.date].join('|'); if (seen[k]) return false; seen[k] = 1; return true; }); }
 
-  function preview(rows, source, intro) { var x = X(), esc = x.esc;
+  function preview(rows, source, intro, inTrip) { var x = X(), esc = x.esc;
     if (!rows.length) { x.openDialog('Nothing found', '<p>Traveler Ai could not find a journey or a stay in ' + esc(source) + '. Try pasting the whole confirmation email, or add it by hand.</p>', function () { return null; }); return; }
     var ds = rows.map(function (r) { return r.depart || r.date; }).filter(Boolean).sort(), dest = (rows.filter(function (r) { return r.kind === 'leg'; })[0] || {}).to || '';
-    var match = x.db.trips.filter(function (t) { return t.start && t.end && ds[0] >= TA.plan.addDays(t.start, -3) && ds[0] <= TA.plan.addDays(t.end, 3); })[0];
+    var match = x.db.trips.filter(function (t) { return inTrip ? t.id === inTrip : t.start && t.end && ds[0] >= TA.plan.addDays(t.start, -3) && ds[0] <= TA.plan.addDays(t.end, 3); })[0];
     var tripOpts = x.db.trips.map(function (t) { return '<option value="' + esc(t.id) + '"' + (match && match.id === t.id ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '<option value="__new"' + (match ? '' : ' selected') + '>A new trip, named below</option>' + '<option value="">(no trip: journeys only)</option>';
     x.openDialog('Add from ' + source, '<p class="hint">' + esc(intro) + ' Untick anything that is wrong; you can edit each one after.</p><div class="table-wrap"><table><thead><tr><th></th><th>What</th><th>Details</th><th>When</th><th>Upcoming or past</th></tr></thead><tbody>' +
       rows.map(function (r, i) { var m = r.kind === 'leg' ? x.modeOf(r.mode) : x.catOf(r.kind);

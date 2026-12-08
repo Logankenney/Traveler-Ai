@@ -155,6 +155,7 @@ textarea { width: 100%; min-height: 60px; }
 .toolbar[hidden], .toolbar > [hidden], .toolbar > .btn[hidden] { display: none; }
 .detail-head .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 22px; }
 .trip-invite { margin-left: auto; display: grid; justify-items: end; gap: 8px; max-width: 100%; }
+.trip-acts { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
 .trip-invited { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; justify-items: end; font-size: 14px; }
 .trip-invited li { display: flex; align-items: center; gap: 2px; max-width: 100%; }
 .trip-invited .ti-who { overflow-wrap: anywhere; }
