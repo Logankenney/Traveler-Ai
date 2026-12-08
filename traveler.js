@@ -365,7 +365,7 @@
       (window.TA_THEME ? '<h3 class="tp-sec">Appearance</h3><div class="tp-pv"><span>Theme</span><span class="tp-units" role="group" aria-label="Theme">' + [['light', 'Light'], ['dark', 'Dark'], ['device', 'Match my device']].map(function (o) {
         return '<button type="button" data-tp="theme" data-v="' + o[0] + '" aria-pressed="' + (window.TA_THEME.get() === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</span></div>' : '') +
       '<h3 class="tp-sec">Distance units</h3><div class="tp-pv"><span>Show distances in</span><span class="tp-units" role="group" aria-label="Distance units"><button type="button" data-tp="units" data-u="mi" aria-pressed="' + (u === 'mi') + '">Miles</button><button type="button" data-tp="units" data-u="km" aria-pressed="' + (u === 'km') + '">Kilometres</button></span></div>' +
-      privacyHtml(t) + '<p class="small">To check the result, use See it as on your profile.</p>';
+      privacyHtml(t);
   }
   function subNav() { var n = TA.rewards ? TA.rewards.list().length : 0;
     return '<nav class="tp-subnav" aria-label="Your profile">' + [['profile', '#traveler', 'Profile', '🧭'], ['accounts', '#traveler/accounts', 'Rewards &amp; accounts', '🎟'], ['settings', '#traveler/settings', 'Settings', '⚙']].map(function (x) {
@@ -611,6 +611,7 @@
     me: function () { var t = me(); return { handle: t.handle, name: t.name, emoji: t.emoji }; },
     url: function (h) { return '#traveler/@' + (h || me().handle); },
     cardLink: function (level) { return me().handle ? link(level === 'friends' ? 'friends' : 'public') : ''; },
+    friendName: function (h) { var f = me().friends.filter(function (x) { return x.h === h; })[0]; return f && f.card && f.card.n ? String(f.card.n) : ''; },
     invite: function (tripId, email) { var t = me(), e = String(email || '').trim().toLowerCase(), trip = X().db.trips.filter(function (x) { return x.id === tripId; })[0];
       if (typeof tripId !== 'string' || !tripId || !/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(e)) return null;
       var v = t.invites.filter(function (x) { return x.tripId === tripId && x.email === e; })[0];
