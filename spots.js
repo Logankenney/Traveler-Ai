@@ -422,12 +422,15 @@
       (function (ns) { return ns === 'busy' ? '<tr><td colspan="7" class="small">Looking for places nearby…</td></tr>' : ''; })(mich.on && MEAL.test(ty.id) ? '' : nearState(ty, fillCenter(t, d))) + '</tbody></table></div></section>'; }
   var fm = { ml: null, map: null, el: null, marks: [], failed: '', loading: false, want: null, at: 0 };
   function glOk() { try { var c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
+  function flat() { return fm.flat || (fm.flat = new Promise(function (ok, no) { if (TA.flatmap) return ok(TA.flatmap); var s = document.createElement('script'); s.src = 'flatmap.js'; s.onload = function () { if (TA.flatmap) ok(TA.flatmap); else no(); }; s.onerror = no; document.head.appendChild(s); })
+    .catch(function (e) { fm.flat = null; throw e; })); }
+  function toFlat() { if (!fm.map || fm.ml === TA.flatmap || glOk()) return; try { fm.map.remove(); } catch (e) { } fm.ml = fm.map = fm.el = null; fm.marks = []; mapUpdate(); }
   function mapOff(why) { fm.failed = why; fm.loading = false; fm.at = Date.now(); fm.map = fm.el = null; fm.marks = []; mapUpdate(); }
   function mapUpdate() { var a = fm.want = arguments.length ? [].slice.call(arguments) : fm.want, slot = wrap && wrap.querySelector('#sp-map-slot'); if (!slot || !a) return;
     if (fm.failed && arguments.length && Date.now() - fm.at > 20000) fm.failed = '';
-    if (fm.failed) { slot.innerHTML = '<p class="small sp-map-off">' + (fm.failed === 'gl' ? 'The map needs WebGL, which this browser has turned off. Reload the page, or turn on hardware acceleration in the browser settings.' : 'The map did not load.') + ' <button type="button" class="link small" data-sp-mapagain>Try again</button></p>'; return; }
+    if (fm.failed) { slot.innerHTML = '<p class="small sp-map-off">' + 'The map did not load. <button type="button" class="link small" data-sp-mapagain>Try again</button></p>'; return; }
     if (!fm.ml) { if (!fm.loading) { fm.loading = true;
-        TA.maplibre().then(function (m) { fm.ml = m; fm.loading = false; mapUpdate(); }, function () { mapOff('load'); }); } return; }
+        (glOk() ? TA.maplibre() : flat()).then(function (m) { fm.ml = m; fm.loading = false; mapUpdate(); }, function () { mapOff('load'); }); } return; }
     var t = a[0], opts = a[4], sug = a[5], hotel = a[6], hp = a[7], x = X(), ty = a[3], pts = [];
     if (hp) pts.push({ kind: 'hotel', lat: hp[1], lon: hp[2], icon: '🏨', title: hotel.name });
     opts.forEach(function (i) { if (pinned(i)) pts.push({ kind: 'opt', lat: +i.lat, lon: +i.lon, icon: (typeOf(i) || ty || {}).icon || '', color: colorOf(t, i.by), title: i.name + ' · ' + whoName(t, i.by) }); });
@@ -441,7 +444,8 @@
           if (pending.pinFor) { var pi = X().db.items.filter(function (q) { return q.id === pending.pinFor; })[0]; pending.pinFor = ''; if (pi) { pi.lat = ll[0]; pi.lon = ll[1]; keepDraft(); return done(); } }
           pending.pin = ll;
           var nt = wrap.querySelector('[data-sp-pinnote]'); if (nt) nt.textContent = '📍 Pinned on the map'; mapUpdate(); });
-      } catch (err) { return mapOff(glOk() ? 'load' : 'gl'); } } else fm.map.resize();
+        if (fm.map.getCanvas) fm.map.getCanvas().addEventListener('webglcontextlost', function () { setTimeout(toFlat, 1500); });
+      } catch (err) { if (fm.ml === TA.flatmap || glOk()) return mapOff('load'); fm.ml = fm.map = fm.el = null; return mapUpdate(); } } else fm.map.resize();
     fm.marks.forEach(function (m) { m.remove(); }); fm.marks = [];
     pts.forEach(function (q) { var el = document.createElement('div'); el.className = 'sp-mk ' + q.kind; if (q.color) el.style.setProperty('--c', q.color); el.title = q.title; el.textContent = q.icon;
       fm.marks.push(new fm.ml.Marker({ element: el }).setLngLat([q.lon, q.lat]).addTo(fm.map)); });
