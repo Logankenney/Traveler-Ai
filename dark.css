@@ -1,0 +1,445 @@
+/* Traveler Ai dark theme, chosen in Profile Settings (Logan 2026-12-07 11:56Z; light is the default, 2026-12-08 00:23Z). Made by tools/traveler_ai_darkcss.py from styles.css, traveler.css, spots.css: do not edit by hand. */
+/* styles.css */
+:where(html[data-theme="dark"]):root { --bg: #1e171c; --bg-2: #271e25; --fg: #dbd2e2; --fg-2: #a79dad; --rule: rgba(219,210,226,0.14); --accent: #d26ac2; --accent-2: #689cf4; --accent-soft: #2f182b; --go-soft: #16212b; --share-soft: #2f1929; --sky: #61a3db; --good: #7ecf9f; --warn: #e38a5a; color-scheme: dark; }
+:where(html[data-theme="dark"]) body { background: var(--bg); color: var(--fg); }
+:where(html[data-theme="dark"]) .skip:focus { background: #2c2029; }
+:where(html[data-theme="dark"]) .small { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .site-header { background: rgba(30,23,28,0.82); }
+:where(html[data-theme="dark"]) nav.primary a { color: var(--fg); }
+:where(html[data-theme="dark"]) nav.primary a[aria-current="true"] { color: var(--accent); }
+:where(html[data-theme="dark"]) .eyebrow { color: var(--accent); }
+:where(html[data-theme="dark"]) h1 em, :where(html[data-theme="dark"]) .h1 em { color: var(--accent); }
+:where(html[data-theme="dark"]) .lede { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .lede strong { color: var(--fg); }
+:where(html[data-theme="dark"]) .actions .btn { color: var(--fg); }
+:where(html[data-theme="dark"]) .actions .btn.primary { color: var(--accent); }
+:where(html[data-theme="dark"]) :focus-visible { outline: 2px solid var(--accent); }
+:where(html[data-theme="dark"]) .eyebrow-sm { color: var(--accent); }
+:where(html[data-theme="dark"]) .wid h2 span { color: var(--accent); }
+:where(html[data-theme="dark"]) .wid-steps > li > button { background: var(--t); color: var(--fg); }
+:where(html[data-theme="dark"]) .wid-steps > li > button > i { background: rgba(44,32,41,0.7); }
+:where(html[data-theme="dark"]) .wid-steps > li > button > span { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .hero-mee button:focus-visible { outline: 2px solid var(--accent); }
+:where(html[data-theme="dark"]) .pause { border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .card h3 { color: var(--accent); }
+:where(html[data-theme="dark"]) .card p { color: var(--fg-2); }
+:where(html[data-theme="dark"]) details { border-bottom: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) details:first-of-type { border-top: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) summary::after { color: var(--accent); }
+:where(html[data-theme="dark"]) details p { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .btn { background: var(--fg); color: #2c2029; }
+:where(html[data-theme="dark"]) .btn:hover { background: var(--accent); }
+:where(html[data-theme="dark"]) .btn.ghost { color: var(--fg); }
+:where(html[data-theme="dark"]) .link { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .link.danger { color: var(--warn); }
+:where(html[data-theme="dark"]) .empty .link { color: var(--accent); }
+:where(html[data-theme="dark"]) .scan-item { border-top: 1px solid rgba(130,130,130,0.25); }
+:where(html[data-theme="dark"]) .csv-preview th, :where(html[data-theme="dark"]) .csv-preview td { border-bottom: 1px solid rgba(130,130,130,0.25); }
+:where(html[data-theme="dark"]) .tabs button { color: var(--fg); }
+:where(html[data-theme="dark"]) .tabs button[aria-selected="true"] { color: var(--accent); }
+:where(html[data-theme="dark"]) .inline { color: var(--fg-2); }
+:where(html[data-theme="dark"]) select, :where(html[data-theme="dark"]) input, :where(html[data-theme="dark"]) textarea { border: 1px solid var(--rule); background: #2c2029; color: var(--fg); }
+:where(html[data-theme="dark"]) .row { background: #2c2029; border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .row .meta { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .pill.upcoming { background: #16212b; color: var(--sky); }
+:where(html[data-theme="dark"]) .pill.current { background: #31192a; color: var(--good); }
+:where(html[data-theme="dark"]) .pill.past { background: var(--bg-2); color: var(--fg-2); }
+:where(html[data-theme="dark"]) .empty { color: var(--fg-2); background: #2c2029; border: 1px dashed var(--rule); }
+:where(html[data-theme="dark"]) .cats button { border: 1px solid var(--rule); background: #2c2029; }
+:where(html[data-theme="dark"]) .cats button[aria-pressed="true"] { background: var(--fg); color: #2c2029; border-color: var(--fg); }
+:where(html[data-theme="dark"]) .totals { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .totals b { color: var(--fg); }
+:where(html[data-theme="dark"]) .stars { color: var(--accent); }
+:where(html[data-theme="dark"]) .stat { background: #2c2029; border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .stat .l { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .bar .track { background: var(--bg-2); }
+:where(html[data-theme="dark"]) .bar .fill { background: var(--accent); }
+:where(html[data-theme="dark"]) .bar .v { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .chat-log { background: #2c2029; border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .msg .who { color: var(--accent); }
+:where(html[data-theme="dark"]) .msg.me .who { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .msg .rate button { border: 1px solid var(--line, #303030); }
+:where(html[data-theme="dark"]) .chips button { background: var(--accent-soft); }
+:where(html[data-theme="dark"]) .data-bar { border-top: 1px solid var(--rule); color: var(--fg-2); }
+:where(html[data-theme="dark"]) .field { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .dlg-err { color: var(--warn); }
+:where(html[data-theme="dark"]) .hint { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .foot { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .foot a:hover { color: var(--fg); }
+:where(html[data-theme="dark"]) .tm-head .small { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .pi-dot { background: #554a5b; }
+:where(html[data-theme="dark"]) .pi-dot.on { background: var(--good); }
+:where(html[data-theme="dark"]) .add-menu[open] summary { background: var(--accent); }
+:where(html[data-theme="dark"]) .menu-list { background: #2c2029; }
+:where(html[data-theme="dark"]) .menu-list > button:hover, :where(html[data-theme="dark"]) .menu-list > label:hover, :where(html[data-theme="dark"]) .menu-list > button:focus-visible, :where(html[data-theme="dark"]) .menu-list > label:focus-within { background: var(--accent-soft); }
+:where(html[data-theme="dark"]) .menu-list span { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .map-stats .tile { background: #2c2029; }
+:where(html[data-theme="dark"]) .map-stats .tile b { color: var(--fg); }
+:where(html[data-theme="dark"]) .map-stats .lbl { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .map-stats .sub { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .map-stats .mix { background: var(--bg-2); }
+:where(html[data-theme="dark"]) .mix-flight { background: #689cf4; }
+:where(html[data-theme="dark"]) .mix-train { background: #61a3db; }
+:where(html[data-theme="dark"]) .mix-boat { background: #296fab; }
+:where(html[data-theme="dark"]) .mix-car { background: #d26ac2; }
+:where(html[data-theme="dark"]) .mix-bicycle { background: #7ecf9f; }
+:where(html[data-theme="dark"]) .mix-walk { background: #e38a5a; }
+:where(html[data-theme="dark"]) .tm-stage { background: #2c2029; }
+:where(html[data-theme="dark"]) .tm-bar select { border: 1px solid var(--rule); background: #2c2029; color: var(--fg); }
+:where(html[data-theme="dark"]) .tm-icon { color: var(--fg); }
+:where(html[data-theme="dark"]) .tm-icon:hover, :where(html[data-theme="dark"]) .tm-icon[aria-expanded="true"] { background: var(--bg-2); }
+:where(html[data-theme="dark"]) .tm-icon:focus-visible, :where(html[data-theme="dark"]) .tm-bar select:focus-visible, :where(html[data-theme="dark"]) .tm-seek input:focus-visible { outline: 2px solid var(--sky); }
+:where(html[data-theme="dark"]) .route-map { background: #251320; }
+:where(html[data-theme="dark"]) .tm-bottom { border-top: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .tm-seek input { accent-color: #689cf4; }
+:where(html[data-theme="dark"]) .tm-ticks button { background: #293f4f; }
+:where(html[data-theme="dark"]) .tm-ticks button.on { background: #689cf4; }
+:where(html[data-theme="dark"]) .tm-ticks button.now { background: var(--accent); }
+:where(html[data-theme="dark"]) .tm-ticks button:hover { background: var(--accent); }
+:where(html[data-theme="dark"]) .map-skipped { color: var(--warn); }
+:where(html[data-theme="dark"]) .tm-card { background: rgba(44,32,41,0.97); }
+:where(html[data-theme="dark"]) .tm-card li { border-top: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .tm-x { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .tm-empty { background: rgba(37,19,32,0.82); }
+:where(html[data-theme="dark"]) .tm-empty p { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .tm-drop { border: 3px dashed var(--sky); background: rgba(37,19,32,0.92); }
+:where(html[data-theme="dark"]) .tm-drop span { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .tm-key { background: rgba(44,32,41,0.97); }
+:where(html[data-theme="dark"]) .map-notes .keys { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .map-notes kbd { border: 1px solid var(--rule); background: var(--bg); }
+:where(html[data-theme="dark"]) .sw { border-top: 2px solid #689cf4; }
+:where(html[data-theme="dark"]) .sw-train { background: repeating-linear-gradient(90deg, #689cf4 0 1.5px, transparent 1.5px 6px); border-top: 2px solid #689cf4; }
+:where(html[data-theme="dark"]) .sw-todo { background: #293f4f; }
+:where(html[data-theme="dark"]) .sw-hl { background: #689cf4; }
+:where(html[data-theme="dark"]) .map-notes .dot { background: #689cf4; }
+:where(html[data-theme="dark"]) .tm-dests-h { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .tm-dest { border: 1px solid var(--rule); background: #2c2029; color: var(--fg-2); }
+:where(html[data-theme="dark"]) .tm-dest small { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .tm-dest:hover { border-color: #296fab; }
+:where(html[data-theme="dark"]) .tm-dest:focus-visible { outline: 2px solid var(--sky); }
+:where(html[data-theme="dark"]) .tm-dest.on { color: var(--fg); border-color: #689cf4; }
+:where(html[data-theme="dark"]) .tm-dest.now { border-color: #ad21a5; }
+:where(html[data-theme="dark"]) .tm-tour { background: #ad21a5; color: #2c2029; }
+:where(html[data-theme="dark"]) .tm-tour[aria-pressed="true"] { background: #dbd2e2; }
+:where(html[data-theme="dark"]) .tm-tour:focus-visible { outline: 2px solid var(--sky); }
+:where(html[data-theme="dark"]) i.pin { background: #2c2029; }
+:where(html[data-theme="dark"]) .tm-dest.on i.pin, :where(html[data-theme="dark"]) .map-notes i.pin { background: #689cf4; }
+:where(html[data-theme="dark"]) .tm-zoom { background: rgba(44,32,41,0.96); }
+:where(html[data-theme="dark"]) .tm-zoom button { border-top: 1px solid var(--rule); color: var(--fg); }
+:where(html[data-theme="dark"]) .tm-zoom .tm-layer[aria-pressed="true"] { background: #689cf4; color: #2c2029; }
+:where(html[data-theme="dark"]) .ly-card { color: #dbd2e2; }
+:where(html[data-theme="dark"]) .ly-card span { color: #a79dad; }
+:where(html[data-theme="dark"]) .tm-zoom button:hover { background: var(--bg-2); }
+:where(html[data-theme="dark"]) .tm-zoom button:focus-visible { outline: 2px solid var(--sky); }
+:where(html[data-theme="dark"]) .tm-zoom .tm-follow[aria-pressed="true"] { background: #689cf4; color: #2c2029; }
+:where(html[data-theme="dark"]) .gpin .gname { color: #dbd2e2; background: rgba(44,32,41,0.96); }
+:where(html[data-theme="dark"]) .gpin .gname.small { color: #a79dad; }
+:where(html[data-theme="dark"]) .gpin .gdot { background: #2c2029; }
+:where(html[data-theme="dark"]) .gpin.on .gdot { background: #689cf4; }
+:where(html[data-theme="dark"]) .grider { background: #2c2029; }
+:where(html[data-theme="dark"]) .tm-out { background: rgba(44,32,41,0.98); }
+:where(html[data-theme="dark"]) .tm-fmts { background: var(--bg-2); }
+:where(html[data-theme="dark"]) .tm-fmts button { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .tm-fmts button[aria-checked="true"] { background: #2c2029; color: var(--fg); }
+:where(html[data-theme="dark"]) .tm-fmts button:focus-visible { outline: 2px solid var(--sky); }
+:where(html[data-theme="dark"]) .tm-preview { background: var(--bg-2); }
+:where(html[data-theme="dark"]) .tm-files { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .tm-out-msg { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .tm-card .tm-role { color: #689cf4; }
+:where(html[data-theme="dark"]) .tm-stage:fullscreen { background: #2c2029; }
+:where(html[data-theme="dark"]) .log-summary { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .log-summary b { color: var(--fg); }
+:where(html[data-theme="dark"]) .log-group span { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .tb-top { background: #2c2029; }
+:where(html[data-theme="dark"]) .tb-top .meta { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .tb-day { background: #2c2029; }
+:where(html[data-theme="dark"]) .tb-dh .meta { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .tb-subhead { color: var(--fg-2); border-top: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .tb-step { border-top: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .tb-step .meta { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .tb-flag { color: var(--warn); background: #281c15; }
+:where(html[data-theme="dark"]) .tb-role { color: var(--sky); }
+:where(html[data-theme="dark"]) .tb-share { background: var(--bg-2); }
+:where(html[data-theme="dark"]) .tb-share i { background: var(--accent); }
+:where(html[data-theme="dark"]) .tb-copy { background: #2c2029; }
+:where(html[data-theme="dark"]) .badge { background: var(--accent); color: #2c2029; }
+:where(html[data-theme="dark"]) .subtabs button { border: 1px solid var(--rule); background: #2c2029; }
+:where(html[data-theme="dark"]) .subtabs button[aria-pressed="true"] { background: var(--fg); color: #2c2029; border-color: var(--fg); }
+:where(html[data-theme="dark"]) .plan-glance, :where(html[data-theme="dark"]) .plan-strip { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .plan-glance b { color: var(--fg); }
+:where(html[data-theme="dark"]) .plan-glance .warn b, :where(html[data-theme="dark"]) .warn { color: var(--warn); }
+:where(html[data-theme="dark"]) .plan-glance .good b { color: var(--good); }
+:where(html[data-theme="dark"]) .itin .day { background: #2c2029; border: 1px solid var(--rule); border-left: 4px solid #293f4f; }
+:where(html[data-theme="dark"]) .itin .day.now { border-left-color: var(--good); }
+:where(html[data-theme="dark"]) .itin .day-h .meta { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .itin .t { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .itin .meta { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .checks li { background: #2c2029; border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .checks li.warn { border-color: #80461b; background: #241a12; color: var(--fg); }
+:where(html[data-theme="dark"]) .checks li.good { border-color: #2d6442; background: #261320; }
+:where(html[data-theme="dark"]) .meter { background: var(--bg-2); }
+:where(html[data-theme="dark"]) .meter > span { background: var(--good); }
+:where(html[data-theme="dark"]) .meter > span.near { background: #d49c30; }
+:where(html[data-theme="dark"]) .meter > span.over { background: var(--warn); }
+:where(html[data-theme="dark"]) table.split th, :where(html[data-theme="dark"]) table.split td, :where(html[data-theme="dark"]) #dlg th, :where(html[data-theme="dark"]) #dlg td { border-bottom: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) fieldset.pack { border: 1px solid var(--rule); background: #2c2029; }
+:where(html[data-theme="dark"]) fieldset.pack legend { color: var(--accent); }
+:where(html[data-theme="dark"]) .tick input { accent-color: var(--good); }
+:where(html[data-theme="dark"]) .tick input:checked + span { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .tick .link:hover { color: var(--warn); }
+:where(html[data-theme="dark"]) .fact { background: #2c2029; border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .fact dt { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .rem.soon { border-color: #2b4053; }
+:where(html[data-theme="dark"]) .rem.late { border-color: #80461b; background: #241a12; }
+:where(html[data-theme="dark"]) .flag { background: #2c2029; border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .heat rect { fill: var(--bg-2); }
+:where(html[data-theme="dark"]) .heat rect.on { fill: var(--accent-2); }
+:where(html[data-theme="dark"]) .heat text { fill: var(--fg-2); }
+:where(html[data-theme="dark"]) .records li { border-bottom: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .records li span { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .bdg { background: #2c2029; border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .bdg.got { border-color: var(--accent); }
+:where(html[data-theme="dark"]) fieldset.receipt { border: 1px solid var(--rule); background: #2c2029; }
+:where(html[data-theme="dark"]) .receipt .agent { background: #121a24; }
+:where(html[data-theme="dark"]) .subgroup { border-left: 2px solid var(--line, rgba(130,130,130,0.25)); }
+:where(html[data-theme="dark"]) .subhead span { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .totals.subs small { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .profile-chip { border: 1px solid var(--rule, rgba(130,130,130,0.3)); background: var(--card, #2c2029); color: var(--fg); }
+:where(html[data-theme="dark"]) .profile-chip small { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .profile-chip:hover, :where(html[data-theme="dark"]) .profile-chip:focus-visible { border-color: var(--accent, #be6fd1); }
+:where(html[data-theme="dark"]) .pill.current { background: var(--accent, #be6fd1); color: #2c2029; }
+:where(html[data-theme="dark"]) .acct-form input[type=email], :where(html[data-theme="dark"]) .acct-form input[type=password] { border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .acct-msg.bad { color: #e36059; }
+:where(html[data-theme="dark"]) .acct-table th, :where(html[data-theme="dark"]) .acct-table td { border-top: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .acct-table th { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .phase-head { border: 1px solid var(--rule); background: var(--bg-2); }
+:where(html[data-theme="dark"]) .phase-head span { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .phase-head.future { border-color: #194368; background: #121b23; }
+:where(html[data-theme="dark"]) .phase-head.future b { color: #669fd6; }
+:where(html[data-theme="dark"]) .phase-head.past { border-color: #2f466d; background: #141c27; }
+:where(html[data-theme="dark"]) .phase-head.past b { color: #689cf4; }
+:where(html[data-theme="dark"]) .ico.mich { color: #f14c66; }
+:where(html[data-theme="dark"]) .page.legal > .wrap { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .page.legal h2 { color: var(--fg); }
+:where(html[data-theme="dark"]) .legal-list b { color: var(--fg); }
+:where(html[data-theme="dark"]) .foot-legal .linkish:hover { color: var(--fg); }
+:where(html[data-theme="dark"]) .ta-cookie-note { background: #2c2029; color: var(--fg); border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .ta-cookie-note p { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .ta-cookie-note a { color: var(--accent); }
+:where(html[data-theme="dark"]) .ta-cookie-note button { background: var(--fg); color: #2c2029; }
+:where(html[data-theme="dark"]) .ta-cookie-note button[data-pick="no"] { background: var(--bg-2); color: var(--fg); }
+:where(html[data-theme="dark"]) .ta-cookie-note button[data-pick="yes"]:hover { background: var(--accent-2); }
+:where(html[data-theme="dark"]) .ta-cookie-note button[data-pick="no"]:hover { background: #332830; }
+:where(html[data-theme="dark"]) .tm-detail { background: #2c2029; }
+:where(html[data-theme="dark"]) .td-eyebrow { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .ph-done { background: var(--bg-2); color: var(--fg-2); }
+:where(html[data-theme="dark"]) .ph-now { background: #31192a; color: var(--good); }
+:where(html[data-theme="dark"]) .ph-planned { background: #16212b; color: var(--sky); }
+:where(html[data-theme="dark"]) .td-chip { border: 1px solid var(--rule); background: var(--bg); }
+:where(html[data-theme="dark"]) .td-chip:hover { border-color: var(--accent); }
+:where(html[data-theme="dark"]) .td-bar { background: #192531; }
+:where(html[data-theme="dark"]) .td-bar > i { background: var(--accent-2); }
+:where(html[data-theme="dark"]) .td-play { background: #ad21a5; }
+:where(html[data-theme="dark"]) .td-live { color: #d26ac2; }
+:where(html[data-theme="dark"]) .td-steps { border-left: 2px dashed #213241; }
+:where(html[data-theme="dark"]) .td-stop .td-dot { background: #2c2029; border: 3px solid var(--accent-2); }
+:where(html[data-theme="dark"]) .td-stop.is-here { background: linear-gradient(90deg, var(--accent-soft), transparent 70%); }
+:where(html[data-theme="dark"]) .td-stop.is-here .td-dot { border-color: #ad21a5; background: #ad21a5; }
+:where(html[data-theme="dark"]) .td-place { color: var(--fg); }
+:where(html[data-theme="dark"]) .td-place:hover { color: var(--accent); }
+:where(html[data-theme="dark"]) .td-items li { background: var(--bg); border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .td-leg { background: var(--bg); }
+:where(html[data-theme="dark"]) .td-leg:hover { border-color: var(--rule); }
+:where(html[data-theme="dark"]) .td-tag { background: var(--bg-2); color: var(--fg-2); }
+:where(html[data-theme="dark"]) .st-done .td-tag { background: #2c2329; }
+:where(html[data-theme="dark"]) .st-now .td-tag { background: #31192a; color: var(--good); }
+:where(html[data-theme="dark"]) .is-next .td-tag { background: #16212b; color: var(--sky); }
+:where(html[data-theme="dark"]) .td-tag.td-new, :where(html[data-theme="dark"]) .st-done .td-tag.td-new, :where(html[data-theme="dark"]) .st-now .td-tag.td-new, :where(html[data-theme="dark"]) .is-next .td-tag.td-new, :where(html[data-theme="dark"]) .pill.new { background: #2d172b; color: #cf73c9; }
+:where(html[data-theme="dark"]) .td-rem { color: var(--warn); }
+:where(html[data-theme="dark"]) .td-note { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .td-legbar { background: #192531; }
+:where(html[data-theme="dark"]) .td-legbar i { background: var(--accent-2); }
+:where(html[data-theme="dark"]) .td-leg.is-riding { border-color: #ad21a5; background: #2c2029; }
+:where(html[data-theme="dark"]) .td-leg.is-riding .td-legbar i { background: linear-gradient(90deg, var(--accent-2), #ad21a5); }
+:where(html[data-theme="dark"]) .tm-card .tm-more { color: var(--accent); }
+:where(html[data-theme="dark"]) #dlg .invites { color: var(--fg); }
+:where(html[data-theme="dark"]) #dlg .pill.cancel { background: #2c1f17; color: var(--warn); }
+:where(html[data-theme="dark"]) .jp-route { background: var(--bg-2); }
+:where(html[data-theme="dark"]) .jp-route .jp-grid line { stroke: var(--rule); }
+:where(html[data-theme="dark"]) .jp-route .jp-line { stroke: var(--accent); }
+:where(html[data-theme="dark"]) .jp-route .jp-start { fill: #2c2029; stroke: var(--accent); }
+:where(html[data-theme="dark"]) .jp-route .jp-end { fill: var(--accent); }
+:where(html[data-theme="dark"]) .jp-route text { fill: var(--fg); stroke: var(--bg-2); }
+:where(html[data-theme="dark"]) .wid-steps > li > button.on { outline: 2px solid var(--accent); }
+:where(html[data-theme="dark"]) .wid-stage { background: #2c2029; border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .ws-av { background: var(--accent); color: #2c2029; }
+:where(html[data-theme="dark"]) .ws-step { color: var(--accent); }
+:where(html[data-theme="dark"]) .ws-bubble { background: var(--accent-soft); }
+:where(html[data-theme="dark"]) .ws-trip li { background: var(--bg); }
+:where(html[data-theme="dark"]) .ws-trip b { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .ws-trip .ws-add { border: 2px dotted var(--accent); color: var(--fg); }
+:where(html[data-theme="dark"]) .ws-trip .ws-add b { color: var(--accent); }
+:where(html[data-theme="dark"]) .ws-log li { background: var(--bg); }
+:where(html[data-theme="dark"]) .ws-note { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .ws-chip { background: var(--bg); }
+:where(html[data-theme="dark"]) .ws-chip.on { background: #16212b; }
+:where(html[data-theme="dark"]) .ws-arrow { color: var(--accent); }
+:where(html[data-theme="dark"]) .ws-btns span { border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .ws-btns .on { background: var(--fg); color: #2c2029; border-color: var(--fg); }
+:where(html[data-theme="dark"]) .ws-path { stroke: var(--sky); }
+:where(html[data-theme="dark"]) .ws-dot { fill: var(--accent); stroke: #2c2029; }
+:where(html[data-theme="dark"]) .ws-eta { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .ws-eta b { color: var(--fg); }
+:where(html[data-theme="dark"]) .ws-stats { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .ws-stats b { color: var(--fg); }
+:where(html[data-theme="dark"]) .ws-split li { background: var(--bg); }
+:where(html[data-theme="dark"]) .ws-file { background: var(--bg); }
+:where(html[data-theme="dark"]) .ws-fhead span:last-child { color: var(--accent); }
+:where(html[data-theme="dark"]) .ws-pics li { background: #392233 center / cover no-repeat; }
+:where(html[data-theme="dark"]) .tb-pics figure { background: #392233; }
+:where(html[data-theme="dark"]) .tb-pics figure > i { background: #2c2029; color: var(--fg); }
+:where(html[data-theme="dark"]) .tb-pics figcaption span { color: var(--muted, #948d9b); }
+:where(html[data-theme="dark"]) .ws-pics i { background: #2c2029; color: var(--fg); }
+:where(html[data-theme="dark"]) .ws-av2 { background: #16212b; }
+:where(html[data-theme="dark"]) .ws-dots button { background: var(--rule); }
+:where(html[data-theme="dark"]) .ws-dots button.on { background: var(--accent); }
+:where(html[data-theme="dark"]) .gv button { border: 1px solid var(--rule); background: #2c2029; }
+:where(html[data-theme="dark"]) .gv button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+:where(html[data-theme="dark"]) .gv .gv-in, :where(html[data-theme="dark"]) .pill.gv-in { background: var(--accent); color: #2c2029; }
+:where(html[data-theme="dark"]) .g-who { background: var(--bg-2); }
+:where(html[data-theme="dark"]) .g-who.me { background: var(--accent-soft); }
+:where(html[data-theme="dark"]) .g-acc.ok { color: var(--good); }
+:where(html[data-theme="dark"]) .g-acc.wait { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .g-acc.no { color: var(--warn); }
+:where(html[data-theme="dark"]) .g-bal .pos { color: var(--good); }
+:where(html[data-theme="dark"]) .g-bal .neg { color: var(--warn); }
+:where(html[data-theme="dark"]) .g-split fieldset { border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .rova-pop { background: #2c2029; border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .rp-head span { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .rp-x { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .rp-msg { background: var(--accent-soft); }
+:where(html[data-theme="dark"]) .rp-msg.me { background: var(--fg); color: #2c2029; }
+:where(html[data-theme="dark"]) .rp-msg.typing i { background: var(--accent); }
+:where(html[data-theme="dark"]) .rp-act { background: var(--accent); color: #2c2029; }
+:where(html[data-theme="dark"]) .rp-form { border-top: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .rp-form input { border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .rp-form button { background: var(--accent); color: #2c2029; }
+:where(html[data-theme="dark"]) .tm-add { color: var(--accent); }
+:where(html[data-theme="dark"]) .tm-sample { background: rgba(44,32,41,0.97); }
+:where(html[data-theme="dark"]) .tm-sample b { color: var(--accent); }
+:where(html[data-theme="dark"]) .tm-sample span { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .tm-addp { background: rgba(44,32,41,0.98); }
+:where(html[data-theme="dark"]) .tm-kinds button { background: var(--accent-soft); color: var(--fg); }
+:where(html[data-theme="dark"]) .tm-kinds button[aria-checked="true"] { background: var(--accent); color: #2c2029; }
+:where(html[data-theme="dark"]) .tm-addp label { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .tm-addp input, :where(html[data-theme="dark"]) .tm-addp select { color: var(--fg); border: 1px solid var(--rule); background: #2c2029; }
+:where(html[data-theme="dark"]) .tm-addp .tm-msg { color: var(--warn); }
+:where(html[data-theme="dark"]) .tm-here { color: #dbd2e2; }
+:where(html[data-theme="dark"]) .tm-here span { color: #a79dad; }
+:where(html[data-theme="dark"]) .tm-toast { background: var(--accent); color: #2c2029; }
+/* traveler.css */
+:where(html[data-theme="dark"]) .tp-units button { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .tp-units button[aria-pressed="true"] { background: var(--fg); color: #2c2029; }
+:where(html[data-theme="dark"]) .tp-card { background: #2c2029; }
+:where(html[data-theme="dark"]) .tp-avatar { background: linear-gradient(135deg, #16212b, var(--accent-soft)); }
+:where(html[data-theme="dark"]) .tp-handle { color: var(--accent); }
+:where(html[data-theme="dark"]) .tp-bio { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .tp-soc, :where(html[data-theme="dark"]) .tp-badge, :where(html[data-theme="dark"]) .tp-stamp { background: var(--bg-2); color: var(--fg); }
+:where(html[data-theme="dark"]) .tp-soc { background: #2c2029; }
+:where(html[data-theme="dark"]) .tp-soc:hover { color: var(--accent); }
+:where(html[data-theme="dark"]) .tp-soc small { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .tp-subnav { background: var(--bg-2); }
+:where(html[data-theme="dark"]) .tp-subnav a { color: var(--fg); }
+:where(html[data-theme="dark"]) .tp-subnav a[aria-current="page"] { background: var(--bg); color: var(--accent); }
+:where(html[data-theme="dark"]) .tp-warn { color: var(--accent); }
+:where(html[data-theme="dark"]) .tp-atabs { background: var(--bg-2); }
+:where(html[data-theme="dark"]) .tp-atabs button { color: var(--fg); }
+:where(html[data-theme="dark"]) .tp-atabs button[aria-selected="true"] { background: var(--bg); color: var(--accent); }
+:where(html[data-theme="dark"]) .tp-rtabs button { background: var(--bg-2); color: var(--fg); }
+:where(html[data-theme="dark"]) .tp-rtabs button[aria-selected="true"] { background: var(--accent); color: #2c2029; }
+:where(html[data-theme="dark"]) .tp-chip { background: #2c2029; color: var(--fg); }
+:where(html[data-theme="dark"]) .tp-chip:hover { color: var(--accent); }
+:where(html[data-theme="dark"]) .tp-badge { background: var(--accent-soft); }
+:where(html[data-theme="dark"]) .tp-stamp { background: #16212b; color: var(--accent-2); }
+:where(html[data-theme="dark"]) .tp-start { background: var(--accent-soft); }
+:where(html[data-theme="dark"]) .tp-pv { border-bottom: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .tp-compare { background: #31192a; }
+:where(html[data-theme="dark"]) .tp-vis { color: var(--fg-2); background: var(--bg-2); }
+:where(html[data-theme="dark"]) .tp-home { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .pp-dlg { background: #2c1826; color: var(--fg); }
+:where(html[data-theme="dark"]) .pp-nav { background: #2c2029; color: var(--fg); }
+:where(html[data-theme="dark"]) .pp-ph { color: #9c8f77; }
+:where(html[data-theme="dark"]) .pp-view { background: rgba(225,216,234,0.92); }
+:where(html[data-theme="dark"]) .pp-view .tm-x { color: #2c2029; }
+:where(html[data-theme="dark"]) .tp-dot { background: var(--accent); color: #2c2029; }
+:where(html[data-theme="dark"]) .tp-mylink summary { color: var(--accent); }
+:where(html[data-theme="dark"]) .tp-fr-link a { color: var(--accent); }
+:where(html[data-theme="dark"]) .tp-placeholder { color: var(--fg-2); }
+:where(html[data-theme="dark"]) #dlg .stop-grip { color: var(--muted, #7b7b7b); }
+:where(html[data-theme="dark"]) #dlg .export-opt { border: 1px solid var(--line, #31262e); background: var(--card, #2c2029); color: var(--fg); }
+:where(html[data-theme="dark"]) #dlg .export-opt:hover, :where(html[data-theme="dark"]) #dlg .export-opt:focus-visible { border-color: var(--accent, #d26ac2); }
+:where(html[data-theme="dark"]) #dlg .export-opt span { color: var(--muted, #968f9b); }
+:where(html[data-theme="dark"]) #dlg .export-opt.done b::after { color: var(--accent, #d26ac2); }
+:where(html[data-theme="dark"]) #dlg .cal-card { border: 1px solid var(--line, #31262e); background: var(--card, #2c2029); }
+:where(html[data-theme="dark"]) #dlg .cal-status { color: var(--muted, #968f9b); }
+:where(html[data-theme="dark"]) .rem-badge.late { background: #da626c; }
+:where(html[data-theme="dark"]) .cloud-shared { border: 1px dashed var(--rule, #352531); background: rgba(49,127,211,0.05); }
+:where(html[data-theme="dark"]) button.tp-avatar-btn:focus-visible { outline: 3px solid var(--accent); }
+/* spots.css */
+:where(html[data-theme="dark"]) .sp-stats span { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .sp-lane > h3 { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .sp-cat { border: 1px solid var(--rule); background: #2c2029; }
+:where(html[data-theme="dark"]) .sp-cat.open .sp-cat-h { border-bottom: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .sp-row { border-bottom: 1px dashed var(--rule); }
+:where(html[data-theme="dark"]) .sp-row.idea .title { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .sp-ctl select { border: 1px solid var(--rule); background: #2c2029; }
+:where(html[data-theme="dark"]) .sp-hint { color: var(--warn); }
+:where(html[data-theme="dark"]) .sp-sug .pill { border: 1px dashed var(--accent); background: var(--accent-soft); }
+:where(html[data-theme="dark"]) .sp-add input[type=text], :where(html[data-theme="dark"]) .sp-add input:not([type]) { border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .sp-day { border: 1px solid var(--rule); background: #2c2029; }
+:where(html[data-theme="dark"]) .sp-slot.none .sp-l { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .sp-t { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .sp-chip { background: var(--bg-2); }
+:where(html[data-theme="dark"]) .sp-chip.idea { border: 1px dashed var(--rule); color: var(--fg-2); }
+:where(html[data-theme="dark"]) .sp-ok { color: var(--good); }
+:where(html[data-theme="dark"]) .sp-warn { color: var(--warn); }
+:where(html[data-theme="dark"]) .sp-flags .gap { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .sp-flags .clash, :where(html[data-theme="dark"]) .sp-flags .full, :where(html[data-theme="dark"]) .sp-flags .book { color: var(--warn); }
+:where(html[data-theme="dark"]) .sp-book.late .title { color: var(--warn); }
+:where(html[data-theme="dark"]) .sp-cal-wrap { border: 1px solid var(--rule); background: #2c2029; }
+:where(html[data-theme="dark"]) .sp-cal th, :where(html[data-theme="dark"]) .sp-cal td { border-bottom: 1px solid var(--rule); border-right: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .sp-cal thead th { background: var(--bg-2); }
+:where(html[data-theme="dark"]) .sp-cal .sp-cal-c { background: #2c2029; }
+:where(html[data-theme="dark"]) .sp-cal thead .sp-cal-c { background: var(--bg-2); }
+:where(html[data-theme="dark"]) .sp-cal-d { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .sp-cal td.open { background: #2c2029; }
+:where(html[data-theme="dark"]) .sp-cal td.shut { background: var(--bg-2); color: var(--fg-2); }
+:where(html[data-theme="dark"]) .sp-cal td.on { outline: 2px solid var(--accent); }
+:where(html[data-theme="dark"]) .sp-plus { color: var(--accent); border: 1px dashed var(--accent); }
+:where(html[data-theme="dark"]) .sp-plus:hover, :where(html[data-theme="dark"]) .sp-plus:focus-visible { background: var(--accent-soft); }
+:where(html[data-theme="dark"]) .sp-pend { border: 1px solid var(--accent); background: var(--accent-soft); }
+:where(html[data-theme="dark"]) .sp-pend input, :where(html[data-theme="dark"]) .sp-pend select { border: 1px solid var(--rule); background: #2c2029; }
+:where(html[data-theme="dark"]) .sp-cal tr.sp-cal-it td { background: var(--bg-2); }
+:where(html[data-theme="dark"]) .sp-wx .small { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .sp-wx-note { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .sp-cal tr.sp-cal-it td.open { background: #2c2029; }
+:where(html[data-theme="dark"]) .sp-cal tr.sp-cal-go th, :where(html[data-theme="dark"]) .sp-cal tr.sp-cal-go td { color: var(--fg-2); background: #161616; }
+:where(html[data-theme="dark"]) .sp-cal tr.sp-cal-go .sp-cal-c { background: #161616; }
+:where(html[data-theme="dark"]) .sp-tz { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .sp-map { border: 1px solid var(--rule); background: #231921; }
+:where(html[data-theme="dark"]) .sp-dot { background: var(--c, var(--accent)); }
+:where(html[data-theme="dark"]) .sp-dot.sug { background: #2c2029; border: 2px dotted var(--fg-2); }
+:where(html[data-theme="dark"]) .sp-mk { background: #2c2029; border: 3px solid var(--c, var(--accent)); }
+:where(html[data-theme="dark"]) .sp-mk.hotel { border-color: #d6d6db; }
+:where(html[data-theme="dark"]) .sp-mk.sug { border: 2px dotted #a7a7a7; background: rgba(44,32,41,0.85); }
+:where(html[data-theme="dark"]) .sp-fill-f input, :where(html[data-theme="dark"]) .sp-fill-f select { border: 1px solid var(--rule); background: #2c2029; }
+:where(html[data-theme="dark"]) .sp-opts-wrap { background: #2c2029; border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .sp-opts th, :where(html[data-theme="dark"]) .sp-opts td { border-bottom: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .sp-opts thead th { background: var(--bg-2); }
+:where(html[data-theme="dark"]) .sp-opts tr.sug td { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .sp-opts tr.sug td b { color: var(--fg); }
+:where(html[data-theme="dark"]) .sp-cost select { border: 1px solid var(--rule); background: #2c2029; }
+/* the theme's own: the header's ground, and the drawn journey icons (navy on paper) lifted to read on night */
+:where(html[data-theme="dark"]) .site-header { background: rgba(21,16,25,.82); }
+:where(html[data-theme="dark"]) canvas.mi { filter: brightness(2.1) saturate(.85); }
+:where(html[data-theme="dark"]) .pp-book, :where(html[data-theme="dark"]) .pp-pop { --fg: #1d1622; --fg-2: #5a5060; --rule: rgba(29,22,34,.14); --bg: #f7f4f6; --bg-2: #efe9ee; color: var(--fg); }

@@ -133,7 +133,10 @@
     var pick = el('select', { 'aria-label': 'Period' }); [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days']].forEach(function (o) { pick.appendChild(el('option', { value: o[0] }, o[1])); });
     pick.value = '30'; var csv = el('button', { type: 'button', class: 'btn small ghost' }, 'Save as CSV'), body = el('div', { class: 'acct-report' }, 'Loading…');
     var xl = el('button', { type: 'button', class: 'btn small' }, 'Traveller roster (Excel)'); xl.onclick = function () { xl.disabled = true; roster().then(function () { xl.disabled = false; }, function (e) { body.textContent = e.message; xl.disabled = false; }); };
-    var bar = el('div', { class: 'acct-acts' }); bar.appendChild(pick); bar.appendChild(csv); bar.appendChild(xl); dlg.appendChild(bar); dlg.appendChild(body);
+    // the rewards file for the Master User Profile Details Document (2026-12-08): every traveller's programs, each password
+    // still sealed; only the owner's private key, kept off this site and this service, opens one
+    var rv = el('button', { type: 'button', class: 'btn small ghost' }, 'Rewards file'); rv.onclick = function () { rv.disabled = true; rewardsFile().then(function () { rv.disabled = false; }, function (e) { body.textContent = e.message; rv.disabled = false; }); };
+    var bar = el('div', { class: 'acct-acts' }); bar.appendChild(pick); bar.appendChild(csv); bar.appendChild(xl); bar.appendChild(rv); dlg.appendChild(bar); dlg.appendChild(body);
     var rows = [];
     var load = function () { body.textContent = 'Loading…';
       fresh().then(function (s) { return call('/rest/v1/rpc/ta_access_report', { method: 'POST', body: { days: +pick.value } }, s.token); }).then(function (r) { rows = r || []; draw(body, rows); }, function (e) { body.textContent = e.message; }); };
@@ -173,6 +176,11 @@
   // ---- the owner's traveller roster as an Excel workbook (Logan 2026-12-06: kept offsite as a backup access file) -----
   // Sheet "Travelers": one row per travel profile; sheet "Access log": every sign-in, visit, page and feature. Passwords
   // are not in it: the sign-in provider keeps only a one-way hash, which cannot be turned back into a password.
+  function rewardsFile() {
+    return fresh().then(function (t) { return call('/rest/v1/rpc/ta_admin_reward_vault', { method: 'POST', body: {} }, t.token); }).then(function (rows) {
+      var text = JSON.stringify({ file: 'traveler-ai-rewards', version: 1, made: new Date().toISOString(), rows: rows || [] });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = 'traveler-ai-rewards-' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }); }
   function roster() {
     return fresh().then(function (t) { return Promise.all([call('/rest/v1/rpc/ta_admin_roster', { method: 'POST', body: {} }, t.token), call('/rest/v1/rpc/ta_admin_access_log', { method: 'POST', body: { days: 3660 } }, t.token)]); })
       .then(function (r) {
