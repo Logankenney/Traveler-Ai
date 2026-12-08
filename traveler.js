@@ -136,10 +136,10 @@
         names = kind === 'reward' ? [].concat.apply([], RTABS.concat([CARD]).map(function (t) { return t[2]; })) : [].concat.apply([], RBOOK.map(function (g) { return g[1].map(function (s) { return s[0]; }); }));
     x.openDialog((r.id ? 'Edit ' : 'Add ') + (kind === 'reward' ? 'a rewards program' : 'a booking account'),
       x.field('name', kind === 'reward' ? 'Program' : 'Site or app', 'text', r.name || name || '', 'required maxlength="60" list="ta-rnames"') + '<datalist id="ta-rnames">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
-      x.field('member', kind === 'reward' ? 'Member number (optional, kept on this device)' : 'Username or email used (optional, kept on this device)', 'text', r.member || '', 'maxlength="60" autocomplete="off" spellcheck="false"') +
+      x.field('member', kind === 'reward' ? 'Rewards Number' : 'Username or email used', 'text', r.member || '', 'maxlength="60" autocomplete="off" spellcheck="false"') +
       (kind === 'reward' ? '<div class="two">' + x.field('tier', 'Status or tier (optional)', 'text', r.tier || '', 'maxlength="30"') + x.field('bal', 'Balance (optional)', 'number', r.bal || '', 'min="0" max="1000000000" step="1"') + '</div>' +
         '<div class="two">' + x.field('unit', 'Counted in', 'select', ['points', 'miles', 'nights', 'credits'].map(function (u) { return '<option' + (u === r.unit ? ' selected' : '') + '>' + u + '</option>'; }).join('')) + x.field('exp', 'Points expire (optional)', 'date', r.exp || '') + '</div>' : '') +
-      x.field('note', 'Note (optional)', 'text', r.note || '', 'maxlength="120"') + '<p class="small">Never a password or a card number. Those stay with the program or site.</p>',
+      x.field('note', 'Note (optional)', 'text', r.note || '', 'maxlength="120"'),   // Rewards Number, and no line under the form (Logan 2026-12-08 02:36Z)
       function (o) { var nm = clean(o.name, 60), m = String(o.member || '').trim(), d = m.replace(/[\s-]/g, '');
         if (!nm) return 'Name the ' + (kind === 'reward' ? 'program' : 'site') + '.';
         if (/^\d{13,19}$/.test(d) && luhn(d)) return 'That looks like a payment card number. Traveler Ai never keeps card numbers.';
