@@ -157,3 +157,4 @@ button.tp-avatar-btn { border: 0; padding: 0; cursor: pointer; font: inherit; fo
 /* Trips together on Friends (2026-12-07) */
 .tp-tog-who { margin: .9rem 0 .35rem; font-size: 16px; font-family: var(--body); font-weight: 700; }
 .tp-together .row a.title { text-decoration: none; }
+.tp-pwnote { margin: -6px 0 10px; } .tp-pwnote label { display: inline-flex; gap: 6px; align-items: center; margin-left: 6px; }

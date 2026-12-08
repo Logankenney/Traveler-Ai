@@ -73,7 +73,7 @@
     ['Vacation rentals', '🏡', ['Airbnb', 'Vrbo (One Key)', 'Expedia One Key', 'Hotels.com One Key', 'Booking.com Genius', 'Marriott Homes & Villas', 'Plum Guide', 'Evolve', 'Sonder']],
     ['Car rental', '🚗', ['Hertz Gold Plus Rewards', 'National Emerald Club', 'Enterprise Plus', 'Avis Preferred', 'Budget Fastbreak', 'Sixt Advantage', 'Alamo Insiders', 'Turo']],
     ['Cruises', '🛳️', ['Royal Caribbean Crown & Anchor', 'Carnival VIFP', 'Norwegian Latitudes', 'Celebrity Captain’s Club', 'Princess Captain’s Circle', 'MSC Voyagers Club', 'Disney Castaway Club', 'Viking']],
-    ['Other', '⭐', ['Priority Pass', 'CLEAR', 'TSA PreCheck', 'Global Entry']]],
+    ['Security Programs', '🛡️', ['Priority Pass', 'CLEAR', 'TSA PreCheck', 'Global Entry', 'NEXUS', 'SENTRI', 'Mobile Passport Control', 'APEC Business Travel Card']]],   // Logan 2026-12-08 02:44Z: "change this to Security Programs"
     // card points are their own tab beside Rewards and Booking accounts (Logan 2026-12-07 08:03Z: "move card rewards to a seperate tab")
     CARD = ['Card points', '💳', ['Chase Ultimate Rewards', 'Amex Membership Rewards', 'Capital One Miles', 'Citi ThankYou', 'Bilt Rewards', 'Wells Fargo Rewards',
       'Discover Cashback Bonus', 'Bank of America Travel Rewards', 'U.S. Bank Altitude', 'Barclays Arrival', 'Brex Rewards', 'Amazon Prime Rewards']],
@@ -96,6 +96,33 @@
     rAll = (function () { try { var x = JSON.parse(localStorage.getItem(RKEY)); if (x && x.byProfile) return x; } catch (e) { /* a new store */ } return { version: 1, byProfile: {} }; })(), rArch = false, aTab = 'rewards', rTab = 'Airlines';
   function rList() { var id = pid(); return Array.isArray(rAll.byProfile[id]) ? rAll.byProfile[id] : (rAll.byProfile[id] = []); }
   function rSave() { if (!DEMO) { try { localStorage.setItem(RKEY, JSON.stringify(rAll)); } catch (e) { /* private mode: kept for this visit */ } } draw(); }
+  // Kept with the account when signed in (Logan 2026-12-08 02:36Z: "store Rewards Number, Username, Password, Status and Points
+  // within the profile details"; 02:39Z: "every traveler ... via database ... only me"). Each save goes up; on sign-in the
+  // account's rows come down and the newer copy of each wins; a row the account lacks goes up. A password is never kept on
+  // this device or sent readable: seal() locks it here to the owner's public key (RSA-OAEP, SHA-256; account-config.js
+  // `vault`), the account keeps only that sealed text, and nothing gives it back to the traveller.
+  var rPulled = {};
+  function rRow(r) { return { id: r.id, kind: r.kind, name: r.name, cat: r.cat || '', member: r.member || '', username: r.username || '', tier: r.tier || '', bal: r.bal === '' || r.bal == null ? '' : String(r.bal),
+    unit: r.unit || '', exp: r.exp || '', note: r.note || '', archived: !!r.archived }; }
+  function rPush(recs, secrets) { if (!cloud.ready() || !recs.length) return Promise.resolve(null);
+    return cloud.rewardsPut(recs.map(function (r) { var o = rRow(r), sx = secrets && secrets[r.id]; if (sx) { o.secret = sx.secret; o.secret_key = sx.key; } return o; })); }
+  function rPull(force) { var id = pid(); if (!cloud.ready() || (rPulled[id] && !force)) return; rPulled[id] = true;
+    cloud.rewardsMine().then(function (rows) { if (id !== pid() || !Array.isArray(rows)) return; var L = rList(), seen = {}, up = [], changed = false;
+      rows.forEach(function (w) { if (!w || !w.id) return; seen[w.id] = 1; var r = L.filter(function (q) { return q.id === w.id; })[0], srv = Date.parse(w.updated || '') || 0;
+        var take = function (t) { Object.assign(t, { kind: w.kind, name: w.name, cat: w.cat || '', member: w.member || '', username: w.username || '', tier: w.tier || '', bal: w.bal == null ? '' : +w.bal, unit: w.unit || '',
+          exp: w.exp || '', note: w.note || '', archived: !!w.archived, hasSecret: !!w.has_secret, at: (w.updated || rNow()).replace(/\.\d+/, '').replace(/\+00:00$/, 'Z'), by: id }); };
+        if (!r) { r = { id: w.id, added: w.added || rNow() }; take(r); L.push(r); changed = true; }
+        else if (srv > (Date.parse(r.at || '') || 0) + 1500) { take(r); changed = true; }
+        else { if (!!r.hasSecret !== !!w.has_secret) { r.hasSecret = !!w.has_secret; changed = true; } if ((Date.parse(r.at || '') || 0) > srv + 1500) up.push(r); } });
+      L.forEach(function (r) { if (!seen[r.id]) up.push(r); });
+      if (up.length) rPush(up).catch(function () { /* goes up on the next save or visit */ });
+      if (changed) rSave(); }, function () { rPulled[id] = false; }); }
+  function b64(buf) { var b = new Uint8Array(buf), t = ''; for (var i = 0; i < b.length; i++) t += String.fromCharCode(b[i]); return btoa(t); }
+  function seal(text) { var v = cloud.vault(); if (!v) return Promise.reject(new Error('Passwords cannot be kept yet.'));
+    var raw = Uint8Array.from(atob(v.spki), function (c) { return c.charCodeAt(0); });
+    return window.crypto.subtle.importKey('spki', raw, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt'])
+      .then(function (k) { return window.crypto.subtle.encrypt({ name: 'RSA-OAEP' }, k, new TextEncoder().encode(text)); })
+      .then(function (ct) { return { secret: b64(ct), key: v.id }; }); }
   function rNow() { return new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'); }
   function siteUrl(n) { var u = ''; RBOOK.forEach(function (g) { g[1].forEach(function (s) { if (s[0] === n) u = s[1]; }); }); return u; }
   function luhn(d) { var s = 0; for (var i = 0; i < d.length; i++) { var n = +d[d.length - 1 - i]; if (i % 2) { n *= 2; if (n > 9) n -= 9; } s += n; } return s % 10 === 0; }
@@ -103,7 +130,7 @@
   function acctRow(r) { var url = r.kind === 'booking' ? siteUrl(r.name) : '';
     return '<div class="row tp-acct' + (r.archived ? ' is-arch' : '') + '"><div><span class="title">' + esc(r.name) + '</span>' + (r.tier ? ' <span class="pill current">' + esc(r.tier) + '</span>' : '') +
       '<br><span class="meta">' + [r.kind === 'booking' ? esc(r.cat || '') : '', r.bal ? (+r.bal).toLocaleString() + ' ' + esc(r.unit || 'points') : '', r.exp ? (soon(r.exp) ? '<b class="tp-warn">expires ' : 'expires ') + esc(X().fmtDate(r.exp)) + (soon(r.exp) ? '</b>' : '') : '',
-        r.member ? '•••• ' + esc(String(r.member).slice(-4)) : '', r.note ? esc(r.note) : ''].filter(Boolean).join(' · ') + '</span></div><span class="acts">' +
+        r.member ? '•••• ' + esc(String(r.member).slice(-4)) : '', r.kind === 'reward' && r.username ? esc(r.username) : '', r.hasSecret ? 'password kept' : '', r.note ? esc(r.note) : ''].filter(Boolean).join(' · ') + '</span></div><span class="acts">' +
       (url ? '<a class="btn small ghost" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Open ↗</a>' : '') +
       '<button type="button" class="btn small ghost" data-tp="acct-edit" data-id="' + esc(r.id) + '">Edit</button><button type="button" class="btn small ghost" data-tp="acct-arch" data-id="' + esc(r.id) + '">' + (r.archived ? 'Restore' : 'Archive') + '</button></span></div>'; }
   function accountsHtml() { var L = rList(), on = L.filter(function (r) { return !r.archived; }), arch = L.length - on.length, shown = function (r) { return rArch || !r.archived; },
@@ -115,7 +142,7 @@
         '<div class="tp-quick">' + t[2].filter(function (n) { return !on.some(function (r) { return r.kind === 'reward' && r.name === n; }); }).map(function (n) { return '<button type="button" class="tp-chip" data-tp="acct-quick" data-k="reward" data-c="' + esc(t[0]) + '" data-n="' + esc(n) + '">+ ' + esc(n) + '</button>'; }).join('') +
         '<button type="button" class="tp-chip" data-tp="acct-add" data-k="reward" data-c="' + esc(t[0]) + '">+ Another</button></div>'; };
     return '<h2 id="traveler-h">Rewards &amp; bookings accounts</h2>' +
-      '<p class="small">Your rewards programs and the sites you book on, for this travel profile. Kept on this device only: never on your card, never in your account, never sent. No passwords or card numbers.</p>' +
+      '<p class="small">Your rewards programs and the sites you book on, for this travel profile. ' + (cloud.ready() ? 'Kept with your account, so they follow you to any device. Never on your card, never shown to friends.' : 'Kept on this device. Sign in and they are kept with your account.') + ' No card numbers.</p>' +
       '<div class="map-stats">' + tile(rw.length, 'rewards programs') + tile(pts.toLocaleString(), 'points and miles') + tile(bk.length, 'booking accounts') + (exp ? tile(exp, 'expiring within 90 days') : '') + '</div>' +
       '<div class="tp-atabs" role="tablist" aria-label="Accounts">' + ATABS.map(function (x) { var n = x[0] === 'booking' ? bk.length : rw.filter(function (r) { return (r.cat === CARD[0]) === (x[0] === 'cards'); }).length;
         return '<button type="button" role="tab" data-tp="acct-atab" data-c="' + x[0] + '" aria-selected="' + (x[0] === aTab) + '"><span aria-hidden="true">' + x[2] + '</span> ' + x[1] + (n ? ' <small>' + n + '</small>' : '') + '</button>'; }).join('') + '</div>' +
@@ -127,7 +154,7 @@
         return '<p class="small tp-qh">' + esc(g[0]) + '</p><div class="tp-quick">' + left.map(function (s) { return '<button type="button" class="tp-chip" data-tp="acct-quick" data-k="booking" data-c="' + esc(g[0]) + '" data-n="' + esc(s[0]) + '">+ ' + esc(s[0]) + '</button>'; }).join('') + '</div>'; }).join('') +
       '<div class="tp-quick"><button type="button" class="tp-chip" data-tp="acct-add" data-k="booking" data-c="Other">+ Another site</button></div>') + '</div>' +
       (arch ? '<p class="small"><button type="button" class="link" data-tp="acct-show">' + (rArch ? 'Hide' : 'Show') + ' archived (' + arch + ')</button></p>' : ''); }
-  function acctDialog(kind, r, cat, name) { var x = X(); r = r || {}; kind = r.kind || kind; cat = r.cat || cat;
+  function acctDialog(kind, r, cat, name) { var x = X(), vault = cloud.ready() && cloud.vault(); r = r || {}; kind = r.kind || kind; cat = r.cat || cat;
     // no Kind field (Logan 2026-12-08 02:34Z: "remove kind from all inputs for programs, assume it based on the category it is
     // in"): a listed program or site goes under its own category, anything else under the category it was added from
     var catOf = function (n) { var c = ''; n = String(n).toLowerCase();
@@ -136,8 +163,13 @@
         names = kind === 'reward' ? [].concat.apply([], RTABS.concat([CARD]).map(function (t) { return t[2]; })) : [].concat.apply([], RBOOK.map(function (g) { return g[1].map(function (s) { return s[0]; }); }));
     x.openDialog((r.id ? 'Edit ' : 'Add ') + (kind === 'reward' ? 'a rewards program' : 'a booking account'),
       x.field('name', kind === 'reward' ? 'Program' : 'Site or app', 'text', r.name || name || '', 'required maxlength="60" list="ta-rnames"') + '<datalist id="ta-rnames">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
-      x.field('member', kind === 'reward' ? 'Rewards Number' : 'Username or email used', 'text', r.member || '', 'maxlength="60" autocomplete="off" spellcheck="false"') +
-      (kind === 'reward' ? '<div class="two">' + x.field('tier', 'Status or tier (optional)', 'text', r.tier || '', 'maxlength="30"') + x.field('bal', 'Balance (optional)', 'number', r.bal || '', 'min="0" max="1000000000" step="1"') + '</div>' +
+      x.field('member', kind === 'reward' ? 'Rewards Number' : 'Username', 'text', r.member || '', 'maxlength="60" autocomplete="off" spellcheck="false"') +
+      (kind === 'reward' ? x.field('username', 'Username', 'text', r.username || '', 'maxlength="80" autocomplete="off" spellcheck="false"') : '') +
+      // the password is asked for only where it can be sealed (signed in, the owner's key set). No note by the field (Logan
+      // 2026-12-08 02:43Z: "no disclusures next to password fields. add the note to the privacy page"); the Privacy page says it
+      (vault ? x.field('pw', 'Password', 'password', '', 'maxlength="200" autocomplete="new-password"' + (r.hasSecret ? ' placeholder="Kept. Type a new one to replace it"' : '')) +
+        (r.hasSecret ? '<p class="small tp-pwnote"><label><input type="checkbox" name="pwdel" value="1"> Remove the kept password</label></p>' : '') : '') +
+      (kind === 'reward' ? '<div class="two">' + x.field('tier', 'Status', 'text', r.tier || '', 'maxlength="30"') + x.field('bal', 'Points', 'number', r.bal || '', 'min="0" max="1000000000" step="1"') + '</div>' +
         '<div class="two">' + x.field('unit', 'Counted in', 'select', ['points', 'miles', 'nights', 'credits'].map(function (u) { return '<option' + (u === r.unit ? ' selected' : '') + '>' + u + '</option>'; }).join('')) + x.field('exp', 'Points expire (optional)', 'date', r.exp || '') + '</div>' : '') +
       x.field('note', 'Note (optional)', 'text', r.note || '', 'maxlength="120"'),   // Rewards Number, and no line under the form (Logan 2026-12-08 02:36Z)
       function (o) { var nm = clean(o.name, 60), m = String(o.member || '').trim(), d = m.replace(/[\s-]/g, '');
@@ -146,8 +178,13 @@
         if (/pass(word)?\s*[:=]/i.test(m + ' ' + (o.note || ''))) return 'Leave passwords out. They stay with the program or site.';
         var bal = o.bal ? Math.round(+o.bal) : 0; if (o.bal && !(bal >= 0 && bal <= 1e9)) return 'The balance is a whole number.';
         var rec = r.id ? r : { id: 'rw-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: kind, added: rNow() };
-        Object.assign(rec, { name: nm, cat: clean(catOf(nm) || (r.id && r.name === nm ? r.cat : '') || cat || r.cat || (kind === 'reward' ? rTab : 'Other'), 30), member: clean(m, 60), tier: clean(o.tier, 30), bal: bal || '', unit: kind === 'reward' ? clean(o.unit, 10) || 'points' : '', exp: /^\d{4}-\d{2}-\d{2}$/.test(o.exp || '') ? o.exp : '', note: clean(o.note, 120), at: rNow(), by: pid() });
-        if (!r.id) rList().push(rec); if (kind === 'reward') { if (rec.cat === CARD[0]) aTab = 'cards'; else { aTab = 'rewards'; rTab = rec.cat || rTab; } } else aTab = 'booking'; setTimeout(rSave, 0); return null; });
+        Object.assign(rec, { name: nm, cat: clean(catOf(nm) || (r.id && r.name === nm ? r.cat : '') || cat || r.cat || (kind === 'reward' ? rTab : 'Other'), 30), member: clean(m, 60), username: clean(o.username, 80), tier: clean(o.tier, 30), bal: bal || '', unit: kind === 'reward' ? clean(o.unit, 10) || 'points' : '', exp: /^\d{4}-\d{2}-\d{2}$/.test(o.exp || '') ? o.exp : '', note: clean(o.note, 120), at: rNow(), by: pid() });
+        if (!r.id) rList().push(rec);
+        // up to the account: the row, and the password sealed here first (never kept on this device, never sent readable)
+        var pw = vault ? String(o.pw || '') : '', box = document.querySelector('#dlg-form [name="pwdel"]'), drop = !!(box && box.checked) && !pw;
+        (pw ? seal(pw) : Promise.resolve(drop ? { secret: '', key: '' } : null)).then(function (sx) { var m2 = {}; if (sx) { m2[rec.id] = sx; rec.hasSecret = !!sx.secret; }
+          return rPush([rec], m2).then(function () { if (sx) rSave(); }); }).catch(function (e) { if (cloud.ready()) alertNote('Saved on this device, but not yet in your account: ' + e.message); });
+        if (kind === 'reward') { if (rec.cat === CARD[0]) aTab = 'cards'; else { aTab = 'rewards'; rTab = rec.cat || rTab; } } else aTab = 'booking'; setTimeout(rSave, 0); return null; });
     var b = document.getElementById('dlg-ok'); if (b) b.textContent = 'Save'; }
   // for Rova and the trip pages later: what the traveller belongs to, never the numbers in full
   TA.rewards = { list: function () { return rList().filter(function (r) { return !r.archived; }).map(function (r) { return { kind: r.kind, name: r.name, cat: r.cat, tier: r.tier, bal: r.bal, unit: r.unit, exp: r.exp, member: r.member ? '•••• ' + String(r.member).slice(-4) : '' }; }); } };
@@ -253,6 +290,10 @@
           call('/rest/v1/rpc/ta_profile_keep', { p_profile: id, p_own: t, p_at: t.updated }).catch(function () { /* tried again on the next change or sign-in */ });
           if (t.handle) call('/rest/v1/rpc/ta_profile_publish', { h: t.handle, card_public: card('public'), card_friends: card('friends'), p_profile: id, p_vis: visOut(t) }).catch(function () { /* tried again on the next change */ }); }, 1500); },
       mine: function () { return call('/rest/v1/rpc/ta_profile_mine', { p_profile: pid() }); },
+      // rewards programs and booking accounts kept with the account (2026-12-08): my rows up, my rows down (never a sealed password)
+      rewardsPut: function (rows) { return call('/rest/v1/rpc/ta_rewards_put', { p_profile: pid(), p_rows: rows }); },
+      rewardsMine: function () { return call('/rest/v1/rpc/ta_rewards_mine', { p_profile: pid() }); },
+      vault: function () { var v = C.vault; return on && v && /^[a-z0-9-]{4,40}$/.test(v.id || '') && typeof v.spki === 'string' && window.crypto && window.crypto.subtle ? v : null; },
       // a picture: the file goes to <account>/<profile>-<time>.jpg, then the profile row points at it (null: back to the emoji)
       upload: function (blob) { var id = pid(), uid = (sess() || JSON.parse(localStorage.getItem('ta.session') || '{}')).uid || '';
         if (!/^[0-9a-f-]{36}$/.test(uid)) return Promise.reject(new Error('Sign in again to add a picture.'));
@@ -402,7 +443,7 @@
     }
     if (tab === 'settings') { root.innerHTML = subNav() + settingsHtml(t); return; }
     if (tab === 'friends') { root.innerHTML = subNav() + friendsHtml(t, s); return; }
-    if (tab === 'accounts') { root.innerHTML = subNav() + accountsHtml(); return; }
+    if (tab === 'accounts') { rPull(); root.innerHTML = subNav() + accountsHtml(); return; }
     var c = viewAs === 'me' ? null : card(viewAs);
     var head = '<div class="tp-bar"><div class="tp-tools">' +
       '<label class="small">See it as <select data-tp="view">' + [['me', 'Me'], ['friends', 'A friend'], ['public', 'The public']].map(function (o) { return '<option value="' + o[0] + '"' + (viewAs === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
@@ -558,7 +599,7 @@
     else if (a === 'acct-tab') { rTab = b.dataset.c; draw(); }
     else if (a === 'acct-atab') { aTab = b.dataset.c; draw(); }
     else if (a === 'acct-edit') { var re = rList().filter(function (r) { return r.id === b.dataset.id; })[0]; if (re) acctDialog(re.kind, re); }
-    else if (a === 'acct-arch') { var ra = rList().filter(function (r) { return r.id === b.dataset.id; })[0]; if (ra) { ra.archived = !ra.archived; ra.at = rNow(); ra.by = pid(); rSave(); } }
+    else if (a === 'acct-arch') { var ra = rList().filter(function (r) { return r.id === b.dataset.id; })[0]; if (ra) { ra.archived = !ra.archived; ra.at = rNow(); ra.by = pid(); rSave(); rPush([ra]).catch(function () { /* goes up on the next visit */ }); } }
     else if (a === 'acct-show') { rArch = !rArch; draw(); }
     else if (a === 'export') { var x = document.getElementById('export-open'); if (x) x.click(); }
     else if (a === 'units') setUnits(b.dataset.u);
