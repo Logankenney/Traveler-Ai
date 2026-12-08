@@ -385,6 +385,14 @@
 :where(html[data-theme="dark"]) .rem-badge.late { background: #da626c; }
 :where(html[data-theme="dark"]) .cloud-shared { border: 1px dashed var(--rule, #352531); background: rgba(49,127,211,0.05); }
 :where(html[data-theme="dark"]) button.tp-avatar-btn:focus-visible { outline: 3px solid var(--accent); }
+:where(html[data-theme="dark"]) .pp-badge.has-photo::after { background: var(--accent); }
+:where(html[data-theme="dark"]) .pp-more { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .pp-ph-item figcaption { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .pa-lock, :where(html[data-theme="dark"]) .pp-ph .pa-lock { color: var(--fg-2); background: var(--bg-2); }
+:where(html[data-theme="dark"]) .pa-row { border-top: 1px dashed var(--rule); }
+:where(html[data-theme="dark"]) .pill.pa-due { background: #2c1f17; color: var(--warn); }
+:where(html[data-theme="dark"]) .pill.pa-late { background: var(--warn); color: #2c2029; }
+:where(html[data-theme="dark"]) .tp-papers { background: #2c2029; }
 /* spots.css */
 :where(html[data-theme="dark"]) .sp-stats span { color: var(--fg-2); }
 :where(html[data-theme="dark"]) .sp-mich { color: #f14c66; }
@@ -464,4 +472,6 @@
 /* the theme's own: the header's ground, and the drawn journey icons (navy on paper) lifted to read on night */
 :where(html[data-theme="dark"]) .site-header { background: rgba(21,16,25,.82); }
 :where(html[data-theme="dark"]) canvas.mi { filter: brightness(2.1) saturate(.85); }
-:where(html[data-theme="dark"]) .pp-book, :where(html[data-theme="dark"]) .pp-pop { --fg: #1d1622; --fg-2: #5a5060; --rule: rgba(29,22,34,.14); --bg: #f7f4f6; --bg-2: #efe9ee; color: var(--fg); }
+:where(html[data-theme="dark"]) .pp-book, :where(html[data-theme="dark"]) .pp-pop { --fg: #1d1622; --fg-2: #5a5060; --rule: rgba(29,22,34,.14); --bg: #f7f4f6; --bg-2: #efe9ee; color: var(--fg); color-scheme: light; }
+:where(html[data-theme="dark"]) .pp-book .btn, :where(html[data-theme="dark"]) .pp-pop .btn { background: var(--fg); color: #fff; }
+:where(html[data-theme="dark"]) .pp-book :is(select, input, textarea), :where(html[data-theme="dark"]) .pp-pop :is(select, input, textarea) { background: #fff; color: var(--fg); }
