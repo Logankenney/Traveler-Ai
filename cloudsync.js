@@ -33,7 +33,7 @@
         if (local && JSON.stringify(local) === JSON.stringify(rec)) { me.sent[r.kind + ':' + r.id] = stamp(r.kind, rec); return; }
         if (i >= 0) list[i] = rec; else list.push(rec); me.sent[r.kind + ':' + r.id] = stamp(r.kind, rec); n++;
       });
-      st.shared = Object.keys(shared).map(function (k) { return shared[k]; }).slice(0, 2000); keep(); alertAsks();
+      st.shared = Object.keys(shared).map(function (k) { return shared[k]; }).slice(0, 2000); keep(); alertAsks(); pushOn();
       if (n && pid() === p) TA.replace(db);
       return n;
     });
@@ -93,23 +93,34 @@
   function asks() { var now = new Date().toISOString(); return st.shared.filter(function (s) { var r = s.rec; return s.kind === 'items' && r && r.voteAsk && r.plan === 'idea' && !r.archived && /^\d{4}-/.test(String(r.voteBy || '')) && r.voteBy > now; }); }
   function tripOf(s) { return st.shared.filter(function (q) { return q.kind === 'trips' && q.owner === s.owner && q.profile_id === s.profile_id && q.id === s.rec.tripId; })[0]; }
   function when(iso) { try { return new Date(iso).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (e) { return String(iso).slice(0, 10); } }
+  function kindOf(s) { return s.rec.category === 'hotel' ? 'a stay' : /^(restaurant|food|drink|bar)$/.test(s.rec.category) ? 'a place to eat' : 'a plan'; }
   function askKey(s) { return s.owner + '|' + s.profile_id + '|' + s.id + '|' + s.rec.voteAt; }
   function alertAsks() { var seen = jget(SEEN + ':' + pid()) || [], fresh = asks().filter(function (s) { return seen.indexOf(askKey(s)) < 0; }); if (!fresh.length) return;
     jset(SEEN + ':' + pid(), seen.concat(fresh.map(askKey)).slice(-300));
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
-    fresh.slice(0, 3).forEach(function (s) { var t = tripOf(s); try { new Notification('Traveler Ai · vote on a stay', { body: (s.rec.byName || 'Someone') + ' asks you to vote on ' + (s.rec.name || 'a stay') + (t ? ' for ' + (t.rec.name || 'the trip') : '') + ' by ' + when(s.rec.voteBy) + '.', tag: 'ta-vote-' + s.id }); } catch (e) { } }); }
+    fresh.slice(0, 3).forEach(function (s) { var t = tripOf(s); try { new Notification('Traveler Ai · vote on ' + kindOf(s), { body: (s.rec.byName || 'Someone') + ' asks you to vote on ' + (s.rec.name || kindOf(s)) + (t ? ' for ' + (t.rec.name || 'the trip') : '') + ' by ' + when(s.rec.voteBy) + '.', tag: 'ta-vote-' + s.id }); } catch (e) { } }); }
   function voteBox() { var a = asks(); if (!a.length) return ''; var mine = jget(MINE + ':' + pid()) || {};
     return '<div class="cloud-votes"><h4>Votes for you</h4>' + (('Notification' in window) && Notification.permission === 'default' ? '<button type="button" class="link small" data-cv-alerts>Alert me when I am asked</button>' : '') + a.map(function (s, n) { var t = tripOf(s), m = mine[askKey(s)];
       return '<div class="item" data-cv="' + n + '"><b>' + esc(s.rec.name || 'A stay') + '</b><br><span class="meta">' + esc([t && t.rec.name, s.rec.byName ? 'asked by ' + s.rec.byName : '', 'vote by ' + when(s.rec.voteBy)].filter(Boolean).join(' · ')) + '</span>' +
         '<div class="sp-votes" role="group" aria-label="Votes">' + [[1, '👍'], [0, '🤔'], [-1, '👎']].map(function (q) { return '<button type="button" class="pill' + (m && m.v === q[0] ? ' current' : '') + '" aria-pressed="' + !!(m && m.v === q[0]) + '" data-cv-vote="' + q[0] + '">' + q[1] + '</button>'; }).join('') + '</div>' +
-        '<form class="cloud-alt" data-cv-alt><input name="alt" maxlength="80" placeholder="Suggest another stay" aria-label="Suggest another stay" value="' + esc(m && m.alt || '') + '"><button class="btn small ghost">Suggest</button></form><span class="small" aria-live="polite" data-cv-msg></span></div>'; }).join('') + '</div>'; }
+        '<form class="cloud-alt" data-cv-alt><input name="alt" maxlength="80" placeholder="Suggest another ' + kindOf(s).replace(/^an? /, '') + '" aria-label="Suggest another ' + kindOf(s).replace(/^an? /, '') + '" value="' + esc(m && m.alt || '') + '"><button class="btn small ghost">Suggest</button></form><span class="small" aria-live="polite" data-cv-msg></span></div>'; }).join('') + '</div>'; }
   function castVote(box, el, alt) { var it = el.closest('[data-cv]'), s = it && asks()[+it.dataset.cv], msg = it && it.querySelector('[data-cv-msg]'); if (!s) return; var mine = jget(MINE + ':' + pid()) || {}, k = askKey(s), m = mine[k] || {};
     if (alt != null) { alt = String(alt).trim().slice(0, 80); if (!alt) return;
-      var dup = st.shared.some(function (q) { return q.kind === 'items' && q.owner === s.owner && q.profile_id === s.profile_id && q.rec && q.rec.tripId === s.rec.tripId && q.rec.category === 'hotel' && !q.rec.archived && String(q.rec.name || '').toLowerCase() === alt.toLowerCase(); });
+      var dup = st.shared.some(function (q) { return q.kind === 'items' && q.owner === s.owner && q.profile_id === s.profile_id && q.rec && q.rec.tripId === s.rec.tripId && q.rec.category === s.rec.category && !q.rec.archived && String(q.rec.name || '').toLowerCase() === alt.toLowerCase(); });
       if (dup) { if (msg) msg.textContent = alt + ' is already an option.'; return; } m.alt = alt; if (m.v == null) m.v = 0; }
     else m.v = +el.dataset.cvVote;
     rpc('ta_vote', { p_profile: s.profile_id, p_trip: s.rec.tripId, p_item: s.id, p_vote: m.v, p_note: m.alt ? 'Instead: ' + m.alt : '', p_as: pid(), p_owner: s.owner }).then(function () {
       mine[k] = m; jset(MINE + ':' + pid(), mine); paintShared(); var b2 = document.querySelector('[data-cv="' + it.dataset.cv + '"] [data-cv-msg]'); if (b2) b2.textContent = alt != null ? 'Sent your suggestion.' : 'Your vote is in.'; }, function (e) { if (msg) msg.textContent = e.message; }); }
+  function canPush() { return signedIn() && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && Notification.permission === 'granted' && location.protocol === 'https:'; }
+  function keyBytes(k) { var t = atob(String(k).replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((String(k).length + 3) % 4)), u = new Uint8Array(t.length); for (var i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; }
+  function pushFn(method, body) { return A.fresh().then(function (s) { if (!s) throw new Error('Sign in first.'); return A.call('/functions/v1/vote-push', { method: method, body: body }, s.token); }); }
+  function pushOn() { if (!canPush()) return Promise.resolve(false); var me = pid();
+    return navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription().then(function (sub) { return sub || pushFn('GET').then(function (d) {
+      if (!d || !d.publicKey) throw new Error('Alerts are not ready yet.'); return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(d.publicKey) }); }); }); })
+      .then(function (sub) { var j = sub.toJSON(), k = j.endpoint + '|' + me; if (st.push === k) return true;
+        return rpc('ta_push_subscribe', { p_profile: me, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth }).then(function () { st.push = k; keep(); return true; }); })
+      .catch(function () { return false; }); }
+  function askPush(tripId, itemId) { if (!signedIn()) return Promise.resolve(null); return syncNow().catch(function () { }).then(function () { return pushFn('POST', { profile: pid(), tripId: tripId, itemId: itemId }); }).catch(function () { return null; }); }
   function paintShared() {
     var list = document.getElementById('trip-list'); if (!list) return;
     var box = document.getElementById('cloud-shared'); if (box) box.remove();
@@ -117,7 +128,7 @@
     var vb = voteBox(); if (!trips.length && !loose.length && !vb) return;
     box = document.createElement('div'); box.id = 'cloud-shared'; box.className = 'cloud-shared';
     box.addEventListener('click', function (ev) { var b = ev.target.closest('[data-cv-vote], [data-cv-alerts]'); if (!b) return;
-      if (b.hasAttribute('data-cv-alerts')) { Notification.requestPermission().then(paintShared, function () { }); return; } castVote(box, b); });
+      if (b.hasAttribute('data-cv-alerts')) { Notification.requestPermission().then(function () { paintShared(); return pushOn(); }, function () { }); return; } castVote(box, b); });
     box.addEventListener('submit', function (ev) { var f = ev.target.closest('[data-cv-alt]'); if (!f) return; ev.preventDefault(); castVote(box, f, f.elements.namedItem('alt').value); });
     box.innerHTML = vb + (trips.length || loose.length ? '<h4>Shared with you</h4>' : '') + trips.map(function (t) {
       var parts = st.shared.filter(function (s) { return s.owner === t.owner && s.profile_id === t.profile_id && s.rec && s.rec.tripId === t.id; });
@@ -138,6 +149,7 @@
       X().openDialog('Trip invite', body, function () {
         if (d.status !== 'pending') { sessionStorage.removeItem('ta.invite'); return; }
         if (!signedIn()) { A.signIn(); return; }
+        if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(pushOn, function () { });
         rpc('ta_invite_accept', { token: tok, p_profile: pid() }).then(function () { sessionStorage.removeItem('ta.invite'); X().say && X().say('You joined the trip.'); return syncNow(); }, function (e) { X().say && X().say(e.message); });
       });
     }, function () { });
@@ -151,6 +163,7 @@
     tipMark: function (id, what) { if (!/^(shown|opened|planned|dismissed)$/.test(what) || !/^\d{1,18}$/.test(String(id))) return Promise.resolve(null);
       var b = {}; b[what] = new Date().toISOString();
       return A.fresh().then(function (s) { if (!s) return null; return A.call('/rest/v1/ta_profile_tips?id=eq.' + id, { method: 'PATCH', body: b, headers: { Prefer: 'return=minimal' } }, s.token); }); },
+    pushOn: pushOn, askPush: askPush,
     vote: function (tripId, itemId, vote, note, o) { o = o || {}; return rpc('ta_vote', { p_profile: o.profile || pid(), p_trip: tripId, p_item: itemId, p_vote: vote == null ? null : vote, p_note: note || '', p_as: pid(), p_owner: o.owner || null }); },
     votes: function (tripId, o) { o = o || {}; return rpc('ta_trip_votes', { p_profile: o.profile || pid(), p_trip: tripId, p_owner: o.owner || null }); },
     balances: function (tripId, o) { o = o || {}; return syncNow().catch(function () {}).then(function () { return rpc('ta_trip_balances', { p_profile: o.profile || pid(), p_trip: tripId, p_owner: o.owner || null }); }); },

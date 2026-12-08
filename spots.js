@@ -54,13 +54,18 @@
   function votesOn(t, i) { var G = TA.group; if (!G || !i.voteAsk || !G.votable(t) || !G.votesOf) return null; var n = G.tally(G.votesOf(t.id, i.id)), c = (cvotes[t.id] || {}).rows || {}, r = c[i.id], m = G.votesOf(t.id, i.id)[me()];
     if (r) { ['up', 'maybe', 'down'].forEach(function (k, j) { var v = 1 - j; n[k] = Math.max(0, n[k] + (+r[k] || 0) - (r.mine === v ? 1 : 0) - (m === v && r.mine != null ? 1 : 0)); }); n.score = n.up - n.down; } return n; }
   var VBY = [[1, 'within a day'], [2, 'within 2 days'], [3, 'within 3 days'], [7, 'within a week']], cvotes = {};
+  function voteNote(t, i) { return goers(t) ? 'Everyone on the trip is asked to vote by ' + byWhen(i.voteBy) + '.' : 'Added. Nobody has accepted the trip invite yet.'; }
   function goers(t) { return (t.invites || []).filter(function (q) { return q.status === 'joined' || q.status === 'accepted'; }).length; }
   function voteOpen(i) { return !i.voteBy || i.voteBy > new Date().toISOString(); }
-  function askVote(i, days) { var now = new Date(); i.voteAsk = true; i.voteAt = now.toISOString(); i.voteBy = new Date(now.getTime() + (days || 2) * 864e5).toISOString(); i.updated = i.voteAt; }
+  function askVote(i, days) { var now = new Date(); i.voteAsk = true; i.voteAt = now.toISOString(); i.voteBy = new Date(now.getTime() + (days || 2) * 864e5).toISOString(); i.updated = i.voteAt;
+    setTimeout(function () { if (TA.cloud && TA.cloud.askPush) TA.cloud.askPush(i.tripId, i.id); }, 0); }
   function byWhen(iso) { var d = new Date(iso), p2 = function (v) { return (v < 10 ? '0' : '') + v; }; return shortDay(d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate())) + ', ' + ampm(p2(d.getHours()) + ':' + p2(d.getMinutes())); }
   function cloudVotes(t) { var C = TA.cloud, c = cvotes[t.id] = cvotes[t.id] || { at: 0, rows: null }; if (!C || !C.votes || !(TA.signedIn && TA.signedIn()) || Date.now() - c.at < 60000) return; c.at = Date.now();
     C.votes(t.id).then(function (rows) { var o = {}; (Array.isArray(rows) ? rows : []).forEach(function (r) { if (r && r.item_id) o[r.item_id] = r; }); var was = JSON.stringify(c.rows); c.rows = o; if (JSON.stringify(o) !== was && cur === t.id) show(cur); }, function () { }); }
-  function proposals(t, i) { var r = ((cvotes[t.id] || {}).rows || {})[i.id], have = stayItems(t).map(function (q) { return String(q.name || '').toLowerCase(); });
+  function voteBySel() { return '<select name="voteBy" class="sp-voteby" aria-label="Vote by">' + VBY.map(function (q) { return '<option value="' + q[0] + '"' + (q[0] === 2 ? ' selected' : '') + '>' + q[1] + '</option>'; }).join('') + '</select>'; }
+  function voteLine(t, i, e) { return (i.plan === 'idea' && i.voteBy ? '<br><span class="sp-tag">' + (voteOpen(i) ? 'Vote by ' + e(byWhen(i.voteBy)) : 'Voting closed') + '</span>' : '') +
+    proposals(t, i).map(function (q, j) { return '<br><span class="small">' + e(q.who) + ' suggests ' + e(q.name) + '</span>' + (q.have ? '' : ' <button type="button" class="link small" data-sp-propose="' + j + '">Add as option</button>'); }).join(''); }
+  function proposals(t, i) { var r = ((cvotes[t.id] || {}).rows || {})[i.id], have = X().db.items.filter(function (q) { return q.tripId === t.id && q.category === i.category && !q.archived; }).map(function (q) { return String(q.name || '').toLowerCase(); });
     return (r && Array.isArray(r.voters) ? r.voters : []).map(function (v) { var m = /^Instead: (.{1,80})$/.exec(String(v.note || '')); return m ? { who: String(v.who || 'A traveller'), name: m[1].trim(), have: have.indexOf(m[1].trim().toLowerCase()) >= 0 } : null; }).filter(Boolean); }
   function score(t, i) { var n = votesOn(t, i); return n ? n.up * 2 + n.maybe - n.down * 2 : 0; }
 
@@ -305,8 +310,7 @@
         (isSug || idea ? '' : ' <span class="sp-tag on">✓ Chosen</span>') + (i === low ? ' <span class="sp-tag">Lowest price</span>' : '') + (i === close ? ' <span class="sp-tag">Closest</span>' : '') +
         (isSug ? '<br><span class="small">Rova suggests' + (i.why ? ': ' + e(i.why) : '') + '</span>'
           : '<br><span class="small">' + kq[1] + ' ' + kq[2] + ' · ' + e(whoName(t, i.by)) + ' · ' + e(shortDay(i.date)) + ' to ' + e(shortDay(i.endDate || addDays(i.date, 1))) + ' · ' + nightsWord(nn) + (v && (v.up || v.down || v.maybe) ? ' · 👍 ' + v.up + ' 👎 ' + v.down : '') + (pinned(i) ? '' : ' · no map pin') + '</span>' +
-            (idea && i.voteBy ? '<br><span class="sp-tag">' + (voteOpen(i) ? 'Vote by ' + e(byWhen(i.voteBy)) : 'Voting closed') + '</span>' : '') +
-            (isSug ? '' : proposals(t, i).map(function (q, j) { return '<br><span class="small">' + e(q.who) + ' suggests ' + e(q.name) + '</span>' + (q.have ? '' : ' <button type="button" class="link small" data-sp-propose="' + j + '">Add as option</button>'); }).join('')) +
+            voteLine(t, i, e) +
             (i.notes ? '<br><span class="small">' + e(i.notes) + '</span>' : '') +
             (idea && up ? (i.voteAsk ? (!voteOpen(i) ? '' : '<div class="sp-votes" role="group" aria-label="Votes">' + [[1, '👍'], [0, '🤔'], [-1, '👎']].map(function (q) { return '<button type="button" class="pill" data-sp-vote="' + q[0] + '">' + q[1] + '</button>'; }).join('') + '</div>') : mine(i) ? '<br><button type="button" class="link small" data-sp-ask>Ask the group to vote</button>' : '') : '')) + '</td>' +
         '<td>' + (km != null ? fmtDist(km) : isSug ? '<span class="small">–</span>' : pending.pinFor === i.id ? '<span class="small">📍 Now tap the map where it is</span>' : '<button type="button" class="link small" data-sp-pinrow>Pin it on the map</button>') + '</td>' +
@@ -341,7 +345,7 @@
       '<label class="sp-f">Note (optional)<input name="notes" placeholder="Breakfast included, free cancellation until…" maxlength="200" value="' + e(dr.notes || '') + '"></label>' +
       '<p class="small sp-stay-sum" data-sp-staysum aria-live="polite">' + e(staySum(t, d, { nights: nights, nightly: dr.nightly, kind: kd })) + '</p>' +
       '<span class="small" data-sp-pinnote>' + (pending.pin ? '📍 Pinned on the map' : (pending.note ? e(pending.note) : 'Tap the map to pin it')) + '</span>' +
-      '<span class="sp-fill-btns"><button class="btn small">Add option</button><button type="button" class="btn small ghost" data-sp-stayvote>Ask for vote</button><select name="voteBy" class="sp-voteby" aria-label="Vote by">' + VBY.map(function (q) { return '<option value="' + q[0] + '"' + (q[0] === 2 ? ' selected' : '') + '>' + q[1] + '</option>'; }).join('') + '</select></span></form></div>' +
+      '<span class="sp-fill-btns"><button class="btn small">Add option</button><button type="button" class="btn small ghost" data-sp-stayvote>Ask for vote</button>' + voteBySel() + '</span></form></div>' +
       '<div class="sp-opts-wrap"><table class="sp-opts"><thead><tr><th scope="col">Stay</th><th scope="col">From the centre</th><th scope="col">Ways there</th><th scope="col">Cost</th><th scope="col">Google</th><th scope="col">Timing tips</th><th scope="col">Booking</th></tr></thead><tbody>' +
       opts.map(function (i) { return row(i, false); }).join('') + sug.map(function (g, n) { return row(g, true, n); }).join('') +
       (busy ? '<tr><td colspan="7" class="small">Looking for stays nearby…</td></tr>' : !opts.length && !sug.length ? '<tr><td colspan="7" class="small">No options yet.</td></tr>' : '') + '</tbody></table></div></section>'; }
@@ -421,12 +425,13 @@
     var own = suggest(t, ty), have = {}; own.forEach(function (g) { have[g.name.toLowerCase()] = 1; });
     var taken = {}; spotsOf(t, true).forEach(function (i) { taken[i.name.toLowerCase()] = 1; });
     return own.concat(nearby(ty, fillCenter(t, d)).filter(function (g) { return !have[g.name.toLowerCase()] && !taken[g.name.toLowerCase()]; })).slice(0, 6); }
-  function fillPanel(t, p, k) { var x = X(), e = x.esc, d = pending.date, s = pending.slot, tys = slotTypes(s), ty = BY[pending.type] && tys.indexOf(BY[pending.type]) >= 0 ? BY[pending.type] : tys[0];
+  function fillPanel(t, p, k) { cloudVotes(t); var x = X(), e = x.esc, d = pending.date, s = pending.slot, tys = slotTypes(s), ty = BY[pending.type] && tys.indexOf(BY[pending.type]) >= 0 ? BY[pending.type] : tys[0];
     var sug = fillSug(t, ty, d), opts = optionsOf(t, d, s), hotel = stayOn(t, d), dr = pending.draft || {};
     var hp = hotel ? (pinned(hotel) ? ['', +hotel.lat, +hotel.lon] : hotel.place && x.place(hotel.place) || x.place(t.destination)) : null;
     var row = function (i, isSug, n) { var km = hotel ? gap(hotel, i) : null, wy = ways(km), fh = wy.length ? wy[0][2] : null, c = isSug ? '' : colorOf(t, i.by), v = isSug ? null : votesOn(t, i);
       return '<tr' + (isSug ? ' class="sug"' : ' data-sp-row="' + e(i.id) + '"') + '><td><span class="sp-dot' + (isSug ? ' sug' : '') + '"' + (c ? ' style="--c:' + c + '"' : '') + ' aria-hidden="true"></span> <b>' + e(i.name) + '</b>' + (isSug ? '' : michBadge(i)) +
-        (isSug ? '<br><span class="small">Rova suggests' + (i.why ? ': ' + e(i.why) : '') + '</span>' : '<br><span class="small">' + e(whoName(t, i.by)) + (i.plan === 'idea' ? '' : ' · <b>Chosen</b>') + (v && (v.up || v.down || v.maybe) ? ' · 👍 ' + v.up + ' 👎 ' + v.down : '') + (pinned(i) ? '' : ' · no map pin') + '</span>') + '</td>' +
+        (isSug ? '<br><span class="small">Rova suggests' + (i.why ? ': ' + e(i.why) : '') + '</span>' : '<br><span class="small">' + e(whoName(t, i.by)) + (i.plan === 'idea' ? '' : ' · <b>Chosen</b>') + (v && (v.up || v.down || v.maybe) ? ' · 👍 ' + v.up + ' 👎 ' + v.down : '') + (pinned(i) ? '' : ' · no map pin') + '</span>' + voteLine(t, i, e) +
+          (i.plan === 'idea' && i.voteAsk && voteOpen(i) && TA.group && TA.group.votable(t) ? '<div class="sp-votes" role="group" aria-label="Votes">' + [[1, '👍'], [0, '🤔'], [-1, '👎']].map(function (q) { return '<button type="button" class="pill" data-sp-vote="' + q[0] + '">' + q[1] + '</button>'; }).join('') + '</div>' : '')) + '</td>' +
         '<td>' + (!hotel ? '<span class="small">Add a stay to see this</span>' : fh != null ? fmtMin(fh) + ' · ' + fmtDist(km) : '<span class="small">Pin both on the map</span>') + '</td>' +
         '<td>' + (wy.length ? wy.map(function (w) { return '<span class="sp-way" title="' + w[1] + ', an estimated one-way fare">' + w[0] + ' ' + fmtMin(w[2]) + ' <span class="small">(' + w[3] + ')</span></span>'; }).join(' ') : '<span class="small">–</span>') + '</td>' +
         (function () { var pr = price(i, ty); return '<td class="sp-cost">' + (isSug ? (pr ? '<span title="' + (pr.est ? 'An estimate' : '') + '">' + dollars(pr.n) + '</span>' + (pr.est ? ' <span class="small">est.</span>' : '') : '–')
@@ -443,8 +448,8 @@
       '<p class="small sp-map-key"><span class="sp-key"><span class="sp-dot sug"></span> Rova\'s suggestions</span> ' + legend + ' <span class="sp-key">🏨 ' + (hotel ? e(hotel.name) + (pinned(hotel) ? '' : ' (no pin: shown at the city centre)') : 'no stay that night') + '</span>' + (sug.some(function (g) { return g.from === 'osm'; }) ? ' <span class="sp-key small">Places © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</span>' : '') + (mich.on && MEAL.test(ty.id) ? ' <span class="sp-key small">Michelin stars filter on: only starred places are suggested' + (sug.length ? '' : ', and none is within ' + fmtDist((TA.michelin && TA.michelin.km) || 40) + ' of this day') + '</span>' : '') + '</p></div>' +
       '<form class="sp-fill-f" data-sp-addslot><select name="type" data-sp-ptype aria-label="Kind of spot">' + tys.map(function (y) { return '<option value="' + y.id + '"' + (y === ty ? ' selected' : '') + '>' + y.icon + ' ' + e(y.label) + '</option>'; }).join('') + '</select>' +
       '<input name="name" placeholder="Name" maxlength="80" required aria-label="Name" value="' + e(dr.name || '') + '"><input name="place" placeholder="Place (optional)" maxlength="120" aria-label="Place" value="' + e(dr.place || '') + '"><input name="url" placeholder="Link (optional)" maxlength="300" aria-label="Link" value="' + e(dr.url || '') + '">' +
-      '<span class="small" data-sp-pinnote>' + (pending.pin ? '📍 Pinned on the map' : 'Tap the map to pin it') + '</span>' +
-      '<span class="sp-fill-btns"><button class="btn small">Add option</button><button type="button" class="btn small ghost" data-sp-addpick>Add and choose</button></span></form></div>' +
+      '<span class="small" data-sp-pinnote>' + (pending.pin ? '📍 Pinned on the map' : (pending.note ? e(pending.note) : 'Tap the map to pin it')) + '</span>' +
+      '<span class="sp-fill-btns"><button class="btn small">Add option</button><button type="button" class="btn small ghost" data-sp-addvote>Ask for vote</button>' + voteBySel() + '</span></form></div>' +
       goStrip(t, p, k, s) + '<div class="sp-opts-wrap"><table class="sp-opts"><thead><tr><th scope="col">Option</th><th scope="col">From the hotel</th><th scope="col">Ways there</th><th scope="col">Cost</th><th scope="col">Google</th><th scope="col">Timing tips</th><th scope="col">Booking</th></tr></thead><tbody>' +
       opts.map(function (i) { return row(i, false); }).join('') + sug.map(function (g, n) { return row(g, true, n); }).join('') +
       (!opts.length && !sug.length ? '<tr><td colspan="7" class="small">No options yet.</td></tr>' : '') +
@@ -618,7 +623,7 @@
     if (pending && pending.slot === 'stay') { var sfm = wrap.querySelector('.sp-fill [data-sp-addstay]'), nts = sfm ? +sfm.elements.namedItem('nights').value || 1 : 1, si = item(b);
       if (b.dataset.spStaysug != null) { var sg = staySug(t, pending.date)[+b.dataset.spStaysug]; if (!sg) return; var pk = !!b.dataset.pick; keepDraft(); addStay(t, sg, nts, pk); if (pk) pending = null; return done(); }
       if (b.hasAttribute('data-sp-stayvote')) { if (!sfm || !sfm.reportValidity()) return; var vi = addStay(t, stayVals(sfm), nts, false); if (!vi) return; askVote(vi, +sfm.elements.namedItem('voteBy').value || 2);
-        var vv = stayVals(sfm); pending.pin = null; pending.draft = { nights: vv.nights, kind: vv.kind }; pending.note = goers(t) ? 'Everyone on the trip is asked to vote by ' + byWhen(vi.voteBy) + '.' : 'Added. Nobody has accepted the trip invite yet.'; return done(); }
+        var vv = stayVals(sfm); pending.pin = null; pending.draft = { nights: vv.nights, kind: vv.kind }; pending.note = voteNote(t, vi); return done(); }
       if (si && si.category === 'hotel' && b.dataset.spPropose != null) { var pq = proposals(t, si)[+b.dataset.spPropose]; if (!pq || pq.have) return; var po = pending; pending = { date: si.date, slot: 'stay', type: '' };
         var pn = addStay(t, { name: pq.name, kind: 'hotel' }, stayNights(si), false); pending = po; if (pn) { pn.notes = ('Suggested by ' + pq.who).slice(0, 200); if (goers(t)) askVote(pn, 2); } return done(); }
       if (si && si.category === 'hotel' && b.hasAttribute('data-sp-pinrow')) { keepDraft(); pending.pinFor = si.id; show(cur); var mp = wrap.querySelector('#sp-map-slot'); if (mp && mp.scrollIntoView) mp.scrollIntoView({ block: 'nearest' }); return; }
@@ -628,7 +633,9 @@
     if (b.dataset.spStayopen) { pending = view === 'days' && pending && pending.date === b.dataset.spStayopen && pending.slot === 'stay' ? null : { date: b.dataset.spStayopen, slot: 'stay', type: '' }; view = 'days'; return show(cur); }
     if (b.dataset.spPsug != null && pending) { var f1 = wrap.querySelector('[data-sp-addslot]'), ty1 = f1 && BY[f1.elements.namedItem('type').value], g1 = ty1 && fillSug(t, ty1, pending.date)[+b.dataset.spPsug];
       if (g1) { var n1 = addSpot(t, ty1, Object.assign({}, g1, { pick: false })); if (n1) { n1.date = pending.date; n1.slot = pending.slot; if (g1.hours) n1.hours = g1.hours; done(); } } return; }
-    if (b.hasAttribute('data-sp-addpick')) { var f2 = b.closest('form'); if (f2 && f2.reportValidity()) addOption(t, f2, true); return; }
+    if (b.hasAttribute('data-sp-addvote')) { var f2 = b.closest('form'); if (!f2 || !f2.reportValidity()) return; var av = addOption(t, f2, false, +f2.elements.namedItem('voteBy').value || 2); if (av) { pending.note = voteNote(t, av); done(); } return; }
+    if (i && b.dataset.spPropose != null && typeOf(i)) { var pp = proposals(t, i)[+b.dataset.spPropose]; if (!pp || pp.have) return; var ns = addSpot(t, typeOf(i), { name: pp.name, notes: 'Suggested by ' + pp.who });
+      if (ns) { ns.date = i.date; ns.slot = i.slot; if (goers(t)) askVote(ns, 2); } return done(); }
     if (b.hasAttribute('data-sp-copy')) { var txt = text(t); if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(function () {}); return; }
     if (!i) return;
     if (b.hasAttribute('data-sp-pick')) { delete i.plan; return done(); }
@@ -650,9 +657,10 @@
     if (el.hasAttribute('data-sp-day')) i.date = el.value; else if (el.hasAttribute('data-sp-slot')) i.slot = el.value;
     else if (el.hasAttribute('data-sp-reserve')) { i.reserve = el.value; if (el.value === 'needed' && !i.reserveBy && i.date) i.reserveBy = addDays(i.date, -((suggestBooking(i) || {}).days || 3)); } else return;
     if (i.date && !i.slot) i.slot = typeOf(i).slots[0]; done(); }
-  function addOption(t, f, choose) { var ty = BY[f.elements.namedItem('type').value]; if (!ty || !pending) return;
-    var ni = addSpot(t, ty, { name: f.elements.namedItem('name').value, place: f.elements.namedItem('place').value, url: (f.elements.namedItem('url') || {}).value, pick: choose }); if (!ni) return;
-    ni.date = pending.date; ni.slot = pending.slot; if (pending.pin) { ni.lat = pending.pin[0]; ni.lon = pending.pin[1]; } pending.pin = null; pending.draft = null; if (choose) pending = null; done(); }
+  function addOption(t, f, choose, days) { var ty = BY[f.elements.namedItem('type').value]; if (!ty || !pending) return null;
+    var ni = addSpot(t, ty, { name: f.elements.namedItem('name').value, place: f.elements.namedItem('place').value, url: (f.elements.namedItem('url') || {}).value, pick: choose }); if (!ni) return null;
+    ni.date = pending.date; ni.slot = pending.slot; if (pending.pin) { ni.lat = pending.pin[0]; ni.lon = pending.pin[1]; } pending.pin = null; pending.draft = null; pending.note = '';
+    if (days) { askVote(ni, days); return ni; } if (!choose && goers(t) && TA.group && TA.group.votable(t)) ni.voteAsk = true; if (choose) pending = null; done(); return ni; }
   function onSubmit(ev) { var rf = ev.target.closest('[data-sp-rowform]');
     if (rf) { ev.preventDefault(); var rt = tripOf(cur); if (!rt) return; var rid = rf.getAttribute('data-sp-rowform'), rl = String(rf.elements.namedItem('label').value || '').trim().slice(0, 24), re = rf.elements.namedItem('time'), rtm = re ? re.value : '', rv = rowsOf(rt);
       if (!rl || (re && !/^([01]\d|2[0-3]):[0-5]\d$/.test(rtm))) return;
