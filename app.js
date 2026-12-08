@@ -49,7 +49,7 @@
   function addSub(map, i, list) { var s = subOf(i, list); if (s) { map[s.id] = map[s.id] || {}; addTo(map[s.id], i.currency, num(i.cost), i.date); } }
   function subTotals(map, list, trip) { return (list || subs()).filter(function (s) { return map[s.id]; }).map(function (s) { return '<span>' + esc(s.icon) + ' ' + esc(s.label) + ' <b>' + esc(moneyList(map[s.id], trip)) + '</b></span>'; }).join(''); }
 
-  var EXTRA = ['reminders', 'checks', 'settings', 'wishes', 'settles'];
+  var EXTRA = ['reminders', 'checks', 'settings', 'wishes', 'settles', 'mapUse'];
   function blank() { return { version: 1, trips: [], legs: [], items: [], reminders: [], checks: [], settings: [], wishes: [], settles: [] }; }
   function valid(d) { return d && typeof d === 'object' && Array.isArray(d.trips) && Array.isArray(d.legs) && Array.isArray(d.items); }
   function norm(d) { EXTRA.forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; }); return d; }
@@ -234,7 +234,33 @@
               else { inv.status = 'sent'; inv.sent = today(); delete inv.link; } },
             function (e) { var m = String((e && e.message) || e); inv.status = /sign in/i.test(m) ? 'waiting' : 'failed'; inv.error = m.slice(0, 120); })
       .then(function () { if (done) done(); }); }
-  var sendingWaiting = false;
+  function invitePill(i) { var st = INV[i.status === 'accepted' ? 'joined' : i.status] || INV.waiting; return '<span class="pill ' + st[1] + '"' + (i.error ? ' title="' + esc(i.error) + '"' : '') + '>' + st[0] + '</span>'; }
+  function invitedList(t) { var inv = t.invites || [];
+    return inv.slice(0, 6).map(function (i) { return '<li><span class="ti-who">' + esc(String(i.name || i.handle || i.email || '').replace(/^@/, '').slice(0, 60)) + '</span>' + invitePill(i) + '</li>'; }).join('') +
+      (inv.length > 6 ? '<li><button type="button" class="link" id="invite-more">' + (inv.length - 6) + ' more</button></li>' : ''); }
+  function invitedBox(t) { return '<div class="trip-invite"><button type="button" class="btn small" id="invite-trip">Invite</button><ul class="trip-invited" id="trip-invited">' + invitedList(t) + '</ul></div>'; }
+  function invitedPaint(t) { var ul = $('#trip-invited'); if (ul && openTrip === t.id) ul.innerHTML = invitedList(t); }
+  function inviteDialog(t) { if (!t) return; t.invites = t.invites || [];
+    openDialog('Invite to ' + (t.name || 'the trip'), '<div class="field"><div class="invite-add"><input id="invite-email" type="email" maxlength="120" placeholder="friend@example.com" aria-label="Friend\'s email">' +
+      '<button type="button" class="btn small" id="invite-send">Invite</button></div><ul class="invites" id="invites">' + t.invites.map(inviteRow).join('') + '</ul></div>',
+      function () { if ($('#invite-email').value.trim()) { add(); return $('#dlg-err').textContent || null; } });
+    function row(inv) { var li = $('#invites') && $('#invites').querySelector('li[data-email="' + inv.email.replace(/["\\]/g, '') + '"]'); if (li && t.invites.indexOf(inv) >= 0) li.outerHTML = inviteRow(inv); }
+    function add() { var inp = $('#invite-email'), email = inp.value.trim().toLowerCase(), inv = t.invites.filter(function (i) { return i.email === email; })[0], TV = window.TravelerAi.traveler, sent = null;
+      if (!EMAIL.test(email)) { $('#dlg-err').textContent = 'That email address does not look right.'; inp.focus(); return; }
+      if (!inv && t.invites.length >= MAX_INVITES) { $('#dlg-err').textContent = 'A trip can have up to ' + MAX_INVITES + ' invites.'; return; }
+      $('#dlg-err').textContent = ''; inp.value = '';
+      if (!inv) { inv = { email: email, status: 'waiting', invited: today(), profile: '' }; t.invites.push(inv); $('#invites').insertAdjacentHTML('beforeend', inviteRow(inv)); }
+      if (TV && TV.invite) { try { sent = TV.invite(t.id, email); } catch (e) { } } if (sent && sent.id) inv.profileInvite = String(sent.id);
+      save(); sendInvite(t, inv, function () { row(inv); invitedPaint(t); if (inv.status !== 'sending') save(); }); }
+    $('#invite-send').addEventListener('click', add);
+    $('#invite-email').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+    $('#invites').addEventListener('click', function (e) { var li = e.target.closest('li'), em = li && li.getAttribute('data-email'), inv = t.invites.filter(function (i) { return i.email === em; })[0];
+      if (e.target.closest('[data-invite-signin]')) { if (window.TravelerAi.account) window.TravelerAi.account.signIn(); return; }
+      if (!inv) return;
+      if (e.target.closest('[data-invite-retry]')) { $('#invite-email').value = inv.email; add(); return; }
+      if (e.target.closest('[data-invite-copy]') && inv.link) { var cb = navigator.clipboard; (cb ? cb.writeText(inv.link) : Promise.reject()).then(function () { e.target.textContent = 'Copied'; }, function () { window.prompt('Copy the invite link', inv.link); }); return; }
+      if (e.target.closest('[data-invite-del]')) { t.invites = t.invites.filter(function (i) { return i !== inv; }); li.remove(); save(); invitedPaint(t); } }); }
+  var sendingWaiting = false, invitesAsked = 0;
   function sendWaiting() {
     var TA = window.TravelerAi; if (sendingWaiting || DEMO || !TA.sendInvite || !(TA.signedIn && TA.signedIn())) return;
     var todo = []; db.trips.forEach(function (t) { (t.invites || []).forEach(function (i) { if (i.status === 'waiting' || i.status === 'sending') todo.push([t, i]); }); });
@@ -411,12 +437,13 @@
 
   function renderTripDetail(t) {
     var det = $('#trip-detail'), st = tripStatus(t), c = tripCosts(t.id);
+    var TC = window.TravelerAi.cloud; if (TC && TC.checkInvites && (t.invites || []).length && Date.now() - invitesAsked > 60000) { invitesAsked = Date.now(); TC.checkInvites(); }
     var legs = db.legs.filter(function (l) { return l.tripId === t.id; }).sort(function (a, b) { return (a.depart + a.departTime).localeCompare(b.depart + b.departTime); });
     var items = db.items.filter(function (i) { return i.tripId === t.id && i.plan !== 'idea' && !i.archived && (catFilter === 'all' || i.category === catFilter); }).sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); });
     var html = '<button class="link" id="back">← All trips</button>' +
       '<div class="detail-head"><div><h3 class="trip-name">' + esc(t.name) + ' <span class="pill ' + st + '">' + STATUS[st] + '</span></h3><div class="meta">' + esc(tripRoute(t).join(' → ')) +
       (t.start ? ' · ' + esc(fmtDate(t.start)) : '') + (t.end ? ' to ' + esc(fmtDate(t.end)) : '') + '</div>' +
-      savedNote(t) + finalNote(t) + (t.notes ? '<p class="small">' + esc(t.notes) + '</p>' : '') + '</div>' +
+      savedNote(t) + finalNote(t) + (t.notes ? '<p class="small">' + esc(t.notes) + '</p>' : '') + '</div>' + invitedBox(t) +
       '<div class="acts">' + (!isFinal(t)
         ? '<button class="btn small" id="map-this-trip" data-plan="1">Plan on the map</button> <button class="btn small ghost" id="preview-trip">Preview route</button>'
         : '<button class="btn small" id="map-this-trip">Play route on map</button>') + ' <button class="btn small ghost" id="edit-trip">Edit trip</button> <button class="btn small ghost" id="save-trip">Save Trip</button></div></div>' +
@@ -790,6 +817,7 @@
     else if (b.id === 'back') { openTrip = null; renderTrips(); }
     else if (b.id === 'new-trip') tripDialog(null);
     else if (b.id === 'edit-trip') tripDialog(find('trips', openTrip));
+    else if (b.id === 'invite-trip' || b.id === 'invite-more') inviteDialog(find('trips', openTrip));
     else if (b.id === 'map-this-trip') { var TM = window.TravelerAi; if (b.dataset.plan && TM.planOnMap) TM.planOnMap(openTrip); else if (TM.showMap) TM.showMap(openTrip); }
     else if (b.id === 'preview-trip') { var TP = window.TravelerAi; if (TP.showMap) TP.showMap(openTrip); }
     else if (b.id === 'save-trip') { var t = find('trips', openTrip); if (!t) return; saveTrip(t, false);

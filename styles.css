@@ -154,6 +154,14 @@ textarea { width: 100%; min-height: 60px; }
 .detail-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: baseline; margin: 6px 0 12px; }
 .toolbar[hidden] { display: none; }
 .detail-head .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 22px; }
+.trip-invite { margin-left: auto; display: grid; justify-items: end; gap: 8px; max-width: 100%; }
+.trip-invited { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; justify-items: end; font-size: 14px; }
+.trip-invited li { display: flex; align-items: center; gap: 2px; max-width: 100%; }
+.trip-invited .ti-who { overflow-wrap: anywhere; }
+.trip-invited .pill { vertical-align: 0; white-space: nowrap; }
+.trip-invited .pill.cancel { background: #fbe9df; color: var(--warn); }
+.detail-head .trip-invite + .acts { flex-basis: 100%; justify-content: flex-start; }
+@media (max-width: 640px) { .trip-invite, .trip-invited { margin-left: 0; justify-items: start; } }
 @media (max-width: 640px) { .detail-head .acts { justify-content: flex-start; gap: 8px 10px; } }
 .cats { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
 .cats button { font: inherit; font-size: 13px; border: 1px solid var(--rule); background: #fff; border-radius: 99px; padding: 3px 11px; cursor: pointer; }
@@ -306,7 +314,7 @@ i.pin { display: inline-block; width: 10px; height: 10px; border-radius: 50% 50%
 .tm-chip-opt { font-size: 12.5px; padding: 7px 11px; }
 .tm-chip:focus-visible, .tm-chip-opt:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
 .tm-stage.is-empty .tm-chips { display: none; }
-.ly-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; } .ly-add select { font: inherit; font-size: 12.5px; max-width: 150px; } .ly-card .ly-msg { font-size: 12px; color: #0f6b3e; }
+.ly-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; } .ly-add select { font: inherit; font-size: 12.5px; max-width: 150px; } .ly-card .ly-msg { font-size: 12px; color: #0f6b3e; } .ly-card .ly-by { flex-basis: 100%; font-size: 11px; color: #5a5060; }
 @media (max-width: 640px) { .tm-chips { left: 8px; bottom: 36px; } .tm-chip { font-size: 13px; padding: 8px 13px; } }
 .ly-card { display: grid; gap: 2px; font: 13px/1.35 var(--body, system-ui); color: #1d1622; padding-right: 14px; } .ly-card b { font-size: 14px; } .ly-card span { color: #5a5060; } .ly-card .link { justify-self: start; margin-top: 4px; }
 .tm-zoom button:first-child { border-top: 0; } .tm-zoom button:hover { background: var(--bg-2); } .tm-zoom button:focus-visible { outline: 2px solid var(--sky); outline-offset: -2px; }
@@ -533,7 +541,8 @@ html.ta-demo #map .tm-stage { margin: 0; }
 
 #dlg #add-stop:disabled { opacity: .45; cursor: default; }
 #dlg .invites { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; color: var(--fg); }
-#dlg .invites li { display: flex; gap: 8px; align-items: center; overflow-wrap: anywhere; }
+#dlg .invites li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; overflow-wrap: anywhere; }
+#dlg .invites .link, #dlg .invites .pill { white-space: nowrap; }
 #dlg .loc-act { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin: -4px 0 6px; }
 #dlg #stops-field[hidden] { display: none; }
 
