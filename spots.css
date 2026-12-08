@@ -28,7 +28,6 @@
 .sp-sug .pill { cursor: pointer; border: 1px dashed var(--accent); background: var(--accent-soft); }
 .sp-add { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .sp-add input[type=text], .sp-add input:not([type]) { flex: 1 1 10rem; font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid var(--rule); border-radius: 8px; }
-.sp-arr { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 0 0 14px; }
 .sp-t { color: var(--fg-2); font-variant-numeric: tabular-nums; }
 .sp-chip { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--bg-2); margin: 1px 0; }
 .sp-chip.idea { background: none; border: 1px dashed var(--rule); color: var(--fg-2); }

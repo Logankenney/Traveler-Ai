@@ -263,7 +263,6 @@
 :where(html[data-theme="dark"]) .td-legbar i { background: var(--accent-2); }
 :where(html[data-theme="dark"]) .td-leg.is-riding { border-color: #ad21a5; background: #2c2029; }
 :where(html[data-theme="dark"]) .td-leg.is-riding .td-legbar i { background: linear-gradient(90deg, var(--accent-2), #ad21a5); }
-:where(html[data-theme="dark"]) .tm-card .tm-more { color: var(--accent); }
 :where(html[data-theme="dark"]) #dlg .invites { color: var(--fg); }
 :where(html[data-theme="dark"]) #dlg .pill.cancel { background: #2c1f17; color: var(--warn); }
 :where(html[data-theme="dark"]) .jp-route { background: var(--bg-2); }

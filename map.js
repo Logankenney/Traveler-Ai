@@ -619,7 +619,7 @@
       '<p class="small">' + here.length + ' journey' + (here.length === 1 ? '' : 's') + (done.length < here.length ? ' (' + (here.length - done.length) + ' planned)' : '') +
       (dates.length ? ' &middot; ' + esc(v.fmtDate(dates[0])) + (dates.length > 1 ? ' to ' + esc(v.fmtDate(dates[dates.length - 1])) : '') : '') + '</p><ul>' +
       here.slice(0, 8).map(function (l) { var mo = v.modeOf(l.mode); return '<li><span>' + mo.icon + ' ' + esc(nm(l.from) + ' to ' + nm(l.to)) + ' <span class="small">' + esc(v.fmtDate(l.depart)) + '</span></span>' +
-        '<button type="button" class="link" data-map-leg="' + esc(l.id) + '">Play</button></li>'; }).join('') + '</ul>' + (here.length > 8 ? '<p class="small">and ' + (here.length - 8) + ' more in the travel log.</p>' : '') + (TA.tripDetail ? '<p class="small tm-more">Trip plan details below the map.</p>' : '');
+        '<button type="button" class="link" data-map-leg="' + esc(l.id) + '">Play</button></li>'; }).join('') + '</ul>' + (here.length > 8 ? '<p class="small">and ' + (here.length - 8) + ' more in the travel log.</p>' : '');
     cardEl.hidden = false;
     if (TA.tripDetail) TA.tripDetail(name);
   }
