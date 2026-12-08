@@ -413,8 +413,12 @@
 :where(html[data-theme="dark"]) .sp-chip.idea { border: 1px dashed var(--rule); color: var(--fg-2); }
 :where(html[data-theme="dark"]) .sp-ok { color: var(--good); }
 :where(html[data-theme="dark"]) .sp-warn { color: var(--warn); }
-:where(html[data-theme="dark"]) .sp-flags .gap { color: var(--fg-2); }
-:where(html[data-theme="dark"]) .sp-flags .clash, :where(html[data-theme="dark"]) .sp-flags .full, :where(html[data-theme="dark"]) .sp-flags .book { color: var(--warn); }
+:where(html[data-theme="dark"]) .sp-todo { color: var(--accent); }
+:where(html[data-theme="dark"]) .sp-stats .sp-todo span { color: var(--accent); }
+:where(html[data-theme="dark"]) .sp-todo-list { border: 1px solid var(--accent); background: var(--accent-soft); }
+:where(html[data-theme="dark"]) .sp-todo-g h3 { color: var(--accent); }
+:where(html[data-theme="dark"]) .sp-todo-d { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .sp-todo-go { border: 1px solid var(--accent); color: var(--accent); background: #2c2029; }
 :where(html[data-theme="dark"]) .sp-book.late .title { color: var(--warn); }
 :where(html[data-theme="dark"]) .sp-cal-wrap { border: 1px solid var(--rule); background: #2c2029; }
 :where(html[data-theme="dark"]) .sp-cal th, :where(html[data-theme="dark"]) .sp-cal td { border-bottom: 1px solid var(--rule); border-right: 1px solid var(--rule); }
@@ -438,7 +442,6 @@
 :where(html[data-theme="dark"]) .sp-cal tr.sp-cal-it td { background: var(--bg-2); }
 :where(html[data-theme="dark"]) .sp-ev-b:hover, :where(html[data-theme="dark"]) .sp-ev-b:focus-visible { color: var(--accent); }
 :where(html[data-theme="dark"]) .sp-wx .small { color: var(--fg-2); }
-:where(html[data-theme="dark"]) .sp-wx-note { color: var(--fg-2); }
 :where(html[data-theme="dark"]) .sp-cal tr.sp-cal-it td.open { background: #2c2029; }
 :where(html[data-theme="dark"]) .sp-cal tr.sp-cal-go th, :where(html[data-theme="dark"]) .sp-cal tr.sp-cal-go td { color: var(--fg-2); background: #161616; }
 :where(html[data-theme="dark"]) .sp-cal tr.sp-cal-go .sp-cal-c { background: #161616; }
