@@ -178,20 +178,35 @@
       '<p class="small">' + e(M.credit()) + ' Stars as the source lists them; check with the restaurant before you go.</p></section>'; }
 
   // ---- the page ----------------------------------------------------------------------------------------------------------
-  var view = 'days', open = {}, cur = '', pending = null;
+  var view = 'days', open = {}, cur = '', pending = null, todoOpen = false;
   function ensure() { if (wrap) return wrap; var main = document.querySelector('main') || document.body, sec = document.getElementById('plan-days');
     if (!sec) { sec = document.createElement('section'); sec.id = 'plan-days'; sec.className = 'page trip-page spots-page'; sec.setAttribute('aria-labelledby', 'sp-h');
       sec.innerHTML = '<div class="wrap-wide"><div id="spots-root"></div></div>'; var trip = document.getElementById('trip'); main.insertBefore(sec, trip ? trip.nextSibling : null); }
     wrap = sec.querySelector('#spots-root'); wrap.addEventListener('click', onClick); wrap.addEventListener('change', onChange); wrap.addEventListener('input', function (ev) { if (ev.target.closest && ev.target.closest('[data-sp-addstay]')) staySumDraw(); }); wrap.addEventListener('submit', onSubmit); return wrap; }
   function chip(i, t) { var x = X(), e = x.esc, ty = typeOf(i), n = votesOn(t, i);
     return '<span class="sp-chip' + (i.plan === 'idea' ? ' idea' : '') + (mich.on && !michOk(michOf(i)) ? ' dim' : '') + '" data-sp="' + e(i.id) + '">' + ty.icon + ' ' + e(i.name) + michBadge(i) + (i.reserve === 'confirmed' ? ' <span class="sp-ok" title="Booked">✓</span>' : i.reserve === 'needed' ? ' <span class="sp-warn" title="Needs booking">!</span>' : '') + (n ? ' <span class="small">👍' + n.up + '</span>' : '') + '</span>'; }
-  function staysOpen(t, p) { var P = TA.plan && TA.plan.days ? TA.plan.days(t) : null, has = {}; if (P) P.forEach(function (d) { has[d.date] = !!d.stay; });
-    return p.days.filter(function (d, k) { return k < p.days.length - 1 && !(P ? has[d.date] : stayOn(t, d.date)); }).length; }
+  function nightsOpen(t, p) { var P = TA.plan && TA.plan.days ? TA.plan.days(t) : null, has = {}; if (P) P.forEach(function (d) { has[d.date] = !!d.stay; });
+    return p.days.filter(function (d, k) { return k < p.days.length - 1 && !(P ? has[d.date] : stayOn(t, d.date)); }); }
+  function staysOpen(t, p) { return nightsOpen(t, p).length; }
+  function todo(t, p) { var over = X().tripStatus(t) === 'past', n = {}, meals = {}, out = { meals: [], stays: over ? [] : nightsOpen(t, p), book: [], fix: [] };
+    p.days.forEach(function (d, k) { n[d.date] = k + 1; });
+    p.flags.forEach(function (f) { if (f.kind === 'gap') { if (!over) (meals[f.date] = meals[f.date] || []).push(f.slot); } else if (f.kind === 'book') { if (!over) out.book.push(f); } else out.fix.push(f); });
+    out.meals = p.days.filter(function (d) { return meals[d.date]; }).map(function (d) { return { date: d.date, slots: meals[d.date] }; });
+    out.n = n; out.count = out.meals.reduce(function (s, m) { return s + m.slots.length; }, 0) + out.stays.length + out.book.length + out.fix.length; return out; }
+  function todoPanel(t, p, o) { var x = X(), e = x.esc, day = function (date) { return o.n[date] ? 'Day ' + o.n[date] : date ? x.fmtDate(date) : 'No date'; };
+    function go(date, slot, label) { return '<button type="button" class="sp-todo-go" data-sp-slotadd="' + e(date) + '|' + slot + '">' + e(label) + '</button>'; }
+    function group(title, rows) { return rows.length ? '<div class="sp-todo-g"><h3>' + e(title) + '</h3><ul>' + rows.join('') + '</ul></div>' : ''; }
+    return '<div class="sp-todo-list" id="sp-todo-list">' +
+      group('Meals to plan', o.meals.map(function (m) { return '<li><span class="sp-todo-d">' + e(day(m.date)) + '</span>' + m.slots.map(function (s) { return go(m.date, s, SLOT[s] ? SLOT[s].label || s : s); }).join('') + '</li>'; })) +
+      group('Stays to book', o.stays.map(function (d) { return '<li><span class="sp-todo-d">' + e(day(d.date)) + '</span>' + go(d.date, 'stay', 'Night of ' + dayDate(d.date)) + '</li>'; })) +
+      group('To book', o.book.map(function (f) { return '<li><span class="sp-todo-d">' + e(day(f.date)) + '</span><span>' + e(f.text) + '</span></li>'; })) +
+      group('To fix', o.fix.map(function (f) { return '<li><span class="sp-todo-d">' + e(day(f.date)) + '</span>' + (f.slot && SLOT[f.slot] ? go(f.date, f.slot, f.text) : '<span>' + e(f.text) + '</span>') + '</li>'; })) +
+      (o.count ? '' : '<p class="small">Nothing open.</p>') + '</div>'; }
   function head(t, p) { var x = X(), e = x.esc, all = spotsOf(t), ideas = all.filter(function (i) { return i.plan === 'idea'; }).length, bk = bookings(t).filter(function (b) { return b.open; }).length, nv = all.filter(function (i) { return i.voteAsk; }).length + stayItems(t).filter(function (i) { return i.plan === 'idea' && i.voteAsk; }).length;
-    var st = x.tripStatus(t), gaps = p.flags.filter(function (f) { return f.kind === 'gap'; }).length;
+    var st = x.tripStatus(t), gaps = p.flags.filter(function (f) { return f.kind === 'gap'; }).length, td = todo(t, p);
     return '<div class="tb-head"><div><h2 id="sp-h">' + e(t.name) + ': Daily Itinerary</h2><p class="small">' + e([x.tripRoute(t).join(' → '), t.start ? x.fmtDate(t.start) + (t.end ? ' to ' + x.fmtDate(t.end) : '') : 'dates not set'].filter(Boolean).join(' · ')) +
       (st === 'upcoming' && t.start ? ' · in ' + x.daysBetween(x.today(), t.start) + ' days' : '') + '</p></div><div class="tb-acts"><a class="btn small ghost" href="#trip/' + encodeURIComponent(t.id) + '">Trip breakdown</a><button class="btn small ghost" data-sp-copy>Copy day plan</button></div></div>' +
-      '<div class="sp-stats"><div><b>' + (all.length - ideas) + '</b><span>picked</span></div><div><b>' + ideas + '</b><span>ideas</span></div><div><b>' + staysOpen(t, p) + '</b><span>' + (staysOpen(t, p) === 1 ? 'stay to book' : 'stays to book') + '</span></div><div><b>' + gaps + '</b><span>meals open</span></div></div>' +
+      '<div class="sp-stats"><div><b>' + (all.length - ideas) + '</b><span>picked</span></div><button type="button" class="sp-todo" data-sp-todo aria-expanded="' + todoOpen + '" aria-controls="sp-todo-list"><b>' + td.count + '</b><span>To-Do</span></button><div><b>' + ideas + '</b><span>ideas</span></div><div><b>' + staysOpen(t, p) + '</b><span>' + (staysOpen(t, p) === 1 ? 'stay to book' : 'stays to book') + '</span></div><div><b>' + gaps + '</b><span>meals open</span></div></div>' + (todoOpen ? todoPanel(t, p, td) : '') +
       '<div class="sp-views" role="tablist">' + [['days', 'Day by day'], ['book', 'Bookings' + (bk ? ' (' + bk + ')' : '')]].concat(TA.group && TA.group.votable(t) ? [['votes', 'Votes' + (nv ? ' (' + nv + ')' : '')]] : []).map(function (v) {
         return '<button type="button" role="tab" class="btn small' + (view === v[0] ? '' : ' ghost') + '" aria-selected="' + (view === v[0]) + '" data-sp-view="' + v[0] + '">' + e(v[1]) + '</button>'; }).join('') + '</div>' + (view === 'days' ? michBar() : ''); }
   function cats(t, p) { var x = X(), e = x.esc, all = spotsOf(t), nDays = p.days.length, up = TA.group && TA.group.votable(t);
@@ -461,13 +476,12 @@
       Promise.resolve().then(function () { return bk[n](req); }).then(function (r) { if (r && r.ok) { i.reserve = 'confirmed'; if (r.ref) i.notes = (i.notes ? i.notes + ' · ' : '') + 'Booking ' + String(r.ref).slice(0, 40); done(); say('Booked: ' + i.name + '.'); } else next(n + 1); }, function () { next(n + 1); }); })(0); }
   function wx(t, d, where) { var W = TA.weather, x = X(), pl = x.place(where || t.destination); if (!W || !pl) return '';
     var w = W.day(pl[1], pl[2], d); if (!w) return W.allowed() ? ' <span class="sp-wx small">weather…</span>' : '';
-    return ' <span class="sp-wx" title="' + x.esc((w.typical ? 'Typical for ' + pl[0] + ' on this date (average of the last 3 years)' : 'Forecast for ' + pl[0]) + ' · Open-Meteo') + '">' + w.icon + ' ' + w.hi + '°/' + w.lo + w.unit +
+    return ' <span class="sp-wx" title="' + x.esc((w.typical ? 'Typical for ' + pl[0] + ' on this date (average of the last 3 years)' : 'Forecast for ' + pl[0]) + '. Times are local to each day\'s city. Weather data by Open-Meteo.com') + '">' + w.icon + ' ' + w.hi + '°/' + w.lo + w.unit +
       '<span class="small"> ' + x.esc(w.word.toLowerCase()) + (w.rain != null ? ', rain ' + w.rain + '%' : w.wet >= 50 && !/rain|drizzle|shower|storm|snow/i.test(w.word) ? ', rain likely' : '') + '</span></span>'; }
   var WD = ['Sun', 'Mon', 'Tues', 'Wed', 'Thurs', 'Fri', 'Sat'], MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function dayDate(d) { var t = new Date(d + 'T12:00:00'); return WD[t.getDay()] + ' ' + MO[t.getMonth()] + ' ' + t.getDate() + ", '" + String(t.getFullYear()).slice(2); }
   function daysView(t, p) { var x = X(), e = x.esc;
     if (!p.days.length) return '<p class="empty">Give the trip its dates and the days show here, each with its breakfast, sights, lunch, dinner and night.</p>';
-    var over = x.tripStatus(t) === 'past', fl = {}, shown = p.flags.filter(function (f) { return !(over && (f.kind === 'gap' || f.kind === 'book')); }); shown.forEach(function (f) { (fl[f.date] = fl[f.date] || []).push(f); });
     var P = TA.plan && TA.plan.days && TA.plan.evIcon ? TA.plan : null, itin = {};
     if (P) P.days(t).forEach(function (d) { itin[d.date] = { where: d.where, stay: d.stay, events: d.events.filter(function (v) { return v.leg || v.kind === 'checkin' || v.kind === 'checkout' || (v.item && !typeOf(v.item)); }) }; });
     else P = { evIcon: function () { return ''; }, evText: function () { return ''; } };
@@ -487,8 +501,7 @@
       '<tr class="sp-cal-new"><th scope="row" class="sp-cal-c">' + (rowEdit === 'new' ? rowForm(t, null) : '<button type="button" class="sp-row-add" data-sp-rowedit="new">Add a row</button>') + '</th><td colspan="' + p.days.length + '"><span class="small">' + (rowEdit === 'new' ? 'Name the row and give it a time: it goes where its time puts it, on every day of this trip.' : '') + '</span></td></tr>' +
       '<tr class="sp-cal-it"><th scope="row" class="sp-cal-c"><span class="sp-l">Night</span></th>' + p.days.map(function (d, k) { var it = itin[d.date];
         return '<td>' + (it && it.stay && k < p.days.length - 1 ? '🛏 ' + e(it.stay.name) : '') + '</td>'; }).join('') + '</tr>' +
-      '</tbody></table></div>' + (TA.weather ? '<p class="small sp-wx-note">' + 'Times are local to each day\'s city. Weather: the forecast up to 15 days ahead, further out the usual weather for the date (the last 3 years), for each day\'s city. Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a>.' + '</p>' : '') +
-      (shown.length ? '<ul class="sp-flags">' + p.days.map(function (d, k) { return (fl[d.date] || []).map(function (f) { return '<li class="' + f.kind + '">Day ' + (k + 1) + ': ' + e(f.text) + '</li>'; }).join(''); }).join('') + '</ul>' : ''); }
+      '</tbody></table></div>'; }
   function rowForm(t, s) { var e = X().esc, own = !s || s[4], used = s && spotsOf(t, true).some(function (i) { return i.slot === s[0]; });
     return '<form class="sp-row-f" data-sp-rowform="' + (s ? s[0] : 'new') + '"><input name="label" maxlength="24" required placeholder="' + (s ? 'Row name' : 'New row, e.g. Spa') + '" aria-label="Row name" value="' + (s ? e(s[1]) : '') + '">' +
       (own ? '<input name="time" type="time" required aria-label="Time" value="' + (s ? s[2] : '16:30') + '">' : '') +
@@ -565,6 +578,7 @@
   function done() { var x = X(); x.save(); x.render(); show(cur); }
   function onClick(ev) { var b = ev.target.closest('button, [data-sp]'); if (!b) return; var t = tripOf(cur); if (!t) return; var i = item(b), x = X();
     if (b.dataset.spView) { view = b.dataset.spView; return show(cur); }
+    if (b.hasAttribute('data-sp-todo')) { todoOpen = !todoOpen; return show(cur); }
     if (b.dataset.spGoedit != null) { goEdit = b.dataset.spGoedit; pending = null; return show(cur); }
     if (b.dataset.sp && b.closest('.sp-cal')) { var ci = x.db.items.filter(function (q) { return q.id === b.dataset.sp; })[0];
       if (ci && ci.date && SLOT[ci.slot || (typeOf(ci) || { slots: [''] }).slots[0]]) { var cs = ci.slot || typeOf(ci).slots[0]; pending = pending && pending.date === ci.date && pending.slot === cs ? null : { date: ci.date, slot: cs, type: '' }; return show(cur); } return; }
