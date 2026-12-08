@@ -173,6 +173,43 @@
     var sb = suggestBooking(i); if (sb && sb.reserve) i.reserve = sb.reserve;
     x.db.items.push(i); x.save(); x.render(); return i; }
 
+  // ---- Michelin stars ----------------------------------------------------------------------------------------------------
+  // Logan 2026-12-08 03:41Z, on the "Michelin stars" button: "add this as a feature in the travel map globe and within the
+  // daily itinerary builder filters and features". Here: a Michelin stars filter beside the views (stars and up, green
+  // star), the stars beside every starred restaurant on the days, the starred restaurants near the trip with a day and
+  // meal to put each on, and, while the filter is on, only starred places suggested for lunch and dinner. The rows are
+  // michelin.js's (the live guide when it is newer, else the copy that came with the site). The filter is kept for the
+  // visit only; nothing is stored or sent.
+  var mich = { on: false, min: 1, green: false }, MEAL = /^(lunch|dinner|restaurants)$/;
+  function michOf(i) { var M = TA.michelin; return M && M.find && i && (!i.category || i.category === 'restaurant' || i.category === 'food') ? M.find(i.name) : null; }
+  function michOk(r) { return !!r && r.stars >= mich.min && (!mich.green || r.green); }
+  function michWord(r) { return r.stars + ' Michelin star' + (r.stars > 1 ? 's' : '') + (r.green ? ', green star' : ''); }
+  function michBadge(i) { var r = michOf(i); return r ? ' <span class="sp-mich" title="' + michWord(r) + '" aria-label="' + michWord(r) + '">' + '★'.repeat(r.stars) + '</span>' : ''; }
+  function michSug(r) { return { name: r.name, place: [r.city, r.country].filter(Boolean).join(', '), lat: r.lat, lon: r.lon, why: '★'.repeat(r.stars) + ' Michelin' + (r.green ? ' · green star' : '') + (r.cuisine ? ' · ' + r.cuisine : ''),
+    notes: '★'.repeat(r.stars) + ' Michelin' + (r.green ? ', green star' : '') + (r.cuisine ? ' · ' + r.cuisine : ''), from: 'michelin' }; }
+  function michBar() { if (!TA.michelin || !TA.michelin.find) return '';
+    var b = function (attr, label, on, title) { return '<button type="button" class="btn small' + (on ? '' : ' ghost') + '" ' + attr + ' aria-pressed="' + !!on + '"' + (title ? ' title="' + title + '"' : '') + '>' + label + '</button>'; };
+    return '<div class="sp-filters" role="group" aria-label="Filters"><span class="small">Filters</span>' + b('data-sp-mich', 'Michelin stars', mich.on, 'Show only Michelin-starred places to eat') +
+      (mich.on ? '<span class="sp-filters-s" role="group" aria-label="Stars">' + [1, 2, 3].map(function (n) { return b('data-sp-michmin="' + n + '"', '★'.repeat(n) + (n < 3 ? ' and up' : ''), mich.min === n); }).join('') + b('data-sp-michgreen', 'Green star', mich.green, 'Only restaurants with a green star') + '</span>' : '') + '</div>'; }
+  // the open lunches and dinners a starred restaurant can go on, the days in its city first
+  function michSlots(t, p, r) { var P = TA.plan && TA.plan.days ? TA.plan.days(t) : [], where = {}, out = []; P.forEach(function (d) { where[d.date] = d.where; });
+    p.days.forEach(function (d, k) { ['lunch', 'dinner'].forEach(function (s) { if (slotOpen(t, d.date, s) && d.slots[s].length < SLOT[s].cap) out.push({ v: d.date + '|' + s, label: 'Day ' + (k + 1) + ' · ' + SLOT[s].label, here: where[d.date] === r.near, dinner: s === 'dinner' }); }); });
+    return out; }
+  function michList(t) { var M = TA.michelin; try { return M.near(t, mich.min).filter(michOk); } catch (e) { return []; } }
+  function michPanel(t, p) { if (!mich.on || !TA.michelin) return ''; var x = X(), e = x.esc, M = TA.michelin, list = michList(t), have = {}, MAX = 6;
+    spotsOf(t, true).forEach(function (i) { have[i.name.toLowerCase()] = i; });
+    var what = '★'.repeat(mich.min) + (mich.min < 3 ? ' and up' : '') + (mich.green ? ', green star' : '');
+    return '<section class="sp-michp" aria-label="Michelin stars near this trip"><div class="sp-fill-h"><b>Michelin stars near this trip</b> <span class="small">' + what + ' · within ' + fmtDist(M.km || 40) + ' of its places · ' + list.length + ' found</span></div>' +
+      (list.length ? '<div class="list">' + list.slice(0, MAX).map(function (r, n) { var on = have[r.name.toLowerCase()], sl = michSlots(t, p, r), def = sl.filter(function (q) { return q.here && q.dinner; })[0] || sl.filter(function (q) { return q.here; })[0] || sl.filter(function (q) { return q.dinner; })[0] || sl[0];
+          return '<div class="row"><span class="ico mich" aria-label="' + michWord(r) + '">' + '★'.repeat(r.stars) + '</span><div><span class="title">' + e(r.name) + '</span>' + (r.green ? ' <span class="pill">green star</span>' : '') +
+            '<br><span class="meta">' + e([r.cuisine, [r.city, r.country].filter(Boolean).join(', '), r.km < 1 ? 'in ' + r.near : fmtDist(r.km) + ' from ' + r.near].filter(Boolean).join(' · ')) + '</span></div><span class="acts">' +
+            (on ? '<span class="pill past">' + (on.archived ? 'Archived on this trip' : on.date ? 'On ' + e(x.fmtDate(on.date)) : 'On the trip') + '</span>'
+              : '<select data-sp-michslot aria-label="Day and meal for ' + e(r.name) + '">' + sl.map(function (q) { return '<option value="' + q.v + '"' + (q === def ? ' selected' : '') + '>' + e(q.label) + '</option>'; }).join('') + '<option value=""' + (def ? '' : ' selected') + '>No day yet</option></select> ' +
+                '<button type="button" class="btn small" data-sp-michadd="' + n + '">Add</button>') + '</span></div>'; }).join('') + '</div>' +
+          (list.length > MAX ? '<p class="small">The ' + MAX + ' with the most stars, nearest first, of ' + list.length + '. Raise the stars to narrow the list.</p>' : '')
+        : '<p class="empty">No ' + what + ' restaurants within ' + fmtDist(M.km || 40) + ' of this trip\'s places.</p>') +
+      '<p class="small">' + e(M.credit()) + ' Stars as the source lists them; check with the restaurant before you go.</p></section>'; }
+
   // ---- the page ----------------------------------------------------------------------------------------------------------
   var view = 'days', open = {}, cur = '', pending = null;
   function ensure() { if (wrap) return wrap; var main = document.querySelector('main') || document.body, sec = document.getElementById('plan-days');
@@ -180,7 +217,7 @@
       sec.innerHTML = '<div class="wrap-wide"><div id="spots-root"></div></div>'; var trip = document.getElementById('trip'); main.insertBefore(sec, trip ? trip.nextSibling : null); }
     wrap = sec.querySelector('#spots-root'); wrap.addEventListener('click', onClick); wrap.addEventListener('change', onChange); wrap.addEventListener('submit', onSubmit); return wrap; }
   function chip(i, t) { var x = X(), e = x.esc, ty = typeOf(i), n = votesOn(t, i);
-    return '<span class="sp-chip' + (i.plan === 'idea' ? ' idea' : '') + '" data-sp="' + e(i.id) + '">' + ty.icon + ' ' + e(i.name) + (i.reserve === 'confirmed' ? ' <span class="sp-ok" title="Booked">✓</span>' : i.reserve === 'needed' ? ' <span class="sp-warn" title="Needs booking">!</span>' : '') + (n ? ' <span class="small">👍' + n.up + '</span>' : '') + '</span>'; }
+    return '<span class="sp-chip' + (i.plan === 'idea' ? ' idea' : '') + (mich.on && !michOk(michOf(i)) ? ' dim' : '') + '" data-sp="' + e(i.id) + '">' + ty.icon + ' ' + e(i.name) + michBadge(i) + (i.reserve === 'confirmed' ? ' <span class="sp-ok" title="Booked">✓</span>' : i.reserve === 'needed' ? ' <span class="sp-warn" title="Needs booking">!</span>' : '') + (n ? ' <span class="small">👍' + n.up + '</span>' : '') + '</span>'; }
   // Logan 2026-12-07 04:35Z: "By category" and the Arrange my days button removed; "default always show chronilogically": the page always opens on Day by day
   function head(t, p) { var x = X(), e = x.esc, all = spotsOf(t), ideas = all.filter(function (i) { return i.plan === 'idea'; }).length, bk = bookings(t).filter(function (b) { return b.open; }).length, nv = all.filter(function (i) { return i.voteAsk; }).length;
     var st = x.tripStatus(t), gaps = p.flags.filter(function (f) { return f.kind === 'gap'; }).length;
@@ -188,7 +225,7 @@
       (st === 'upcoming' && t.start ? ' · in ' + x.daysBetween(x.today(), t.start) + ' days' : '') + '</p></div><div class="tb-acts"><a class="btn small ghost" href="#trip/' + encodeURIComponent(t.id) + '">Trip breakdown</a><button class="btn small ghost" data-sp-copy>Copy day plan</button></div></div>' +
       '<div class="sp-stats"><div><b>' + (all.length - ideas) + '</b><span>picked</span></div><div><b>' + ideas + '</b><span>ideas</span></div><div><b>' + bk + '</b><span>to book</span></div><div><b>' + gaps + '</b><span>meals open</span></div></div>' +
       '<div class="sp-views" role="tablist">' + [['days', 'Day by day'], ['book', 'Bookings' + (bk ? ' (' + bk + ')' : '')]].concat(TA.group && TA.group.votable(t) ? [['votes', 'Votes' + (nv ? ' (' + nv + ')' : '')]] : []).map(function (v) {
-        return '<button type="button" role="tab" class="btn small' + (view === v[0] ? '' : ' ghost') + '" aria-selected="' + (view === v[0]) + '" data-sp-view="' + v[0] + '">' + e(v[1]) + '</button>'; }).join('') + '</div>'; }
+        return '<button type="button" role="tab" class="btn small' + (view === v[0] ? '' : ' ghost') + '" aria-selected="' + (view === v[0]) + '" data-sp-view="' + v[0] + '">' + e(v[1]) + '</button>'; }).join('') + '</div>' + (view === 'days' ? michBar() : ''); }
   function cats(t, p) { var x = X(), e = x.esc, all = spotsOf(t), nDays = p.days.length, up = TA.group && TA.group.votable(t);
     return LANES.map(function (ln) { return '<section class="sp-lane"><h3>' + e(ln[1]) + '</h3><div class="sp-cats">' + TYPES.filter(function (ty) { return ty.lane === ln[0]; }).map(function (ty) {
       var list = all.filter(function (i) { return typeOf(i).id === ty.id; }).sort(function (a, b) { return (a.plan === 'idea' ? 1 : 0) - (b.plan === 'idea' ? 1 : 0) || score(t, b) - score(t, a) || ((a.date || '9') < (b.date || '9') ? -1 : 1); });
@@ -320,14 +357,18 @@
   // where the slot's day is: the night's hotel (its pin, else its city), else the trip's city
   function fillCenter(t, d) { var x = X(), h = stayOn(t, d); return h && pinned(h) ? [h.place || h.name, +h.lat, +h.lon] : (h && h.place && x.place(h.place)) || x.place(t.destination) || null; }
   // the slot's suggestions: Rova's own (Michelin, wishes, favourites), then nearby places, six at most
-  function fillSug(t, ty, d) { var own = suggest(t, ty), have = {}; own.forEach(function (g) { have[g.name.toLowerCase()] = 1; });
+  function fillSug(t, ty, d) { var taken0 = {};
+    // the Michelin stars filter: for lunch and dinner only starred places, around where the day is
+    if (mich.on && MEAL.test(ty.id) && TA.michelin && TA.michelin.around) { spotsOf(t, true).forEach(function (i) { taken0[i.name.toLowerCase()] = 1; });
+      return TA.michelin.around(fillCenter(t, d), mich.min).filter(function (r) { return michOk(r) && !taken0[r.name.toLowerCase()]; }).slice(0, 6).map(michSug); }
+    var own = suggest(t, ty), have = {}; own.forEach(function (g) { have[g.name.toLowerCase()] = 1; });
     var taken = {}; spotsOf(t, true).forEach(function (i) { taken[i.name.toLowerCase()] = 1; });
     return own.concat(nearby(ty, fillCenter(t, d)).filter(function (g) { return !have[g.name.toLowerCase()] && !taken[g.name.toLowerCase()]; })).slice(0, 6); }
   function fillPanel(t, p, k) { var x = X(), e = x.esc, d = pending.date, s = pending.slot, tys = slotTypes(s), ty = BY[pending.type] && tys.indexOf(BY[pending.type]) >= 0 ? BY[pending.type] : tys[0];
     var sug = fillSug(t, ty, d), opts = optionsOf(t, d, s), hotel = stayOn(t, d), dr = pending.draft || {};
     var hp = hotel ? (pinned(hotel) ? ['', +hotel.lat, +hotel.lon] : hotel.place && x.place(hotel.place) || x.place(t.destination)) : null;
     var row = function (i, isSug, n) { var km = hotel ? gap(hotel, i) : null, wy = ways(km), fh = wy.length ? wy[0][2] : null, c = isSug ? '' : colorOf(t, i.by), v = isSug ? null : votesOn(t, i);
-      return '<tr' + (isSug ? ' class="sug"' : ' data-sp-row="' + e(i.id) + '"') + '><td><span class="sp-dot' + (isSug ? ' sug' : '') + '"' + (c ? ' style="--c:' + c + '"' : '') + ' aria-hidden="true"></span> <b>' + e(i.name) + '</b>' +
+      return '<tr' + (isSug ? ' class="sug"' : ' data-sp-row="' + e(i.id) + '"') + '><td><span class="sp-dot' + (isSug ? ' sug' : '') + '"' + (c ? ' style="--c:' + c + '"' : '') + ' aria-hidden="true"></span> <b>' + e(i.name) + '</b>' + (isSug ? '' : michBadge(i)) +
         (isSug ? '<br><span class="small">Rova suggests' + (i.why ? ': ' + e(i.why) : '') + '</span>' : '<br><span class="small">' + e(whoName(t, i.by)) + (i.plan === 'idea' ? '' : ' · <b>Chosen</b>') + (v && (v.up || v.down || v.maybe) ? ' · 👍 ' + v.up + ' 👎 ' + v.down : '') + (pinned(i) ? '' : ' · no map pin') + '</span>') + '</td>' +
         '<td>' + (!hotel ? '<span class="small">Add a stay to see this</span>' : fh != null ? fmtMin(fh) + ' · ' + fmtDist(km) : '<span class="small">Pin both on the map</span>') + '</td>' +
         '<td>' + (wy.length ? wy.map(function (w) { return '<span class="sp-way" title="' + w[1] + ', an estimated one-way fare">' + w[0] + ' ' + fmtMin(w[2]) + ' <span class="small">(' + w[3] + ')</span></span>'; }).join(' ') : '<span class="small">–</span>') + '</td>' +
@@ -342,7 +383,7 @@
     setTimeout(function () { mapUpdate(t, d, s, ty, opts, sug, hotel, hp); }, 0);
     return '<section class="sp-pend sp-fill" data-sp-fill aria-label="Fill this part of the day"><div class="sp-fill-h"><b>Day ' + (k + 1) + ' · ' + e(dayDate(d)) + ' · ' + e(SLOT[s].label) + ' (' + ampm(SLOT[s].time) + ')</b>' +
       '<button type="button" class="btn small ghost" data-sp-pclose>Close</button></div><div class="sp-fill-b"><div class="sp-fill-map"><div id="sp-map-slot" class="sp-map"></div>' +
-      '<p class="small sp-map-key"><span class="sp-key">🏨 ' + (hotel ? e(hotel.name) + (pinned(hotel) ? '' : ' (no pin: shown at the city centre)') : 'no stay that night') + '</span> <span class="sp-key"><span class="sp-dot sug"></span> Rova\'s suggestions</span> ' + legend + (sug.some(function (g) { return g.from === 'osm'; }) ? ' <span class="sp-key small">Places © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</span>' : '') + '</p></div>' +
+      '<p class="small sp-map-key"><span class="sp-key">🏨 ' + (hotel ? e(hotel.name) + (pinned(hotel) ? '' : ' (no pin: shown at the city centre)') : 'no stay that night') + '</span> <span class="sp-key"><span class="sp-dot sug"></span> Rova\'s suggestions</span> ' + legend + (sug.some(function (g) { return g.from === 'osm'; }) ? ' <span class="sp-key small">Places © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</span>' : '') + (mich.on && MEAL.test(ty.id) ? ' <span class="sp-key small">Michelin stars filter on: only starred places are suggested' + (sug.length ? '' : ', and none is within ' + fmtDist((TA.michelin && TA.michelin.km) || 40) + ' of this day') + '</span>' : '') + '</p></div>' +
       '<form class="sp-fill-f" data-sp-addslot><select name="type" data-sp-ptype aria-label="Kind of spot">' + tys.map(function (y) { return '<option value="' + y.id + '"' + (y === ty ? ' selected' : '') + '>' + y.icon + ' ' + e(y.label) + '</option>'; }).join('') + '</select>' +
       '<input name="name" placeholder="Name" maxlength="80" required aria-label="Name" value="' + e(dr.name || '') + '"><input name="place" placeholder="Place (optional)" maxlength="120" aria-label="Place" value="' + e(dr.place || '') + '"><input name="url" placeholder="Link (optional)" maxlength="300" aria-label="Link" value="' + e(dr.url || '') + '">' +
       '<span class="small" data-sp-pinnote>' + (pending.pin ? '📍 Pinned on the map' : 'Tap the map to pin it') + '</span>' +
@@ -413,7 +454,7 @@
     var open = 0; p.days.forEach(function (d) { SLOTS.forEach(function (s) { if (!d.slots[s[0]].length && slotOpen(t, d.date, s[0])) open++; }); });
     return '<div class="sp-arr"><span class="small">' + open + ' open slot' + (open === 1 ? '' : 's') + ' across ' + p.days.length + ' day' + (p.days.length === 1 ? '' : 's') +
       '. Press Open on any slot to fill it.</span></div>' +
-      (p.loose.length ? '<p class="small">Not on a day yet: ' + p.loose.map(function (i) { return chip(i, t); }).join(' ') + '</p>' : '') + addPanel(t, p) +
+      (p.loose.length ? '<p class="small">Not on a day yet: ' + p.loose.map(function (i) { return chip(i, t); }).join(' ') + '</p>' : '') + michPanel(t, p) + addPanel(t, p) +
       '<div class="sp-cal-wrap"><table class="sp-cal"><thead><tr><th scope="col" class="sp-cal-c">Part of the day<br><span class="small sp-tz">local time' + tzOf(t) + '</span></th>' + p.days.map(function (d, k) { var tr = d.travel;
         return '<th scope="col"><span class="sp-cal-d">Day ' + (k + 1) + '</span>' + wx(t, d.date, itin[d.date] && itin[d.date].where) + '<br>' + e(dayDate(d.date)) + (itin[d.date] && itin[d.date].where ? '<br><span class="small">in ' + e(itin[d.date].where) + '</span>' : '') + (tr.landAt ? '<br><span class="pill">lands ' + e(ampm(tr.landAt)) + '</span>' : '') + (tr.leaveAt ? '<br><span class="pill">leaves ' + e(ampm(tr.leaveAt)) + '</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
       // "Stays" (Logan 07:15Z: "Change the journeys and stays label to just stays and add the feature to open and add there as
@@ -456,6 +497,11 @@
   function done() { var x = X(); x.save(); x.render(); show(cur); }
   function onClick(ev) { var b = ev.target.closest('button, [data-sp]'); if (!b) return; var t = tripOf(cur); if (!t) return; var i = item(b), x = X();
     if (b.dataset.spView) { view = b.dataset.spView; return show(cur); }
+    if (b.hasAttribute('data-sp-mich')) { keepDraft(); mich.on = !mich.on; return show(cur); }
+    if (b.dataset.spMichmin) { keepDraft(); mich.min = +b.dataset.spMichmin || 1; return show(cur); }
+    if (b.hasAttribute('data-sp-michgreen')) { keepDraft(); mich.green = !mich.green; return show(cur); }
+    if (b.dataset.spMichadd != null) { var mr = michList(t)[+b.dataset.spMichadd], msel = b.parentNode.querySelector('[data-sp-michslot]'), mv = msel && msel.value ? msel.value.split('|') : null; if (!mr) return;
+      var mi = addSpot(t, BY[mv ? mv[1] : 'dinner'], Object.assign(michSug(mr), { pick: !mv })); if (mi && mv) { mi.date = mv[0]; mi.slot = mv[1]; } return done(); }
     if (b.dataset.spOpen) { open[b.dataset.spOpen] = !(b.getAttribute('aria-expanded') === 'true'); return show(cur); }
     if (b.dataset.spSug) { var k = b.dataset.spSug.split(':'), ty = BY[k[0]], s = suggest(t, ty)[+k[1]]; if (s) { addSpot(t, ty, s); open[ty.id] = true; } return show(cur); }
     if (b.hasAttribute('data-sp-arrange')) { var n = arrange(t); show(cur); x.say && x.say('rova', n ? 'I put ' + n + ' spot' + (n > 1 ? 's' : '') + ' on your days.' : 'Every picked spot already has a day, or no free slot suits it.'); return; }
@@ -510,6 +556,8 @@
   // ---- wiring: #plan/<id>, a "Plan the days" link on each open trip, Rova's answers ----------------------------------
   function fromHash() { var h = location.hash.match(/^#plan\/([^/?]+)/); if (h) { view = 'days'; pending = null; show(decodeURIComponent(h[1])); } }
   window.addEventListener('hashchange', fromHash);
+  // the live Michelin guide arrived: the stars and the list on an open Daily Itinerary follow it
+  window.addEventListener('ta:michelin', function () { var sec = document.getElementById('plan-days'); if (cur && sec && sec.classList.contains('active') && !pending) show(cur); });
   var det = document.getElementById('trip-detail');
   function addLink() { if (!det || det.hidden) return; var acts = det.querySelector('.detail-head .acts'), id = X().openTripId && X().openTripId();
     if (!acts || !id || acts.querySelector('.sp-open')) return; var a = document.createElement('a'); a.className = 'btn small sp-open'; a.href = '#plan/' + encodeURIComponent(id); a.textContent = 'Daily Itinerary';
