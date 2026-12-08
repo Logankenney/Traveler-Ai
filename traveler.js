@@ -378,8 +378,9 @@
   // the profile's own sub-header (Logan 2026-12-07 09:38Z: "the social large app drop down is not at all aligned with the sub
   // header changes which i do not see"): Profile, Rewards & accounts, Friends and Settings, on each of those pages; on the profile
   // it sits at the right of the See it as row (09:41Z: "add friends tab link here that goes to the friends page")
+  // no Friends here (Logan 2026-12-08 02:38Z: "remove friends from this header"); Friends is in the site's header
   function subNav() { var n = TA.rewards ? TA.rewards.list().length : 0;
-    return '<nav class="tp-subnav" aria-label="Your profile">' + [['profile', '#traveler', 'Profile', '🧭'], ['accounts', '#traveler/accounts', 'Rewards &amp; accounts', '🎟'], ['friends', '#traveler/friends', 'Friends', '👋'], ['settings', '#traveler/settings', 'Settings', '⚙']].map(function (x) {
+    return '<nav class="tp-subnav" aria-label="Your profile">' + [['profile', '#traveler', 'Profile', '🧭'], ['accounts', '#traveler/accounts', 'Rewards &amp; accounts', '🎟'], ['settings', '#traveler/settings', 'Settings', '⚙']].map(function (x) {
       return '<a href="' + x[1] + '"' + (tab === x[0] ? ' aria-current="page"' : '') + '><span aria-hidden="true">' + x[3] + '</span> ' + x[2] + (x[0] === 'accounts' && n ? ' <small>' + n + '</small>' : '') + '</a>'; }).join('') + '</nav>'; }
   function draw() {
     try { navDot(me()); } catch (e) { /* the header is optional */ }
