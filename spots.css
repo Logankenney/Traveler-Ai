@@ -5,6 +5,13 @@
 .sp-stats b { font-size: 1.6rem; line-height: 1.1; }
 .sp-stats span { font-size: 14px; color: var(--fg-2); }
 .sp-views { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 18px; }
+/* the Michelin stars filter, its list and the stars beside a starred restaurant */
+.sp-filters, .sp-filters-s { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.sp-filters { margin: -8px 0 18px; }
+.sp-mich { color: #c8102e; font-size: 12px; letter-spacing: -1px; white-space: nowrap; }
+.sp-chip.dim { opacity: .45; }
+.sp-michp { border: 1px solid var(--rule); border-radius: 14px; padding: 14px 16px; margin: 0 0 18px; }
+.sp-michp .acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .sp-lane { margin: 0 0 22px; }
 .sp-lane > h3 { font-size: 1rem; text-transform: uppercase; letter-spacing: .06em; color: var(--fg-2); margin: 0 0 8px; }
 .sp-cats { display: grid; gap: 10px; }
