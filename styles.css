@@ -525,7 +525,6 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .td-legbar { display: block; height: 3px; margin-top: 6px; border-radius: 3px; background: #dbe9f7; overflow: hidden; } .td-legbar i { display: block; height: 100%; width: 0; background: var(--accent-2); }
 .td-leg.is-riding { border-color: #e05cd8; background: #fff; }
 .td-leg.is-riding .td-legbar i { background: linear-gradient(90deg, var(--accent-2), #e05cd8); }
-.tm-card .tm-more { margin: 6px 0 0; color: var(--accent); }
 @media (max-width: 720px) { .tm-detail { padding: 14px 12px 6px; border-radius: 16px; } .td-head { flex-direction: column; } .td-leg { grid-template-columns: 34px 1fr; } .td-leg > .btn { grid-column: 2; justify-self: start; } }
 @media (prefers-reduced-motion: reduce) { .tm-detail { animation: none; } .td-bar > i, .td-play { transition: none; } }
 
