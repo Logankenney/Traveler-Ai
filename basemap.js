@@ -188,10 +188,21 @@
     (TA.mapLayers || []).forEach(function (L) {
       if (!L || !L.id || typeof L.load !== 'function') return; lyr.defs[L.id] = L;
       if (lyr.btn[L.id]) { lyr.btn[L.id].hidden = false; return; }
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'tm-layer'; b.textContent = L.icon || '◎';
+      var b = document.createElement('button'), opts = null; b.type = 'button'; b.className = L.chip ? 'tm-chip' : 'tm-layer';
+      b.textContent = L.chip ? L.label : (L.icon || '◎');
       b.title = L.label + ': show on the map'; b.setAttribute('aria-label', L.label); b.setAttribute('aria-pressed', 'false');
-      b.addEventListener('click', function () { var on = lyr.on[L.id] = !lyr.on[L.id]; b.setAttribute('aria-pressed', String(on)); if (on) showLayer(L.id); else hideLayer(L.id); });
-      zoom.appendChild(b); lyr.btn[L.id] = b; if (L.on) b.click();
+      if (L.chip && Array.isArray(L.options) && typeof L.pick === 'function') {
+        opts = document.createElement('span'); opts.className = 'tm-chip-opts'; opts.setAttribute('role', 'group'); opts.setAttribute('aria-label', L.label + ': filter'); opts.hidden = true;
+        L.options.forEach(function (o) { var q = document.createElement('button'); q.type = 'button'; q.className = 'tm-chip-opt'; q.dataset.v = o[0]; q.textContent = o[1];
+          q.setAttribute('aria-pressed', String(typeof L.value === 'function' && L.value() === o[0]));
+          q.addEventListener('click', function () { L.pick(o[0]); opts.querySelectorAll('button').forEach(function (z) { z.setAttribute('aria-pressed', String(z === q)); }); if (lyr.on[L.id]) showLayer(L.id); });
+          opts.appendChild(q); });
+      }
+      b.addEventListener('click', function () { var on = lyr.on[L.id] = !lyr.on[L.id]; b.setAttribute('aria-pressed', String(on)); if (opts) opts.hidden = !on; if (on) showLayer(L.id); else hideLayer(L.id); });
+      if (L.chip) { var row = stage.querySelector('.tm-chips'); if (!row) { row = document.createElement('div'); row.className = 'tm-chips'; zoom.parentNode.appendChild(row); }
+        var wrap = document.createElement('span'); wrap.className = 'tm-chip-set'; wrap.appendChild(b); if (opts) wrap.appendChild(opts); row.appendChild(wrap); }
+      else zoom.appendChild(b);
+      lyr.btn[L.id] = b; if (L.on) b.click();
     });
   }
   function showLayer(id) {
@@ -221,7 +232,7 @@
     }
     LPARTS.forEach(function (k) { if (map.getLayer(src + k)) map.setLayoutProperty(src + k, 'visibility', 'visible'); });
     if (lyr.wired[id]) return; lyr.wired[id] = true;
-    map.on('click', src + '-dot', function (e) { var f = e.features && e.features[0]; if (!f) return; card(f.geometry.coordinates, f.properties || {}); });
+    map.on('click', src + '-dot', function (e) { var f = e.features && e.features[0]; if (!f) return; card(f.geometry.coordinates, f.properties || {}, id); });
     map.on('click', src + '-group', function (e) {
       var f = e.features && e.features[0]; if (!f) return; var at = f.geometry.coordinates;
       Promise.resolve(map.getSource(src).getClusterExpansionZoom(f.properties.cluster_id)).then(function (z) { map.easeTo({ center: at, zoom: Math.min(z, 14), duration: 700 }); }, function () { map.easeTo({ center: at, zoom: map.getZoom() + 2 }); });
@@ -231,10 +242,11 @@
       map.on('mouseleave', src + k, function () { map.getCanvas().style.cursor = ''; });
     });
   }
-  function card(at, p) {
-    var d = el('div', 'ly-card'); d.appendChild(el('b', '', p.name || ''));
+  function card(at, p, id) {
+    var d = el('div', 'ly-card'), L = id && lyr.defs[id]; d.appendChild(el('b', '', p.name || ''));
     [p.label, p.city, p.detail || p.cuisine].forEach(function (t) { if (t) d.appendChild(el('span', '', String(t))); });
     if (p.place && TA._place) { var go = el('button', 'link', 'Trip plan details'); go.type = 'button'; go.addEventListener('click', function () { TA._place(p.place); }); d.appendChild(go); }
+    if (L && typeof L.card === 'function') try { var more = L.card(p); if (more) d.appendChild(more); } catch (e) { }
     if (lyr.pop) lyr.pop.remove(); lyr.pop = new ml.Popup({ closeButton: true, maxWidth: '260px', offset: 8 }).setLngLat(at).setDOMContent(d).addTo(map);
   }
   TA._gl = { ready: function () { return !!(map && ready); },
@@ -248,5 +260,5 @@
     close: function () { if (lyr.pop) lyr.pop.remove(); },
     refresh: function (id) { if (lyr.on[id]) showLayer(id); } };
   TA._basemap = function () { return { open: function (id) { var f = map && map.getLayer('ly-' + id + '-dot') && map.queryRenderedFeatures({ layers: ['ly-' + id + '-dot'] })[0];
-      if (f) card(f.geometry.coordinates, f.properties || {}); return f ? f.properties.name : null; }, layers: Object.keys(lyr.btn), shown: Object.keys(lyr.on).filter(function (k) { return lyr.on[k]; }), drawn: Object.keys(lyr.data).reduce(function (o, k) { o[k] = map && map.getLayer('ly-' + k + '-dot') ? map.queryRenderedFeatures({ layers: LPARTS.map(function (x) { return 'ly-' + k + x; }).filter(function (x) { return map.getLayer(x); }) }).length : 0; return o; }, {}), on: ready && !!map, look: LOOKS[look][1], projection: map && map.getProjection ? (map.getProjection() || {}).type : null }; };
+      if (f) card(f.geometry.coordinates, f.properties || {}, id); return f ? f.properties.name : null; }, layers: Object.keys(lyr.btn), shown: Object.keys(lyr.on).filter(function (k) { return lyr.on[k]; }), drawn: Object.keys(lyr.data).reduce(function (o, k) { o[k] = map && map.getLayer('ly-' + k + '-dot') ? map.queryRenderedFeatures({ layers: LPARTS.map(function (x) { return 'ly-' + k + x; }).filter(function (x) { return map.getLayer(x); }) }).length : 0; return o; }, {}), on: ready && !!map, look: LOOKS[look][1], projection: map && map.getProjection ? (map.getProjection() || {}).type : null }; };
 })();

@@ -125,6 +125,10 @@
 :where(html[data-theme="dark"]) .tm-zoom { background: rgba(44,32,41,0.96); }
 :where(html[data-theme="dark"]) .tm-zoom button { border-top: 1px solid var(--rule); color: var(--fg); }
 :where(html[data-theme="dark"]) .tm-zoom .tm-layer[aria-pressed="true"] { background: #689cf4; color: #2c2029; }
+:where(html[data-theme="dark"]) .tm-chip, :where(html[data-theme="dark"]) .tm-chip-opt { border: 1px solid var(--rule); background: rgba(44,32,41,0.96); color: #dbd2e2; }
+:where(html[data-theme="dark"]) .tm-chip[aria-pressed="true"], :where(html[data-theme="dark"]) .tm-chip-opt[aria-pressed="true"] { background: #dbd2e2; border-color: #dbd2e2; color: #2c2029; }
+:where(html[data-theme="dark"]) .tm-chip:focus-visible, :where(html[data-theme="dark"]) .tm-chip-opt:focus-visible { outline: 2px solid var(--sky); }
+:where(html[data-theme="dark"]) .ly-card .ly-msg { color: #8aefbe; }
 :where(html[data-theme="dark"]) .ly-card { color: #dbd2e2; }
 :where(html[data-theme="dark"]) .ly-card span { color: #a79dad; }
 :where(html[data-theme="dark"]) .tm-zoom button:hover { background: var(--bg-2); }
