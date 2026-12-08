@@ -1,4 +1,4 @@
-<!-- Published copy of a private control copy. Do not edit it here: change the control copy and publish it again. SHA-256 of the text below this line: 0e9e0f0270f744c45d2eb868a0804e47ebcf94e3666ff0379268401f1c255208 -->
+<!-- Published copy of a private control copy. Do not edit it here: change the control copy and publish it again. SHA-256 of the text below this line: 2f50ed5a41414bead5812c96fa32892122cc801328c2730ad1f7e9a20ca40b3c -->
 # Traveler Ai
 
 The working notes for a Claude session in this public repository. The site is built in a private source repository and copied here, so a change is made there first and arrives in a pull request.
@@ -37,7 +37,7 @@ Each feature is its own file that hooks into `app.js` through `window.TravelerAi
 | spots.js, spots.css | Daily Itinerary, was Plan the days (`#plan/<trip>`, a day calendar with open slots, journeys and stays): spots by category, ideas and votes the proposer asks for, Arrange my days, bookings, Rova's suggestions (`TravelerAi.spotSources`) |
 | weather.js | Each day's weather on the Daily Itinerary: Open-Meteo forecast up to 15 days, then the typical weather (last 3 years); for everyone, only the trip's city and dates sent |
 | receipts.js, scan.js, smartimport.js, docs.js | Receipts, boarding pass scan (zxing, tesseract), smart import, trip documents |
-| places.js, michelin.js, michelin-data.js, insights.js | Places, interim Michelin rows, Travel Log insights |
+| places.js, michelin.js, michelin-data.js, michelin-live.js, insights.js | Places, interim Michelin rows (michelin-live.js reads the newest published pack on every visit), Travel Log insights |
 | traveler.js, traveler.css, passport.js | Traveler Profile, Friends, Settings, Passport |
 | papers.js | Travel papers on the Passport's holder page (passport, TSA PreCheck, Global Entry, other clearances, visas): for the traveller alone, dates only and never a number, kept in the profile's own record, with renewal reminders in Reminders |
 | account.js, account-config.js, cloudsync.js, auth.html | Sign-in and cloud sync of the active profile |
