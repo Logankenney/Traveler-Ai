@@ -71,7 +71,7 @@
     var ys = {}; x.db.legs.forEach(function (l) { if (l.depart && x.legWhen(l) === 'past') ys[l.depart.slice(0, 4)] = 1; });
     var save = year; year = 'all'; var all = compute(); year = save; var s = compute(), nc = Object.keys(s.countries).length, top = Object.keys(s.places).sort(function (a, b) { return s.places[b] - s.places[a]; })[0];
     var topMode = Object.keys(s.modes).sort(function (a, b) { return s.modes[b] - s.modes[a]; })[0];
-    var html = '<div class="toolbar"><label class="inline">Show <select id="ins-year"><option value="all">all time</option>' + Object.keys(ys).sort().reverse().map(function (y) { return '<option' + (y === year ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></label>' +
+    var html = '<div class="toolbar"><label hidden class="inline">Show <select id="ins-year"><option value="all">all time</option>' + Object.keys(ys).sort().reverse().map(function (y) { return '<option' + (y === year ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></label>' +
       '<button class="btn small" data-act="wrapped">Make my Travel Wrapped</button></div>';
     html += '<div class="stat-grid">' + [[s.legs.length, 'journeys'], [D(s.km), 'travelled'], [nc, 'countries'], [Object.keys(s.continents).length, 'continents'],
       [Object.keys(s.days).length, 'days away'], [(s.km / EARTH).toFixed(2) + '×', 'around the world']].map(function (p) { return '<div class="stat"><div class="n">' + esc(p[0]) + '</div><div class="l">' + esc(p[1]) + '</div></div>'; }).join('') + '</div>';

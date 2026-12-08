@@ -15,6 +15,7 @@ expense splits. The site works the same without it; `account-config.js` names th
 | `20261206121700_search.sql` | `ta_search_travelers`: find travellers by handle, name, home city, countries, cities, social handles or bio, only through the card the searcher may see |
 | `20261206122600_search_names_places.sql` | Search narrowed to name, handle or location, up to four words that must all match ("dana rome"); `ta_search_suggest` type-ahead of names, handles and places from the cards the searcher may see |
 | `20261208120000_social_sync.sql` | Instagram post queue for @thetraveler.ai (`ta_social_posts`): the owner queues a post (`ta_social_put`, 20 a day), sees and withdraws it (`ta_social_mine`, `ta_social_withdraw`); Traveler Ai's own computers take it, attach the approval card and write the outcome back (`ta_social_take`, `ta_social_card`, `ta_social_state`, `ta_social_mark`, service role only). A withdrawn post can never be approved or published; nothing is deleted |
+| `20261208160000_vote_push.sql` | Vote alerts by web push: each browser's subscription under its account and travel profile (`ta_push_subscribe`, `ta_push_unsubscribe`), one alert per ask (`ta_push_sent`, 30 asks a day), the server's own VAPID key pair (`ta_push_key`), and the devices to alert for an open ask (`ta_push_vote_targets`, `ta_push_result`, service role only). Nothing is deleted: a gone subscription is archived |
 | `20261208120100_social_bucket.sql` | Public `social` picture bucket (JPEG, 8 MB), the owner writing only to their own folder |
 
 Rules kept by the database, not the page:
@@ -28,6 +29,8 @@ Rules kept by the database, not the page:
 - Passwords are never stored readable (the sign-in provider keeps a one-way hash), so no export can include them.
 
 `functions/trip-invite` emails invite links through Resend (secret `RESEND_API_KEY`).
+
+`functions/vote-push` sends vote alerts by web push (RFC 8291 encryption and RFC 8292 VAPID with WebCrypto, no outside library). It makes its VAPID key pair on its first run and keeps it in `ta_push_key`, so there is no secret to enter. GET gives the public key; POST `{profile, tripId, itemId}` from the trip starter alerts everyone who accepted the trip. Setting: `TA_PUSH_SUBJECT`.
 
 Test locally with plain PostgreSQL: load `tests/local-stand-in.sql`, then the migrations (all but the avatars one), then
 `tests/rules-test.sql`, which signs in as six travellers and tries what each must and must not be able to do.

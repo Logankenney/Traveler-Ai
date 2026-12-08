@@ -8,8 +8,10 @@
   function getJSON(u) { return fetch(u, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); }); }
   function loadIndex() { return index || (index = getJSON('places/index.json').then(function (j) { return Array.isArray(j) ? j : j && Array.isArray(j.cities) ? j.cities : []; }).catch(function (e) { index = null; throw e; })); }
   function loadCity(c) { var f = String(c.file || 'places/' + c.slug + '.json'); if (!/^places\/[a-z0-9-]+\.json$/.test(f)) return Promise.resolve(null);
-    return cities[f] || (cities[f] = getJSON(f).then(function (j) { if (j && j.attribution) credit[j.city || c.city] = String(j.attribution).slice(0, 200); return j; }).catch(function () { delete cities[f]; return null; })); }
+    return cities[f] || (cities[f] = getJSON(f).then(function (j) { if (j && j.attribution) credit[j.city || c.city] = lines(j.attribution); return j; }).catch(function () { delete cities[f]; return null; })); }
 
+  function lines(a) { return (Array.isArray(a) ? a : [a]).map(function (q) { return String(q || '').trim().slice(0, 200); }).filter(Boolean).slice(0, 6).join(' · '); }
+  function cityAt(lat, lon) { return loadIndex().then(function (list) { var c = list.filter(function (c) { return c && covers(c, { lat: lat, lon: lon }); })[0]; return c ? loadCity(c) : null; }, function () { return null; }); }
   function spots() { var x = X(), seen = {}, out = [];
     function add(n) { var q = n && x.place(n); if (q && !seen[q[0]]) { seen[q[0]] = 1; out.push({ name: q[0], lat: q[1], lon: q[2] }); } }
     x.db.trips.forEach(function (t) { add(t.destination); (t.stops || []).forEach(add); });
@@ -54,6 +56,7 @@
 
   TA.mapUse = function (kind, item) { if (item && item.mapId && /^(pin|pick|book|vote|skip)$/.test(kind)) { var q = (window.TravelerAi._eatsAt || {})[item.mapId] || [0, 0];
     use(kind, { pid: item.mapId, lat: q[1], lon: q[0], town: String(item.place || '').split(',')[0] }); } };
+  TA.eats = { cityAt: cityAt, credit: function (j) { return j ? lines(j.attribution) : ''; } };
   TA.mapLayers = TA.mapLayers || [];
   if (location.protocol !== 'file:') loadIndex().then(function (list) { if (list.length) TA.mapLayers.push(layer); }, function () { });
   var layer = { id: 'eats', label: 'Places to eat', icon: '🍽', chip: true, live: true, options: KINDS,
