@@ -28,7 +28,7 @@
       return { type: 'FeatureCollection', features: feats }; }, function () { return { type: 'FeatureCollection', features: [] }; }); }
 
   function use(kind, p) { var x = X(), u = x.db.mapUse = Array.isArray(x.db.mapUse) ? x.db.mapUse : [];
-    if (!p || !p.pid) return; u.push({ at: new Date().toISOString(), kind: kind, placeId: p.pid, lat: Math.round(p.lat * 1e5) / 1e5, lon: Math.round(p.lon * 1e5) / 1e5, city: p.town || '' });
+    if (!p || !p.pid) return; var at = new Date().toISOString(); u.push({ id: 'mu-' + at + '-' + Math.random().toString(36).slice(2, 7), at: at, kind: kind, placeId: p.pid, lat: Math.round(p.lat * 1e5) / 1e5, lon: Math.round(p.lon * 1e5) / 1e5, city: p.town || '' });
     if (u.length > MAX_USE) u.splice(0, u.length - MAX_USE); x.save(); }
   function openTrips() { var x = X(); return x.db.trips.filter(function (t) { return x.tripStatus(t) !== 'past'; }).sort(function (a, b) { return String(a.start || '9').localeCompare(String(b.start || '9')); }); }
   function onTrip(t, p) { return X().db.items.some(function (i) { return i.tripId === t.id && (i.mapId === p.pid || String(i.name || '').toLowerCase() === p.name.toLowerCase()); }); }
