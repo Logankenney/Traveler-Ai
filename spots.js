@@ -198,8 +198,8 @@
     if (!sec) { sec = document.createElement('section'); sec.id = 'plan-days'; sec.className = 'page trip-page spots-page'; sec.setAttribute('aria-labelledby', 'sp-h');
       sec.innerHTML = '<div class="wrap-wide"><div id="spots-root"></div></div>'; var trip = document.getElementById('trip'); main.insertBefore(sec, trip ? trip.nextSibling : null); }
     wrap = sec.querySelector('#spots-root'); wrap.addEventListener('click', onClick); wrap.addEventListener('change', onChange); wrap.addEventListener('input', function (ev) { if (ev.target.hasAttribute && ev.target.hasAttribute('data-sp-find')) return findInput(ev.target); if (ev.target.closest && ev.target.closest('[data-sp-addstay]')) staySumDraw(); });
-    wrap.addEventListener('keydown', function (ev) { var el = ev.target; if (!el.hasAttribute || !(el.hasAttribute('data-sp-find') || el.hasAttribute('data-sp-findpick'))) return; var ul = wrap.querySelector('#sp-find-list'); if (!ul || ul.hidden) return;
-      var bs = [].slice.call(ul.querySelectorAll('button')), at = bs.indexOf(el);
+    wrap.addEventListener('keydown', function (ev) { var el = ev.target; if (!el.hasAttribute || !(el.hasAttribute('data-sp-find') || el.hasAttribute('data-sp-findpick') || el.hasAttribute('data-sp-gmaps'))) return; var ul = wrap.querySelector('#sp-find-list'); if (!ul || ul.hidden) return;
+      var bs = [].slice.call(ul.querySelectorAll('button, a')), at = bs.indexOf(el);
       if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); var to = bs[Math.max(0, Math.min(bs.length - 1, at + (ev.key === 'ArrowDown' ? 1 : -1)))]; if (to) to.focus(); }
       else if (ev.key === 'Escape') { ul.hidden = true; var fi = wrap.querySelector('[data-sp-find]'); if (fi) { fi.setAttribute('aria-expanded', 'false'); fi.focus(); } } }); wrap.addEventListener('submit', onSubmit); return wrap; }
   function chip(i, t) { var x = X(), e = x.esc, ty = typeOf(i), n = votesOn(t, i);
@@ -495,8 +495,10 @@
       .map(function (g) { var n = fold(g.name); return { g: g, s: (n.indexOf(f) === 0 ? 0 : n.indexOf(' ' + f) >= 0 ? 1 : 2) * 100 + x.haversine(pool.c, ['', g.lat, g.lon]) }; })
       .sort(function (a, b) { return a.s - b.s; }).slice(0, 8).map(function (q2) { return q2.g; }); }
   function findDraw(el, t, d) { var ul = wrap.querySelector('#sp-find-list'), e = X().esc; if (!ul) return; find.list = findMatch(t, d, el.value);
-    ul.innerHTML = find.list.map(function (g, n) { return '<li role="option"><button type="button" data-sp-findpick="' + n + '"><b>' + e(g.name) + '</b>' + (g.why || g.place ? ' <span class="small">' + e([g.why, g.place].filter(Boolean).join(' · ')) + '</span>' : '') + '</button></li>'; }).join('');
-    ul.hidden = !find.list.length; el.setAttribute('aria-expanded', String(!!find.list.length)); }
+    var q = el.value.trim(), gm = q.length >= 2 ? '<li class="sp-find-g"><a href="' + e(gmapsFind(t, d, q)) + '" target="_blank" rel="noopener noreferrer" data-sp-gmaps>Look up “' + e(q.slice(0, 60)) + '” on Google Maps</a></li>' : '';
+    ul.innerHTML = find.list.map(function (g, n) { return '<li role="option"><button type="button" data-sp-findpick="' + n + '"><b>' + e(g.name) + '</b>' + (g.why || g.place ? ' <span class="small">' + e([g.why, g.place].filter(Boolean).join(' · ')) + '</span>' : '') + '</button></li>'; }).join('') + gm;
+    ul.hidden = !gm; el.setAttribute('aria-expanded', String(!!gm)); }
+  function gmapsFind(t, d, q) { var h = stayOn(t, d), w = h && (h.place || h.name) || t.destination || ''; return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q.slice(0, 80) + (w ? ' near ' + w : '')); }
   function findAsk(t, d, q) { var c = fillCenter(t, d), f = fold(q).trim(); if (!c || f.length < 3 || window.TA_DEMO || !window.fetch) return; var k = (+c[1]).toFixed(2) + ',' + (+c[2]).toFixed(2) + '|' + f; if (find.remote[k]) return;
     var safe = String(q).trim().replace(/[^\p{L}\p{N} '&-]/gu, '').slice(0, 40); if (safe.length < 3) return; find.remote[k] = [];
     var ql = '[out:json][timeout:10];nwr(around:5000,' + (+c[1]).toFixed(4) + ',' + (+c[2]).toFixed(4) + ')[name~"' + safe.replace(/"/g, '') + '",i][~"^(amenity|tourism|shop|leisure|historic)$"~"."];out center 12;';

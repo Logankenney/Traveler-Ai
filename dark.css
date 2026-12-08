@@ -471,6 +471,8 @@
 :where(html[data-theme="dark"]) .sp-opts tr.sug td b { color: var(--fg); }
 :where(html[data-theme="dark"]) .sp-find { border: 1px solid var(--rule); background: #2c2029; }
 :where(html[data-theme="dark"]) .sp-find button:hover, :where(html[data-theme="dark"]) .sp-find button:focus { background: rgba(88,19,206,0.08); }
+:where(html[data-theme="dark"]) .sp-find-g a { border-top: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .sp-find-g a:hover, :where(html[data-theme="dark"]) .sp-find-g a:focus { background: rgba(88,19,206,0.08); }
 :where(html[data-theme="dark"]) .sp-tag { background: var(--bg-2); border: 1px solid var(--rule); }
 :where(html[data-theme="dark"]) .sp-tag.on { background: var(--accent); border-color: var(--accent); color: #2c2029; }
 :where(html[data-theme="dark"]) .sp-tag.warn { color: var(--fg-2); }
