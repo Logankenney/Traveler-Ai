@@ -446,6 +446,8 @@
 :where(html[data-theme="dark"]) .sp-go-e:hover, :where(html[data-theme="dark"]) .sp-go-e:focus-visible, :where(html[data-theme="dark"]) .sp-cal tr.sp-cal-go.on .sp-go-e { background: var(--accent-soft); border-color: var(--accent); }
 :where(html[data-theme="dark"]) .sp-tz { color: var(--fg-2); }
 :where(html[data-theme="dark"]) .sp-map { border: 1px solid var(--rule); background: #231921; }
+:where(html[data-theme="dark"]) .fmap-pop { background: #2c2029; color: #dbd2e2; border: 1px solid rgba(219,210,226,0.18); }
+:where(html[data-theme="dark"]) .fmap-pop-x { color: #a79dad; }
 :where(html[data-theme="dark"]) .fmap-ctl { background: #2c2029; border: 2px solid rgba(242,242,242,0.1); }
 :where(html[data-theme="dark"]) .fmap-ctl button { background: #2c2029; color: #c5c5c5; }
 :where(html[data-theme="dark"]) .fmap-ctl button + button { border-top: 1px solid #303030; }

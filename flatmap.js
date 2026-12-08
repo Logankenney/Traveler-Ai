@@ -8,7 +8,7 @@
   var KEYS = { 'class': 1, brunnel: 1, name: 1, 'name:en': 1, 'name:latin': 1, rank: 1 };
   var ROAD = { motorway: [3.2, 5], trunk: [2.8, 6], primary: [2.4, 8], secondary: [2, 10], tertiary: [1.6, 11], minor: [1, 12], busway: [1, 13], service: [.6, 14], track: [.5, 14], path: [.5, 15] };
   var ORDER = ['path', 'track', 'service', 'busway', 'minor', 'tertiary', 'secondary', 'primary', 'trunk', 'motorway'];
-  var PLACE = { city: [0, '600 15px '], town: [8, '600 13px '], village: [11, '500 12px '], suburb: [11, '500 12px '], quarter: [13, '500 11.5px '], neighbourhood: [14, '500 11px '] };
+  var PLACE = { country: [0, '700 12px '], city: [0, '600 15px '], town: [8, '600 13px '], village: [11, '500 12px '], suburb: [11, '500 12px '], quarter: [13, '500 11.5px '], neighbourhood: [14, '500 11px '] };
 
   function Pb(u, p, e) { this.u = u; this.p = p; this.e = e; }
   Pb.prototype.v = function () { var u = this.u, r = 0, m = 1, b; do { b = u[this.p++]; r += (b & 127) * m; m *= 128; } while (b & 128); return r; };
@@ -71,36 +71,72 @@
   function px(lon, lat, z) { var s = T * Math.pow(2, z), n = Math.max(-.9999, Math.min(.9999, Math.sin(lat * RAD))); return [(lon + 180) / 360 * s, (.5 - Math.log((1 + n) / (1 - n)) / (4 * Math.PI)) * s]; }
   function ll(x, y, z) { var s = T * Math.pow(2, z), n = Math.PI - 2 * Math.PI * y / s; return [x / s * 360 - 180, Math.atan(.5 * (Math.exp(n) - Math.exp(-n))) / RAD]; }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; }
+  function expr(e, p, z) { if (!Array.isArray(e)) return e; var op = e[0], a = e.slice(1), x, s, i;
+    if (op === 'get') return p[a[0]]; if (op === 'literal') return a[0]; if (op === 'zoom') return z; if (op === '!') return !expr(a[0], p, z);
+    if (op === '==') return expr(a[0], p, z) === expr(a[1], p, z); if (op === '!=') return expr(a[0], p, z) !== expr(a[1], p, z);
+    if (op === 'in') { x = expr(a[1], p, z); return x && x.indexOf ? x.indexOf(expr(a[0], p, z)) >= 0 : false; }
+    if (op === 'interpolate') { x = expr(a[1], p, z); s = a.slice(2); if (x <= s[0]) return s[1];
+      for (i = 2; i < s.length; i += 2) if (x <= s[i]) return s[i - 1] + (s[i + 1] - s[i - 1]) * (x - s[i - 2]) / (s[i] - s[i - 2]); return s[s.length - 1]; }
+    return null; }
 
-  function FMap(o) { var m = this, box = o.container; m.el = box; m.c = (o.center || [0, 0]).slice(); m.z = Math.round(o.zoom == null ? 13 : o.zoom); m.h = {}; m.marks = []; m.tiles = {}; m.keys = []; m.miss = {}; m.w = m.h0 = 0; m.r = 1; m.raf = 0; m.rolled = 0;
+  function FMap(o) { var m = this, box = o.container; m.el = box; m.c = (o.center || [0, 0]).slice(); m.min = o.minZoom == null ? 2 : o.minZoom; m.z = m.zz(o.zoom == null ? 13 : o.zoom); m.h = {}; m.src = {}; m.lays = []; m.marks = []; m.tiles = {}; m.keys = []; m.miss = {}; m.w = m.h0 = 0; m.r = 1; m.raf = 0; m.rolled = 0;
     box.textContent = ''; box.classList.add('fmap'); m.cv = el('canvas'); m.cv.setAttribute('role', 'img'); m.cv.setAttribute('aria-label', 'Map'); m.layer = el('div', 'fmap-marks');
     var ctl = el('div', 'fmap-ctl'), zin = el('button', '', '+'), zout = el('button', '', '−'), by = el('p', 'fmap-by');
-    zin.type = zout.type = 'button'; zin.setAttribute('aria-label', 'Zoom in'); zout.setAttribute('aria-label', 'Zoom out'); zin.onclick = function () { m.zoomBy(1); }; zout.onclick = function () { m.zoomBy(-1); }; ctl.appendChild(zin); ctl.appendChild(zout);
+    zin.type = zout.type = 'button'; zin.setAttribute('aria-label', 'Zoom in'); zout.setAttribute('aria-label', 'Zoom out'); zin.onclick = function () { m.zoomBy(1, null, true); }; zout.onclick = function () { m.zoomBy(-1, null, true); }; ctl.appendChild(zin); ctl.appendChild(zout);
     [['OpenFreeMap', 'https://openfreemap.org'], ['© OpenMapTiles', 'https://www.openmaptiles.org/'], ['Data from OpenStreetMap', 'https://www.openstreetmap.org/copyright']].forEach(function (q) { var a = el('a', '', q[0]); a.href = q[1]; a.target = '_blank'; a.rel = 'noopener'; by.appendChild(a); by.appendChild(document.createTextNode(' ')); });
-    box.appendChild(m.cv); box.appendChild(m.layer); box.appendChild(ctl); box.appendChild(by);
+    if (o.credit === 'left') by.classList.add('left');
+    box.appendChild(m.cv); box.appendChild(m.layer); if (o.controls !== false) box.appendChild(ctl); box.appendChild(by);
     var cv = m.cv, pts = {}, start = null, moved = false, gap = 0;
     function at(e) { var b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
     function two() { var k = Object.keys(pts), a = pts[k[0]], b = pts[k[1]]; return { d: Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]), m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; }
     cv.addEventListener('pointerdown', function (e) { if (e.button) return; pts[e.pointerId] = at(e); try { cv.setPointerCapture(e.pointerId); } catch (x) { }
       if (Object.keys(pts).length === 1) { start = at(e); moved = false; } else { gap = two().d; moved = true; } box.classList.add('drag'); });
     cv.addEventListener('pointermove', function (e) { var was = pts[e.pointerId], now; if (!was) return; now = at(e);
-      if (Object.keys(pts).length > 1) { pts[e.pointerId] = now; var t = two(); if (gap && (t.d > gap * 1.5 || t.d < gap / 1.5)) { m.zoomBy(t.d > gap ? 1 : -1, t.m); gap = t.d; } return; }
-      if (!moved && Math.abs(now[0] - start[0]) + Math.abs(now[1] - start[1]) < 5) return; moved = true; pts[e.pointerId] = now; m.panBy(was[0] - now[0], was[1] - now[1]); });
-    function up(e) { if (!pts[e.pointerId]) return; var p = at(e); delete pts[e.pointerId]; if (Object.keys(pts).length) return; box.classList.remove('drag'); if (!moved && e.type === 'pointerup') m.fire('click', { lngLat: m.lngLat(p), point: p }); }
+      if (Object.keys(pts).length > 1) { pts[e.pointerId] = now; var t = two(); if (gap && (t.d > gap * 1.5 || t.d < gap / 1.5)) { m.zoomBy(t.d > gap ? 1 : -1, t.m, true); gap = t.d; } return; }
+      if (!moved && Math.abs(now[0] - start[0]) + Math.abs(now[1] - start[1]) < 5) return; moved = true; pts[e.pointerId] = now; m.panBy(was[0] - now[0], was[1] - now[1], true); });
+    function up(e) { if (!pts[e.pointerId]) return; var p = at(e); delete pts[e.pointerId]; if (Object.keys(pts).length) return; box.classList.remove('drag'); if (moved) m.fire('moveend', { originalEvent: e }); else if (e.type === 'pointerup') m.fire('click', { lngLat: m.lngLat(p), point: { x: p[0], y: p[1] } }); }
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-    cv.addEventListener('dblclick', function (e) { e.preventDefault(); m.zoomBy(1, at(e)); });
-    cv.addEventListener('wheel', function (e) { e.preventDefault(); var now = Date.now(); if (now - m.rolled < 160) return; m.rolled = now; m.zoomBy(e.deltaY < 0 ? 1 : -1, at(e)); }, { passive: false });
+    cv.addEventListener('dblclick', function (e) { e.preventDefault(); m.zoomBy(1, at(e), true); });
+    cv.addEventListener('wheel', function (e) { e.preventDefault(); var now = Date.now(); if (now - m.rolled < 160) return; m.rolled = now; m.zoomBy(e.deltaY < 0 ? 1 : -1, at(e), true); }, { passive: false });
     if (window.ResizeObserver) { m.ro = new ResizeObserver(function () { m.resize(); }); m.ro.observe(box); }
-    m.resize(); }
-  FMap.prototype.on = function (t, f) { (this.h[t] = this.h[t] || []).push(f); return this; };
-  FMap.prototype.fire = function (t, e) { (this.h[t] || []).forEach(function (f) { f(e); }); };
+    m.resize(); setTimeout(function () { if (!m.gone) { m.fire('style.load', {}); m.fire('load', {}); } }, 0); }
+  FMap.prototype.zz = function (z) { return Math.max(this.min, Math.min(18, +z || 0)); };
+  FMap.prototype.on = function (t, f) { if (typeof f === 'function') (this.h[t] = this.h[t] || []).push(f); return this; };
+  FMap.prototype.once = function (t, f) { var m = this, g = function (e) { m.h[t] = m.h[t].filter(function (x) { return x !== g; }); f(e); }; return m.on(t, g); };
+  FMap.prototype.fire = function (t, e) { (this.h[t] || []).slice().forEach(function (f) { f(e); }); };
+  FMap.prototype.getCenter = function () { return { lng: this.c[0], lat: this.c[1] }; };
+  FMap.prototype.getZoom = function () { return this.z; };
+  FMap.prototype.getCanvas = function () { return this.cv; };
+  FMap.prototype.getStyle = function () { return { layers: [] }; };
+  FMap.prototype.isStyleLoaded = function () { return !this.gone; };
+  FMap.prototype.project = function (p) { var q = Array.isArray(p) ? p : [p.lng, p.lat], o = this.origin(), v = px(q[0], q[1], this.z), W = T * Math.pow(2, this.z), x = v[0] - o[0];
+    return { x: x - Math.round((x - this.w / 2) / W) * W, y: v[1] - o[1] }; };
+  FMap.prototype.flyTo = function (o) { var m = this; m.jumpTo(o); setTimeout(function () { m.fire('moveend', {}); }, 0); return m; };
+  FMap.prototype.easeTo = FMap.prototype.flyTo;
+  function Src(m, d) { this.m = m; this.data = d; }
+  Src.prototype.setData = function (d) { this.data = d; this.m.draw(); return this; };
+  FMap.prototype.addSource = function (id, o) { this.src[id] = new Src(this, o && o.data); return this; };
+  FMap.prototype.getSource = function (id) { return this.src[id]; };
+  FMap.prototype.getLayer = function (id) { return this.lays.filter(function (L) { return L.id === id; })[0]; };
+  FMap.prototype.addLayer = function (L) { if (!L || L.type !== 'line') return this; var p = L.paint || {}, f = L.filter;
+    this.lays.push({ id: L.id, source: L.source, color: p['line-color'] || '#000', opacity: p['line-opacity'] == null ? 1 : p['line-opacity'], dash: p['line-dasharray'] || null,
+      pick: f ? function (q) { return !!expr(f, q, 0); } : function () { return true; }, width: function (z) { return +expr(p['line-width'] == null ? 1 : p['line-width'], {}, z) || 1; } });
+    this.draw(); return this; };
+  FMap.prototype.paths = function (c, o) { var m = this, W = T * Math.pow(2, m.z);
+    m.lays.forEach(function (L) { var s = m.src[L.source], fs = s && s.data && s.data.features || [], wd = L.width(m.z), any = false; if (!fs.length) return;
+      c.save(); c.globalAlpha = L.opacity; c.strokeStyle = L.color; c.lineWidth = wd; c.lineJoin = 'round'; c.lineCap = L.dash ? 'butt' : 'round'; c.setLineDash(L.dash ? L.dash.map(function (v) { return v * wd; }) : []); c.beginPath();
+      fs.forEach(function (f) { var g = f.geometry; if (!g || !L.pick(f.properties || {})) return;
+        (g.type === 'MultiLineString' ? g.coordinates : g.type === 'LineString' ? [g.coordinates] : []).forEach(function (pts) { var lo = Infinity, hi = -Infinity, k,
+          q = pts.map(function (p) { var v = px(p[0], p[1], m.z); v[0] -= o[0]; v[1] -= o[1]; lo = Math.min(lo, v[0]); hi = Math.max(hi, v[0]); return v; });
+          for (k = Math.floor((-wd - hi) / W); lo + k * W <= m.w + wd; k++) { if (hi + k * W < -wd) continue; any = true; q.forEach(function (v, i) { if (i) c.lineTo(v[0] + k * W, v[1]); else c.moveTo(v[0] + k * W, v[1]); }); } }); });
+      if (any) c.stroke(); c.restore(); }); };
   FMap.prototype.origin = function () { var p = px(this.c[0], this.c[1], this.z), r = this.r; return [Math.round((p[0] - this.w / 2) * r) / r, Math.round((p[1] - this.h0 / 2) * r) / r]; };
   FMap.prototype.lngLat = function (p) { var o = this.origin(), q = ll(o[0] + p[0], o[1] + p[1], this.z); return { lng: q[0], lat: q[1] }; };
   FMap.prototype.center = function (c) { this.c = [((c[0] + 540) % 360) - 180, Math.max(-85, Math.min(85, c[1]))]; };
-  FMap.prototype.panBy = function (dx, dy) { var p = px(this.c[0], this.c[1], this.z); this.center(ll(p[0] + dx, p[1] + dy, this.z)); this.draw(); };
-  FMap.prototype.zoomBy = function (d, at) { var z = Math.max(2, Math.min(18, this.z + d)), g, q; if (z === this.z) return; at = at || [this.w / 2, this.h0 / 2]; g = this.lngLat(at); this.z = z;
-    q = px(g.lng, g.lat, z); this.center(ll(q[0] - at[0] + this.w / 2, q[1] - at[1] + this.h0 / 2, z)); this.draw(); };
-  FMap.prototype.jumpTo = function (o) { if (o.center) this.center(o.center); if (o.zoom != null) this.z = Math.max(2, Math.min(18, Math.round(o.zoom))); this.draw(); return this; };
+  FMap.prototype.panBy = function (dx, dy, user) { var p = px(this.c[0], this.c[1], this.z); this.center(ll(p[0] + dx, p[1] + dy, this.z)); this.draw(); if (user) this.fire('move', { originalEvent: user }); };
+  FMap.prototype.zoomBy = function (d, at, user) { var z = this.zz(this.z + d), g, q; if (z === this.z) return; at = at || [this.w / 2, this.h0 / 2]; g = this.lngLat(at); this.z = z;
+    q = px(g.lng, g.lat, z); this.center(ll(q[0] - at[0] + this.w / 2, q[1] - at[1] + this.h0 / 2, z)); this.draw(); if (user) { this.fire('move', { originalEvent: user }); this.fire('moveend', { originalEvent: user }); } };
+  FMap.prototype.jumpTo = function (o) { if (o.center) this.center(Array.isArray(o.center) ? o.center : [o.center.lng, o.center.lat]); if (o.zoom != null) this.z = this.zz(o.zoom); this.draw(); return this; };
   FMap.prototype.fitBounds = function (b, o) { o = o || {}; var pad = o.padding || 0, a = px(b.w, b.n, 0), c = px(b.e, b.s, 0), w = Math.max(40, (this.w || 400) - 2 * pad), h = Math.max(40, (this.h0 || 300) - 2 * pad);
     return this.jumpTo({ center: ll((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, 0), zoom: Math.min(o.maxZoom == null ? 18 : o.maxZoom, Math.floor(Math.log(Math.min(w / Math.max(1e-9, c[0] - a[0]), h / Math.max(1e-9, c[1] - a[1]))) / Math.LN2)) }); };
   FMap.prototype.resize = function () { var w = this.el.clientWidth, h = this.el.clientHeight, r = Math.min(2, window.devicePixelRatio || 1); if (!w || !h) return this;
@@ -115,19 +151,19 @@
       if (m.tiles[key] === t && !m.gone) { try { var r = m.r, cv = el('canvas'); cv.width = cv.height = Math.round(T * r); paint(cv, d, Z, T / 4096 * f, -(X - dx * f) * T, -(Y - dy * f) * T, r); d.names = d.names || names(d); t.cv = cv; t.d = d; t.ok = true; m.draw(); } catch (e) { } }
       go(); }, 0); }); }); }, function () { m.miss[key] = (m.miss[key] || 0) + 1; if (m.miss[key] < 4) setTimeout(function () { if (m.tiles[key] === t) { delete m.tiles[key]; m.draw(); } }, 5000); });
     return t; };
-  FMap.prototype.render = function () { var m = this, Z = m.z, n = Math.pow(2, Z), w = m.w, h = m.h0, c, o, X, Y, x, t, u, i, j, half, seen = {}, sets = [];
+  FMap.prototype.render = function () { var m = this, Z = Math.round(m.z), n = Math.pow(2, Z), S = T * Math.pow(2, m.z - Z), w = m.w, h = m.h0, c, o, X, Y, x, t, u, i, j, half, seen = {}, sets = [];
     if (!w || m.gone) return; c = m.cv.getContext('2d'); o = m.origin(); c.setTransform(m.r, 0, 0, m.r, 0, 0); c.fillStyle = INK.land; c.fillRect(0, 0, w, h);
-    for (Y = Math.floor(o[1] / T); Y * T < o[1] + h; Y++) for (X = Math.floor(o[0] / T); X * T < o[0] + w; X++) { if (Y < 0 || Y >= n) continue; x = ((X % n) + n) % n; t = m.tile(Z, x, Y);
-      if (t.ok) { c.drawImage(t.cv, X * T - o[0], Y * T - o[1], T, T); if (!seen[t.k + '/' + (X - x)]) { seen[t.k + '/' + (X - x)] = 1; sets.push([t, (X - x) * T]); } continue; }
+    for (Y = Math.floor(o[1] / S); Y * S < o[1] + h; Y++) for (X = Math.floor(o[0] / S); X * S < o[0] + w; X++) { if (Y < 0 || Y >= n) continue; x = ((X % n) + n) % n; t = m.tile(Z, x, Y);
+      if (t.ok) { c.drawImage(t.cv, X * S - o[0], Y * S - o[1], S, S); if (!seen[t.k + '/' + (X - x)]) { seen[t.k + '/' + (X - x)] = 1; sets.push([t, (X - x) * S]); } continue; }
       u = m.tiles[(Z - 1) + '/' + (x >> 1) + '/' + (Y >> 1)];
-      if (u && u.ok) { half = u.cv.width / 2; c.drawImage(u.cv, (x & 1) * half, (Y & 1) * half, half, half, X * T - o[0], Y * T - o[1], T, T); continue; }
-      for (i = 0; i < 2; i++) for (j = 0; j < 2; j++) { u = m.tiles[(Z + 1) + '/' + (x * 2 + i) + '/' + (Y * 2 + j)]; if (u && u.ok) c.drawImage(u.cv, X * T - o[0] + i * T / 2, Y * T - o[1] + j * T / 2, T / 2, T / 2); } }
-    m.words(c, sets, o); m.marks.forEach(function (k) { m.place(k); }); };
-  FMap.prototype.words = function (c, sets, o) { var m = this, Z = m.z, boxes = [], said = {}, all = [];
+      if (u && u.ok) { half = u.cv.width / 2; c.drawImage(u.cv, (x & 1) * half, (Y & 1) * half, half, half, X * S - o[0], Y * S - o[1], S, S); continue; }
+      for (i = 0; i < 2; i++) for (j = 0; j < 2; j++) { u = m.tiles[(Z + 1) + '/' + (x * 2 + i) + '/' + (Y * 2 + j)]; if (u && u.ok) c.drawImage(u.cv, X * S - o[0] + i * S / 2, Y * S - o[1] + j * S / 2, S / 2, S / 2); } }
+    m.paths(c, o); m.words(c, sets, o, S, Z); m.marks.forEach(function (k) { m.place(k); }); };
+  FMap.prototype.words = function (c, sets, o, S, Z) { var m = this, boxes = [], said = {}, all = [];
     function free(x, y, bw, bh) { var b = [x - bw / 2 - 3, y - bh / 2 - 2, x + bw / 2 + 3, y + bh / 2 + 2], i; if (b[2] < 0 || b[3] < 0 || b[0] > m.w || b[1] > m.h0) return false;
       for (i = 0; i < boxes.length; i++) if (b[0] < boxes[i][2] && b[2] > boxes[i][0] && b[1] < boxes[i][3] && b[3] > boxes[i][1]) return false; boxes.push(b); return true; }
     function write(l, x, y, turn) { c.save(); c.translate(x, y); if (turn) c.rotate(turn); c.lineWidth = 3; c.strokeStyle = INK.halo; c.strokeText(l.n, 0, 0); c.fillStyle = l.ink; c.fillText(l.n, 0, 0); c.restore(); }
-    sets.forEach(function (s) { var t = s[0], span = T * t.f; t.d.names.forEach(function (l) { if (Z >= l.z) all.push([l, t.x * span + s[1] - o[0], t.y * span - o[1], span]); }); });
+    sets.forEach(function (s) { var t = s[0], span = S * t.f; t.d.names.forEach(function (l) { if (Z >= l.z) all.push([l, t.x * span + s[1] - o[0], t.y * span - o[1], span]); }); });
     all.sort(function (a, b) { return a[0].o - b[0].o; }); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     all.forEach(function (q) { var l = q[0], span = q[3], x, y, tw, p, len = 0, i, mid, a, was;
       c.font = l.font + m.font; tw = l.w || (l.w = c.measureText(l.n).width);
@@ -138,14 +174,24 @@
       x = p[i - 1][0] + (p[i][0] - p[i - 1][0]) * mid / a; y = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * mid / a; a = Math.atan2(p[i][1] - p[i - 1][1], p[i][0] - p[i - 1][0]); if (a > Math.PI / 2) a -= Math.PI; if (a < -Math.PI / 2) a += Math.PI;
       was = said[l.n] || (said[l.n] = []); if (was.some(function (k) { return Math.abs(k[0] - x) + Math.abs(k[1] - y) < 260; })) return;
       if (free(x, y, Math.abs(Math.cos(a)) * tw + Math.abs(Math.sin(a)) * 13, Math.abs(Math.sin(a)) * tw + Math.abs(Math.cos(a)) * 13)) { was.push([x, y]); write(l, x, y, a); } }); };
-  FMap.prototype.place = function (k) { var o = this.origin(), p = px(k.p[0], k.p[1], this.z); k.box.style.left = (p[0] - o[0]) + 'px'; k.box.style.top = (p[1] - o[1]) + 'px'; };
+  FMap.prototype.place = function (k) { var p = this.project(k.p); k.box.style.left = p.x + 'px'; k.box.style.top = p.y + 'px'; k.box.style.zIndex = k.el.style.zIndex; };
 
-  function Marker(o) { this.box = el('div', 'fmap-mk'); this.box.appendChild(o.element); this.p = [0, 0]; this.m = null; }
-  Marker.prototype.setLngLat = function (p) { this.p = [p[0], p[1]]; if (this.m) this.m.place(this); return this; };
+  function Marker(o) { o = o || {}; this.el = o.element || el('div'); this.box = el('div', 'fmap-mk' + (o.anchor === 'bottom' ? ' fmap-b' : o.anchor === 'left' ? ' fmap-l' : '')); this.box.appendChild(this.el); this.p = [0, 0]; this.m = null; }
+  Marker.prototype.setLngLat = function (p) { this.p = Array.isArray(p) ? [p[0], p[1]] : [p.lng, p.lat]; if (this.m) this.m.place(this); return this; };
+  Marker.prototype.getLngLat = function () { return { lng: this.p[0], lat: this.p[1] }; };
+  Marker.prototype.getElement = function () { return this.el; };
   Marker.prototype.addTo = function (m) { this.m = m; m.marks.push(this); m.layer.appendChild(this.box); m.place(this); return this; };
   Marker.prototype.remove = function () { var m = this.m; if (m) m.marks = m.marks.filter(function (k) { return k !== this; }, this); if (this.box.parentNode) this.box.parentNode.removeChild(this.box); this.m = null; return this; };
   function Bounds() { this.w = this.s = Infinity; this.e = this.n = -Infinity; }
   Bounds.prototype.extend = function (p) { this.w = Math.min(this.w, p[0]); this.e = Math.max(this.e, p[0]); this.s = Math.min(this.s, p[1]); this.n = Math.max(this.n, p[1]); return this; };
 
-  TA.flatmap = { Map: FMap, Marker: Marker, LngLatBounds: Bounds };
+  function Popup(o) { o = o || {}; var p = this, d = el('div', 'fmap-pop'); Marker.call(this, { element: d, anchor: 'bottom' }); this.box.classList.add('fmap-popbox'); this.body = el('div'); d.appendChild(this.body); this.h = {}; d.style.zIndex = '300';
+    if (o.maxWidth) d.style.maxWidth = o.maxWidth;
+    if (o.closeButton !== false) { var x = el('button', 'fmap-pop-x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = function () { p.remove(); }; d.appendChild(x); } }
+  Popup.prototype = Object.create(Marker.prototype);
+  Popup.prototype.setDOMContent = function (n) { this.body.textContent = ''; this.body.appendChild(n); return this; };
+  Popup.prototype.on = function (t, f) { (this.h[t] = this.h[t] || []).push(f); return this; };
+  Popup.prototype.remove = function () { var was = !!this.m; Marker.prototype.remove.call(this); if (was) (this.h.close || []).forEach(function (f) { f(); }); return this; };
+
+  TA.flatmap = { Map: FMap, Marker: Marker, Popup: Popup, LngLatBounds: Bounds };
 })();

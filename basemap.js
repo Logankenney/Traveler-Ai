@@ -13,13 +13,12 @@
   if (!TA || !TA._engine || !stage || !cv || !cv.parentNode) return;
   var note = document.createElement('div'); note.className = 'tm-wait'; note.setAttribute('role', 'status'); cv.parentNode.insertBefore(note, cv.nextSibling);
   function waitNote(msg, retry) { note.hidden = false; note.textContent = ''; var p = document.createElement('p'); p.textContent = msg; note.appendChild(p);
-    if (retry) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small'; b.textContent = 'Try again'; b.onclick = function () { waitNote('Loading the map…'); start(); }; note.appendChild(b); } }
-  if (!webgl()) { waitNote('The map needs WebGL 2, which this browser has turned off or does not have. Turn on hardware acceleration in the browser settings, or open Traveler Ai in a current browser.'); return; }
+    if (retry) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn small'; b.textContent = 'Try again'; b.onclick = function () { flatMode = false; ml = null; waitNote('Loading the map…'); start(); }; note.appendChild(b); } }
   waitNote(navigator.onLine === false ? 'The map needs a connection. It loads by itself when you are back online.' : 'Loading the map…');
   var TILES = 'https://tiles.openfreemap.org/styles/', LOOKS = [['satellite', 'Satellite'], ['liberty', 'Map'], ['positron', 'Light'], ['dark', 'Night']],
       SAT = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg', DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
       LIGHT = '#5d9fd8', DARK = '#0b3d91', ORCHID = '#e05cd8', DASH = { boat: [2, 2], bicycle: [1.4, 1.4], walk: [0.6, 1.2] };
-  var ml, map, box, placed = false, styleBtn, ready = false, look = 0, sig = null, madeKey = '', pins = {}, rider = null, last = '', driving = false, timer;
+  var ml, map, box, flatMode = false, flatLib = null, placed = false, styleBtn, ready = false, look = 0, sig = null, madeKey = '', pins = {}, rider = null, last = '', driving = false, timer;
   try { look = Math.max(0, LOOKS.map(function (l) { return l[0]; }).indexOf(localStorage.getItem('ta.maplook.v2') || 'satellite')); } catch (e) { look = 0; }
   function url(i) { return TILES + (LOOKS[i][0] === 'satellite' ? 'liberty' : LOOKS[i][0]); }
   function earth(prev, next) {
@@ -41,9 +40,12 @@
     if (map || refused()) return;
     if (navigator.onLine === false) { waitNote('The map needs a connection. It loads by itself when you are back online.'); return; }
     waitNote('Loading the map…');
+    if (!webgl()) flatMode = true;
     if (ml) { init(); return; }
-    TA.maplibre().then(function (m) { ml = m; if (!refused()) init(); }, off);
+    (flatMode ? flat() : TA.maplibre()).then(function (m) { ml = m; if (!refused()) init(); }, off);
   }
+  function flat() { return flatLib || (flatLib = new Promise(function (ok, no) { if (TA.flatmap) return ok(TA.flatmap); var s = document.createElement('script'); s.src = 'flatmap.js'; s.onload = function () { if (TA.flatmap) ok(TA.flatmap); else no(); }; s.onerror = no; document.head.appendChild(s); })
+    .catch(function (e) { flatLib = null; throw e; })); }
   window.addEventListener('ta:consent', function () { start(); });
   window.addEventListener('online', function () { if (!map) start(); });
   document.addEventListener('visibilitychange', function () { if (!map && document.visibilityState === 'visible' && navigator.onLine !== false) start(); });
@@ -53,7 +55,8 @@
   function off() {
     clearInterval(lyr.t); Object.keys(lyr.btn).forEach(function (id) { lyr.btn[id].hidden = true; }); if (lyr.pop) lyr.pop.remove();
     clearTimeout(timer); stage.classList.remove('tm-globe'); TA.onFrame = null; if (styleBtn) styleBtn.hidden = true;
-    if (map) { try { map.remove(); } catch (e) { } map = null; } if (box) box.remove(); box = null; ready = false; pins = {}; rider = null; sig = null; madeKey = '';
+    if (map) { try { map.remove(); } catch (e) { } map = null; } if (box) box.remove(); box = null; ready = false; pins = {}; rider = null; sig = null; madeKey = ''; last = '';
+    if (!flatMode && navigator.onLine !== false) { flatMode = true; ml = null; return start(); }
     waitNote(navigator.onLine === false ? 'The map needs a connection. It loads by itself when you are back online.' : 'The map did not load.', navigator.onLine !== false);
   }
   function wrap(x) { return ((x + 180) % 360 + 360) % 360 - 180; }
@@ -61,25 +64,25 @@
     box = document.createElement('div'); box.className = 'tm-gmap'; box.setAttribute('aria-label', 'Map of the route');
     cv.parentNode.insertBefore(box, cv.nextSibling);
     map = new ml.Map({ container: box, style: url(look), transformStyle: earth, center: [0, 25], zoom: 1.2, attributionControl: false, dragRotate: false,
-      pitchWithRotate: false, touchPitch: false, keyboard: false, fadeDuration: 150, maxPitch: 60, renderWorldCopies: true, cooperativeGestures: false });
-    map.touchZoomRotate.disableRotation();
-    map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-left');
+      pitchWithRotate: false, touchPitch: false, keyboard: false, fadeDuration: 150, maxPitch: 60, renderWorldCopies: true, cooperativeGestures: false, minZoom: 0, controls: false, credit: 'left' });
+    if (!flatMode) { map.touchZoomRotate.disableRotation(); map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-left');
+      var lost = 0; map.on('webglcontextlost', function () { clearTimeout(lost); lost = setTimeout(off, 2500); }); map.on('webglcontextrestored', function () { clearTimeout(lost); }); }
     var wait = function () { timer = setTimeout(function () { if (ready) return; if (document.hidden) return wait(); if (map && map.isStyleLoaded && map.isStyleLoaded()) go(); else off(); }, 30000); };
     wait();
     map.on('error', function (e) { if (!ready && e && !e.tile && !e.sourceId && !(map && map.isStyleLoaded && map.isStyleLoaded()) && /style/i.test(String(e.error && e.error.message || ''))) off(); });
     map.on('style.load', function () {
       try { map.setProjection({ type: 'globe' }); } catch (e) { }
       if (map.setSky) try { map.setSky({ 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0] }); } catch (e) { }
-      layers(); sig = null; madeKey = ''; frame(); Object.keys(lyr.on).forEach(function (id) { if (lyr.on[id]) addLayer(id); });
+      layers(); sig = null; madeKey = ''; frame(); if (!flatMode) Object.keys(lyr.on).forEach(function (id) { if (lyr.on[id]) addLayer(id); });
     });
-    function go() { if (ready || !map) return; ready = true; clearTimeout(timer); note.hidden = true; stage.classList.add('tm-globe'); TA.onFrame = frame; TA._engineAct.redraw(); layerKit(); lyr.t = setInterval(layerKit, 2000); }
+    function go() { if (ready || !map) return; ready = true; clearTimeout(timer); note.hidden = true; stage.classList.add('tm-globe'); TA.onFrame = frame; TA._engineAct.redraw(); if (!flatMode) { layerKit(); lyr.t = setInterval(layerKit, 2000); } }
     map.on('load', go);
     map.on('style.load', function () { setTimeout(function () { if (!ready && map && document.visibilityState === 'visible') go(); }, 4000); });
     map.on('move', function (e) { if (e.originalEvent && !driving) manual(); });
     map.on('moveend', function () { if (ready) declutter(); });
-    map.on('click', function (e) { if (!TA.onMapClick || map.queryRenderedFeatures(e.point).some(function (f) { return /^ly-/.test(f.layer.id); })) return;
+    map.on('click', function (e) { if (!TA.onMapClick || (map.queryRenderedFeatures && map.queryRenderedFeatures(e.point).some(function (f) { return /^ly-/.test(f.layer.id); }))) return;
       manual(); TA.onMapClick(wrap(e.lngLat.lng), e.lngLat.lat, map.getZoom()); });
-    styleButton();
+    if (flatMode) { if (styleBtn) styleBtn.hidden = true; } else styleButton();
   }
   function styleButton() {
     if (styleBtn) { styleBtn.hidden = false; return; }
@@ -256,7 +259,7 @@
     if (lyr.pop) lyr.pop.remove(); lyr.pop = new ml.Popup({ closeButton: true, maxWidth: '260px', offset: 8 }).setLngLat(at).setDOMContent(d).addTo(map);
   }
   TA._gl = { ready: function () { return !!(map && ready); },
-    info: function () { return { engine: 'MapLibre GL ' + (ml && ml.getVersion ? ml.getVersion() : '?'), globe: !!(map && ready), look: LOOKS[look][1],
+    info: function () { return { engine: flatMode ? 'Flat map' : 'MapLibre GL ' + (ml && ml.getVersion ? ml.getVersion() : '?'), globe: !!(map && ready && !flatMode), flat: !!(map && ready && flatMode), look: LOOKS[look][1],
       satellite: !!(map && map.getSource && map.getSource('ta-sat')), terrain: !!(map && map.getTerrain && map.getTerrain()) }; },
     fly: function (lon, lat, z) { if (!map || !ready) return false; manual(); map.flyTo({ center: [wrap(lon), lat], zoom: z || 6, pitch: 30, duration: 1600 });
       map.once('moveend', manual); return true; },
