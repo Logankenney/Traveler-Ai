@@ -54,8 +54,8 @@
   function when(r) { var x = X(), d = x.daysBetween(x.today(), r.date); return d < 0 ? (-d) + ' day' + (d === -1 ? '' : 's') + ' ago' : d === 0 ? 'today' : d === 1 ? 'tomorrow' : 'in ' + d + ' days'; }
 
   function render() { var x = X(), esc = x.esc, list = all(), td = x.today();
-    root.innerHTML = '<div class="toolbar"><button class="btn" data-act="new">Add a reminder</button><button class="btn ghost" data-act="ics">Add all to my calendar (.ics)</button>' +
-      ('Notification' in window && Notification.permission !== 'granted' && Notification.permission !== 'denied' ? '<button class="btn ghost" data-act="notify">Notify me on this device</button>' : '') + '</div>' +
+    root.innerHTML = '<div class="toolbar"><button class="btn" data-act="new">Add a reminder</button><button hidden class="btn ghost" data-act="ics">Add all to my calendar (.ics)</button>' +
+      ('Notification' in window && Notification.permission !== 'granted' && Notification.permission !== 'denied' ? '<button hidden class="btn ghost" data-act="notify">Notify me on this device</button>' : '') + '</div>' +
       '<p class="small">Dates only: never type a passport, visa, licence or card number here. Traveler Ai keeps no document numbers.</p>' +
       (list.length ? '<div class="list">' + list.map(function (r) { var soon = !r.done && r.date && (r.date <= addDays(td, 14) || (r.alertOn && r.alertOn <= td)), late = !r.done && r.date && r.date < td;
         return '<div class="row rem' + (r.done ? ' done' : '') + (late ? ' late' : soon ? ' soon' : '') + (r.warn ? ' late' : '') + '"><span class="ico" aria-hidden="true">' + r.icon + '</span><div><span class="title">' + esc(r.title) + '</span>' +
