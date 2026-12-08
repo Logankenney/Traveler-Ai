@@ -1,4 +1,4 @@
-/* Traveler Ai dark theme, the default (Logan 2026-12-07 11:56Z). Made by tools/traveler_ai_darkcss.py from styles.css, traveler.css, spots.css: do not edit by hand. */
+/* Traveler Ai dark theme, chosen in Profile Settings (Logan 2026-12-07 11:56Z; light is the default, 2026-12-08 00:23Z). Made by tools/traveler_ai_darkcss.py from styles.css, traveler.css, spots.css: do not edit by hand. */
 /* styles.css */
 :where(html[data-theme="dark"]):root { --bg: #1e171c; --bg-2: #271e25; --fg: #dbd2e2; --fg-2: #a79dad; --rule: rgba(219,210,226,0.14); --accent: #d26ac2; --accent-2: #689cf4; --accent-soft: #2f182b; --go-soft: #16212b; --share-soft: #2f1929; --sky: #61a3db; --good: #7ecf9f; --warn: #e38a5a; color-scheme: dark; }
 :where(html[data-theme="dark"]) body { background: var(--bg); color: var(--fg); }
@@ -308,6 +308,9 @@
 :where(html[data-theme="dark"]) .gv .gv-in, :where(html[data-theme="dark"]) .pill.gv-in { background: var(--accent); color: #2c2029; }
 :where(html[data-theme="dark"]) .g-who { background: var(--bg-2); }
 :where(html[data-theme="dark"]) .g-who.me { background: var(--accent-soft); }
+:where(html[data-theme="dark"]) .g-acc.ok { color: var(--good); }
+:where(html[data-theme="dark"]) .g-acc.wait { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .g-acc.no { color: var(--warn); }
 :where(html[data-theme="dark"]) .g-bal .pos { color: var(--good); }
 :where(html[data-theme="dark"]) .g-bal .neg { color: var(--warn); }
 :where(html[data-theme="dark"]) .g-split fieldset { border: 1px solid var(--rule); }
