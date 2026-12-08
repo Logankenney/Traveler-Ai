@@ -403,6 +403,26 @@
     return fetch(OSMS[at], { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, credentials: 'omit', referrerPolicy: 'no-referrer', signal: ac ? ac.signal : undefined })
       .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
       .then(function (j) { if (j && Array.isArray(j.elements)) { osmAt = at; return j; } return n + 1 < OSMS.length ? osmAsk(q, n + 1) : null; }); }
+  var WIKI = 'https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=geosearch&ggsradius=10000&ggslimit=200&prop=coordinates|description|info&colimit=200&ggscoord=';
+  var LANDMARK = 'temple|shrine|castle|palace|monument|memorial|cathedral|church|mosque|basilica|historic|landmark|crossing|bridge|gate|statue|ruins|observation|tower';
+  var WIKI_FIT = { museums: new RegExp('museum|gallery', 'i'), landmarks: new RegExp(LANDMARK, 'i'),
+    sightseeing: new RegExp(LANDMARK + '|garden|park\\b|viewpoint|street|market|district|skyscraper|square|museum', 'i'),
+    activities: /park\b|garden|zoo|aquarium|amusement|theme park|stadium|arena|theatre|theater|onsen|beach|market|museum/i, misc: new RegExp(LANDMARK + '|garden|park\\b|museum|market|zoo|aquarium|theatre', 'i') };
+  var WIKI_NOT = /station|school|universit|college|company|hospital|embassy|\bline\b|railway|road|bank|office|agency|corporation|incident|bombing|olympic|championship|festival|\barea\b|demolished|former|defunct|\bward\b|hotel|apartment|residential|headquarters|cemetery|prison|court\b|consulate|ministry/i;
+  var wiki = {}, wikiBusy = {};
+  function wikiNear(ty, c) { if (!ty || !c || !WIKI_FIT[ty.id] || window.TA_DEMO || !window.fetch) return []; var k = (+c[1]).toFixed(2) + ',' + (+c[2]).toFixed(2), x = X();
+    if (!wiki[k]) { if (!wikiBusy[k]) { wikiBusy[k] = 1; var ac = window.AbortController ? new AbortController() : null; if (ac) setTimeout(function () { ac.abort(); }, 10000);
+        fetch(WIKI + (+c[1]).toFixed(4) + '|' + (+c[2]).toFixed(4), { credentials: 'omit', referrerPolicy: 'no-referrer', signal: ac ? ac.signal : undefined }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+          .then(function (j) { var pages = j && j.query && Array.isArray(j.query.pages) ? j.query.pages : null; delete wikiBusy[k]; if (!pages) { wiki[k] = []; setTimeout(function () { if (wiki[k] && !wiki[k].length) delete wiki[k]; }, 60000); }
+            else wiki[k] = pages.map(function (p) { var co = p.coordinates && p.coordinates[0], d = String(p.description || ''); if (!co || !p.title || !d || WIKI_NOT.test(d)) return null;
+              return { name: String(p.title).replace(/ \([^)]*\)$/, '').slice(0, 80), d: d.slice(0, 120), lat: Math.round(co.lat * 1e5) / 1e5, lon: Math.round(co.lon * 1e5) / 1e5, w: +p.length || 0,
+                url: 'https://en.wikipedia.org/wiki/' + encodeURIComponent(String(p.title).replace(/ /g, '_')) }; }).filter(Boolean);
+            if (pending && pending.slot !== 'stay' && cur && /^#plan\//.test(location.hash)) { keepDraft(); show(cur); } }); }
+      return []; }
+    return wiki[k].filter(function (p) { return WIKI_FIT[ty.id].test(p.d); }).map(function (p) { var km = x.haversine(c, ['', p.lat, p.lon]); return { p: p, s: p.w / (1 + km / 3) }; })
+      .sort(function (a, b) { return b.s - a.s; }).slice(0, 6).map(function (q) { var p = q.p;
+        return { name: p.name, place: c[0] || '', lat: p.lat, lon: p.lon, url: p.url, why: p.d.charAt(0).toUpperCase() + p.d.slice(1), from: 'wiki' }; }); }
+  function wikiState(ty, c) { return ty && c && WIKI_FIT[ty.id] && wikiBusy[(+c[1]).toFixed(2) + ',' + (+c[2]).toFixed(2)] ? 'busy' : ''; }
   function nearby(ty, c) { if (!ty || !c || !NEAR_Q[ty.id] || window.TA_DEMO || !window.fetch) return [];
     var k = ty.id + '|' + (+c[1]).toFixed(2) + ',' + (+c[2]).toFixed(2); if (near[k]) return near[k]; if (nearBusy[k] || nearFail[k] >= 2) return []; nearBusy[k] = 1; nearGet(ty, c, k, NEAR_R, []); return []; }
   function nearGet(ty, c, k, rad, prev) {
@@ -461,7 +481,7 @@
       return TA.michelin.around(fillCenter(t, d), mich.min).filter(function (r) { return michOk(r) && !taken0[r.name.toLowerCase()]; }).slice(0, 6).map(michSug); }
     var own = suggest(t, ty), have = {}; own.forEach(function (g) { have[g.name.toLowerCase()] = 1; });
     var taken = {}; spotsOf(t, true).forEach(function (i) { taken[i.name.toLowerCase()] = 1; });
-    var c = fillCenter(t, d), j = mapAi(ty, c), more = j ? eatSug(j, ty, c) : mai[c ? maiKey(c) : ''] === null || !TA.eats || !EATS.test(ty.id) ? nearby(ty, c) : [];
+    var c = fillCenter(t, d), j = mapAi(ty, c), more = j ? eatSug(j, ty, c) : mai[c ? maiKey(c) : ''] === null || !TA.eats || !EATS.test(ty.id) ? wikiNear(ty, c).concat(nearby(ty, c)) : [];
     var on = j && (eat.cuisine || eat.price || eat.stars || eat.bib || eat.green), got = (!j ? own : on ? [] : own.slice(0, 2)).concat(more.filter(function (g) { return !have[g.name.toLowerCase()] && !taken[g.name.toLowerCase()]; })).slice(0, 6);
     if (got.length < 3 && !on) ideas(t, ty, stayOn(t, d)).forEach(function (g) { var n = g.name.toLowerCase(); if (got.length < 3 && !taken[n] && !got.some(function (q) { return q.name.toLowerCase() === n; })) got.push(g); });
     return got; }
@@ -493,7 +513,7 @@
       goStrip(t, p, k, s) + (eatJ ? eatBar(eatJ) : '') + '<div class="sp-opts-wrap"><table class="sp-opts"><thead><tr><th scope="col">Option</th><th scope="col">From the hotel</th><th scope="col">Ways there</th><th scope="col">Cost</th><th scope="col">Google</th><th scope="col">Timing tips</th><th scope="col">Booking</th></tr></thead><tbody>' +
       opts.map(function (i) { return row(i, false); }).join('') + sug.map(function (g, n) { return row(g, true, n); }).join('') +
       (!opts.length && !sug.length ? '<tr><td colspan="7" class="small">No options yet.</td></tr>' : '') +
-      (function (ns) { return ns === 'busy' ? '<tr><td colspan="7" class="small">Looking for places nearby…</td></tr>' : ''; })(mich.on && MEAL.test(ty.id) ? '' : eatC && maiBusy[maiKey(eatC)] && EATS.test(ty.id) ? 'busy' : nearState(ty, eatC)) + '</tbody></table></div></section>'; }
+      (function (ns) { return ns === 'busy' ? '<tr><td colspan="7" class="small">Looking for places nearby…</td></tr>' : ''; })(mich.on && MEAL.test(ty.id) ? '' : eatC && maiBusy[maiKey(eatC)] && EATS.test(ty.id) ? 'busy' : wikiState(ty, eatC) || nearState(ty, eatC)) + '</tbody></table></div></section>'; }
   var fm = { ml: null, map: null, el: null, marks: [], failed: '', loading: false, want: null, at: 0 };
   function glOk() { try { var c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
   function flat() { return fm.flat || (fm.flat = new Promise(function (ok, no) { if (TA.flatmap) return ok(TA.flatmap); var s = document.createElement('script'); s.src = 'flatmap.js'; s.onload = function () { if (TA.flatmap) ok(TA.flatmap); else no(); }; s.onerror = no; document.head.appendChild(s); })
