@@ -61,9 +61,19 @@
 .sp-cal td.open { background: #fff; }
 .sp-cal td.shut { background: var(--bg-2); color: var(--fg-2); }
 .sp-cal td.on { outline: 2px solid var(--accent); outline-offset: -2px; }
-.sp-cal .sp-chip { display: block; margin: 0 0 4px; }
+.sp-cal .sp-chip { display: block; margin: 0 0 4px; cursor: pointer; }
+.sp-cal .sp-chip:hover { outline: 1px solid var(--accent); }
 .sp-plus { font: inherit; font-size: 13px; color: var(--accent); background: none; border: 1px dashed var(--accent); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
 .sp-plus:hover, .sp-plus:focus-visible { background: var(--accent-soft); }
+/* a trip's own rows in the Part of the day column: the rename button, the form, the Add a row line */
+.sp-row-e { font: inherit; font-size: 12px; line-height: 1; color: var(--fg-2); background: none; border: 0; border-radius: 6px; padding: 3px 4px; cursor: pointer; opacity: .45; }
+.sp-cal tr:hover .sp-row-e, .sp-row-e:focus-visible { opacity: 1; color: var(--accent); }
+.sp-row-f { display: grid; gap: 6px; min-width: 11rem; white-space: normal; }
+.sp-row-f input { font: inherit; font-size: 14px; padding: 5px 8px; border: 1px solid var(--rule); border-radius: 8px; min-width: 0; background: var(--bg); color: var(--fg); }
+.sp-row-b { display: flex; flex-wrap: wrap; gap: 6px; }
+.sp-cal tr.sp-cal-new td { background: none; }
+.sp-row-add { font: inherit; font-size: 13px; color: var(--accent); background: none; border: 1px dashed var(--accent); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
+.sp-row-add:hover, .sp-row-add:focus-visible { background: var(--accent-soft); }
 .sp-pend { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 14px; background: var(--accent-soft); }
 .sp-pend input, .sp-pend select { font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; }
 .sp-pend input[name=name] { flex: 1 1 12rem; }
@@ -82,6 +92,13 @@
 .sp-go { white-space: nowrap; }
 .sp-go.guess { font-style: italic; }
 .sp-go-none { opacity: .35; }
+/* travel the traveller chose: the row's Edit button, the chosen way, the editor and the strip in a fill window */
+.sp-go.chosen { color: var(--fg); font-weight: 600; white-space: normal; }
+.sp-go-e { font: inherit; font-size: 11px; color: var(--accent); background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 0 8px; margin-left: 4px; cursor: pointer; }
+.sp-go-e:hover, .sp-go-e:focus-visible, .sp-cal tr.sp-cal-go.on .sp-go-e { background: var(--accent-soft); border-color: var(--accent); }
+.sp-got select, .sp-got input { max-width: 100%; } .sp-got input[type=number] { width: 5.5rem; } .sp-got input[data-sp-gonote] { width: 14rem; }
+.sp-gos { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 10px; }
+.sp-gos label { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .sp-tz { font-weight: 400; color: var(--fg-2); }
 /* the fill window (Logan 2026-12-07 07:32Z): in the purple panel, growing down as needed */
 .sp-pend.sp-fill { display: block; padding: 14px 16px; }
