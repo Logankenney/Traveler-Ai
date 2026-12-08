@@ -4,7 +4,7 @@
    in Traveler Ai's own colours: paper ground, ink text, Rova's orchid darkened for paper, and the route map's blues. */
 :root {
   --bg: #f7f4f6; --bg-2: #efe9ee; --fg: #1d1622; --fg-2: #5a5060; --rule: rgba(29,22,34,.14);
-  --accent: #a0308f; --accent-2: #0b3d91; --accent-soft: #f6dff2; --sky: #2b7bbf; --good: #2f7d4f; --warn: #b4541f;
+  --accent: #a0308f; --accent-2: #0b3d91; --accent-soft: #f6dff2; --go-soft: #e2eefa; --share-soft: #e3f2e8; --sky: #2b7bbf; --good: #2f7d4f; --warn: #b4541f;
   --display: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif; --body: "Nunito", "Segoe UI", Helvetica, Arial, sans-serif;
   color-scheme: light;
 }
@@ -259,6 +259,9 @@ dialog form { padding: 20px 22px; }
 .tm-dests[hidden], .tm-out[hidden], .tm-card[hidden], .tm-empty[hidden], .tm-drop[hidden], .tm-key[hidden], .map-skipped[hidden] { display: none; }
 .route-map { display: block; width: 100%; height: auto; background: #eef4f9; touch-action: manipulation; }
 .tm-bottom { border-top: 1px solid var(--rule); }
+/* MapLibre only (Logan 2026-12-08 02:25Z): until the globe is up this note covers the drawn map, which is never shown */
+.tm-wait { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, #1d3557 0%, #0d1b2e 62%, #070d18 100%); color: #fff; }
+.tm-wait[hidden] { display: none; } .tm-wait p { max-width: 34ch; font-size: 15px; } .tm-wait .btn { pointer-events: auto; }
 .tm-stage.is-empty .tm-bottom, .tm-stage.is-empty #map-poster { opacity: .4; pointer-events: none; }
 .tm-play { min-width: 78px; }
 .tm-seek { position: relative; flex: 1 1 220px; display: flex; align-items: center; height: 30px; }

@@ -17,10 +17,12 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
+<script src="theme.js"></script>   <!-- light by default, Dark in Profile Settings; set before the page is drawn (Logan 2026-12-08 00:23Z) -->
 <script src="consent.js"></script>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="traveler.css">
 <link rel="stylesheet" href="spots.css">
+<link rel="stylesheet" href="dark.css">
 </head>
 <body>
 <a class="skip" href="#app">Skip to the app</a>
@@ -53,8 +55,8 @@
       <h2 id="features-h">Travel made easy <span>Support and sharing at every step</span></h2>   <!-- Logan 2026-12-07 01:24Z (was 12:57Z "Travel made easy, with support at every step.") -->
       <ol class="wid-steps">
         <li><button type="button" data-scene="0" style="--t:var(--accent-soft)"><i aria-hidden="true">🗺️</i><b>Plan</b><span>Collaboratively Planning</span></button></li>
-        <li><button type="button" data-scene="1" style="--t:#e2eefa"><i aria-hidden="true"><span class="wid-fly">✈️</span></i><b>Go</b><span>Trip Support and Memory Building</span></button></li>
-        <li><button type="button" data-scene="2" style="--t:#e3f2e8"><i aria-hidden="true"><svg class="wid-logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#eaf3fb"/><circle cx="16" cy="16" r="10" fill="none" stroke="#0b3d91" stroke-width="2"/><ellipse cx="16" cy="16" rx="4.5" ry="10" fill="none" stroke="#0b3d91" stroke-width="1.3" opacity=".6"/><path d="M5 21 Q16 0 27 12" fill="none" stroke="#a0308f" stroke-width="2.4" stroke-dasharray="3 2.5" stroke-linecap="round"/><circle cx="27" cy="12" r="2.6" fill="#a0308f"/></svg></i><b>Share</b><span>Track, Share and Collaborate</span></button></li>
+        <li><button type="button" data-scene="1" style="--t:var(--go-soft)"><i aria-hidden="true"><span class="wid-fly">✈️</span></i><b>Go</b><span>Trip Support and Memory Building</span></button></li>
+        <li><button type="button" data-scene="2" style="--t:var(--share-soft)"><i aria-hidden="true"><svg class="wid-logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#eaf3fb"/><circle cx="16" cy="16" r="10" fill="none" stroke="#0b3d91" stroke-width="2"/><ellipse cx="16" cy="16" rx="4.5" ry="10" fill="none" stroke="#0b3d91" stroke-width="1.3" opacity=".6"/><path d="M5 21 Q16 0 27 12" fill="none" stroke="#a0308f" stroke-width="2.4" stroke-dasharray="3 2.5" stroke-linecap="round"/><circle cx="27" cy="12" r="2.6" fill="#a0308f"/></svg></i><b>Share</b><span>Track, Share and Collaborate</span></button></li>
       </ol>
       <div class="wid-play">
         <div class="wid-stage" id="wid-stage" aria-label="A trip with Rova, step by step"></div>
@@ -169,6 +171,7 @@
       <div class="toolbar">
         <button type="button" class="btn" id="new-trip">Plan a New Trip</button>
         <button type="button" class="btn ghost" id="smart-paste" title="Paste the text of a flight, train, ferry or hotel confirmation email">Paste a booking</button>
+        <button type="button" class="btn ghost" data-receipts="" title="Hotel folios, rides, tickets, meals: read on this device and put on a trip">🧾 Add receipts</button>   <!-- Logan 2026-12-07 10:59Z: off the trip page row, here instead -->
         <button type="button" class="btn ghost" id="cal-sync" aria-haspopup="dialog" title="Google Calendar and Outlook sync both ways; Apple Calendar and other apps by calendar file">🔄 Sync calendars</button><input type="file" id="import-ics" accept=".ics,text/calendar" hidden>
         <label class="inline">Show <select id="trip-filter"><option value="all">all trips</option><option value="upcoming">upcoming</option><option value="current">on now</option><option value="past">past</option></select></label>
       </div>
@@ -292,7 +295,7 @@
         <li><b>traveler-ai-profiles</b>: the list of travel profiles and which one is in use.</li>
         <li><b>traveler-ai-passport</b> (this browser's IndexedDB): the photos you add to stamps in your Passport, only if you add them.</li>
         <li><b>ta.traveler</b>: your Traveler Profile (handle, bio, social links, privacy choices, saved friends' cards and the trip invites you sent).</li>
-        <li><b>ta.rewards</b>: your Rewards &amp; bookings accounts for each travel profile (program or site, kind, status, balance, expiry, an optional member number or username, a note), only if you add them. They never leave this device: not on your card, not in your account, not sent anywhere. No password or card number is ever kept.</li>
+        <li><b>ta.rewards</b>: your Rewards &amp; bookings accounts for each travel profile (program or site, kind, status, balance, expiry, an optional member number or username, a note), only if you add them. Without signing in they stay on this device. Signed in, they are kept with your account (Rewards Number, username, status and points) so they follow you to any device; they are never on your card and never shown to friends. If you choose to add a password for a program, your browser encrypts it before it is sent, so it is never kept on this device and never travels or is stored in readable form. It is never shown again here, and only Traveler Ai's owner, with a key kept off this site, can read it back. Leave the Password field blank and no password is kept. No card number is ever kept.</li>
         <li><b>ta.maplook.v2</b>: the map look you chose (Satellite, Map, Light or Night). An older <b>ta.maplook</b> may still be there from before Satellite; it is no longer read.</li>
         <li><b>ta-consent</b>: your answer to the cookie note.</li>
         <li><b>ta.fx</b>: exchange rates already looked up (a currency, a day and its rate to the US dollar), so each is asked for once.</li>
