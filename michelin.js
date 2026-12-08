@@ -14,11 +14,36 @@
   function all() { return D.rows.map(row); }
   function credit() { return D.sources.length ? 'Source: ' + D.sources.map(function (s) { return s.source + ' (' + s.licence + ')'; }).join('; ') + (D.updated ? ', updated ' + D.updated : '') + '.' : ''; }
 
-  // the map layer: one GeoJSON point a restaurant, with what its popup shows
+  // the map layer: one GeoJSON point a restaurant, with what its popup shows. On the globe it is a "Michelin stars" chip
+  // (Logan 2026-12-08 03:41Z: "add this as a feature in the travel map globe"), with star filters beside it while it is on,
+  // and each restaurant's card can put it on an upcoming trip, as the Plan tab does.
+  var mapPick = 'all', MAP_OPTS = [['all', 'All stars'], ['2', '★★ and up'], ['3', '★★★'], ['green', 'Green star']];
+  function mapShows(r) { return mapPick === 'all' || (mapPick === 'green' ? r.green : r.stars >= +mapPick); }
+  function addTo(t, r) { var x = X();
+    if (onTrip(t, r)) return false;
+    x.db.items.push({ id: x.uid(), tripId: t.id, category: 'restaurant', name: r.name.slice(0, 80), place: [r.city, r.country].filter(Boolean).join(', ').slice(0, 120), date: '', endDate: '', cost: '',
+      currency: t.currency || 'USD', rating: '', notes: '★'.repeat(r.stars) + ' Michelin' + (r.green ? ', green star' : '') + (r.cuisine ? ' · ' + r.cuisine : ''), sub: 'dinner' });
+    x.save(); x.render(); return true; }
+  function openTrips() { var x = X(); return x.db.trips.filter(function (t) { return x.tripStatus(t) !== 'past'; }).sort(function (a, b) { return String(a.start || '9').localeCompare(String(b.start || '9')); }); }
+  function mapCard(p) {
+    var r = { name: String(p.name || ''), stars: +p.stars || 1, green: p.green === true || p.green === 'true', city: p.town || '', country: p.country || '', cuisine: p.cuisine || '' };
+    var box = document.createElement('div'), ts = openTrips(), msg = document.createElement('span'); box.className = 'ly-add'; msg.className = 'ly-msg'; msg.setAttribute('aria-live', 'polite');
+    if (!ts.length) { msg.textContent = 'Plan a trip to add it to one.'; box.appendChild(msg); return box; }
+    var sel = document.createElement('select'), go = document.createElement('button'); sel.setAttribute('aria-label', 'Trip to add it to');
+    ts.forEach(function (t) { var o = document.createElement('option'); o.value = t.id; o.textContent = (t.name || t.destination || 'Trip').slice(0, 40); sel.appendChild(o); });
+    var cur = TA.plan && TA.plan.current ? TA.plan.current() : ''; if (cur && ts.some(function (t) { return t.id === cur; })) sel.value = cur;
+    go.type = 'button'; go.className = 'btn small'; go.textContent = 'Add to trip';
+    var mark = function () { var t = ts.filter(function (q) { return q.id === sel.value; })[0]; var have = t && onTrip(t, r); go.disabled = !!have; msg.textContent = have ? 'On this trip' : ''; };
+    sel.addEventListener('change', mark);
+    go.addEventListener('click', function () { var t = ts.filter(function (q) { return q.id === sel.value; })[0]; if (!t) return;
+      if (addTo(t, r)) { go.disabled = true; msg.textContent = 'Added to ' + (t.name || 'the trip') + ', as a dinner.'; } else mark(); });
+    if (ts.length > 1) box.appendChild(sel); else msg.textContent = '';
+    box.appendChild(go); box.appendChild(msg); mark(); return box; }
   TA.mapLayers = TA.mapLayers || [];
-  TA.mapLayers.push({ id: 'michelin', label: 'Michelin stars', icon: '⭐', load: function () {
-    return Promise.resolve({ type: 'FeatureCollection', features: all().map(function (r) { return { type: 'Feature', geometry: { type: 'Point', coordinates: [r.lon, r.lat] },
-      properties: { name: r.name, stars: r.stars, label: '★'.repeat(r.stars) + (r.green ? ' · green star' : ''), city: [r.city, r.country].filter(Boolean).join(', '), cuisine: r.cuisine || '', sources: r.sources } }; }) }); } });
+  TA.mapLayers.push({ id: 'michelin', label: 'Michelin stars', icon: '⭐', chip: true, live: true, options: MAP_OPTS,
+    value: function () { return mapPick; }, pick: function (v) { mapPick = MAP_OPTS.some(function (o) { return o[0] === v; }) ? v : 'all'; }, card: mapCard, load: function () {
+    return Promise.resolve({ type: 'FeatureCollection', features: all().filter(mapShows).map(function (r) { return { type: 'Feature', geometry: { type: 'Point', coordinates: [r.lon, r.lat] },
+      properties: { name: r.name, stars: r.stars, green: r.green, town: r.city || '', country: r.country || '', label: '★'.repeat(r.stars) + (r.green ? ' · green star' : ''), city: [r.city, r.country].filter(Boolean).join(', '), cuisine: r.cuisine || '', sources: r.sources } }; }) }); } });
 
   // the trip's places: its destination, every journey's ends and every entry's place that cities.js knows
   function tripPlaces(t) { var x = X(), seen = {}, out = [];
@@ -54,9 +79,7 @@
     var x = X(), tid = TA.plan && TA.plan.current ? TA.plan.current() : '', t = x.db.trips.filter(function (q) { return q.id === tid; })[0];
     if (b.dataset.michStars) { minStars = +b.dataset.michStars; if (TA.plan) TA.plan.show(tid, 'michelin'); return; }
     if (!t) return; var r = near(t)[+b.dataset.michAdd]; if (!r) return;
-    x.db.items.push({ id: x.uid(), tripId: t.id, category: 'restaurant', name: r.name.slice(0, 80), place: [r.city, r.country].filter(Boolean).join(', ').slice(0, 120), date: '', endDate: '', cost: '',
-      currency: t.currency || 'USD', rating: '', notes: '★'.repeat(r.stars) + ' Michelin' + (r.green ? ', green star' : '') + (r.cuisine ? ' · ' + r.cuisine : ''), sub: 'dinner' });
-    x.save(); x.render(); if (TA.plan) TA.plan.show(t.id, 'michelin'); });
+    addTo(t, r); if (TA.plan) TA.plan.show(t.id, 'michelin'); });
 
-  TA.michelin = { render: render, near: near, around: around, find: find, km: NEAR_KM, all: all, credit: credit, data: function () { return D; } };
+  TA.michelin = { render: render, near: near, around: around, find: find, km: NEAR_KM, all: all, credit: credit, addTo: addTo, data: function () { return D; } };
 })();
