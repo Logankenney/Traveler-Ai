@@ -1,14 +1,3 @@
-// Traveler Ai calendar sync (2026-12-06, Logan: "instead of import calendars, lets add a sync function to popular calendars").
-// Google Calendar and Outlook (Microsoft 365, Outlook.com, Hotmail) connect once and sync both ways:
-//  - out: a calendar called "Traveler Ai" in the person's own calendar account holds every journey, stay, plan and
-//    reminder, with check-in alarms; edits and deletions follow on the next sync (and on their own while connected);
-//  - in: flights, trains, ferries and hotels found in their main calendar (the last and next 12 months) are offered as
-//    journeys and stays in the usual preview, where they untick anything wrong. Only events that look like travel are read.
-// This page talks to Google or Microsoft directly; nothing goes through a Traveler Ai server. The sign-in token stays in
-// memory for this tab; only the sync bookkeeping (which event is which, what was already offered) is saved, in
-// localStorage "ta.calsync". Apple Calendar has no connection for websites: it gets a calendar file, and a file exported
-// from it (or any calendar app) can be read in.
-// The site owner turns the two connections on in calendar-config.js (a Google OAuth client id, a Microsoft app id).
 (function () {
   'use strict';
   var TA = window.TravelerAi; if (!TA || !TA.ext) return;
@@ -18,14 +7,12 @@
   var TRAVEL = /\b(flight|flights|fly|flying|airline|airport|boarding|layover|train|rail|eurostar|amtrak|shinkansen|ferry|cruise|sailing|hotel|motel|check[\s-]?in|check[\s-]?out|airbnb|vrbo|hostel|ryokan|resort|stay at|lodging|accommodation|car rental|rental car|trip to|vacation|holiday)\b|\b[A-Z]{3}\s*(?:→|->|–|—|-|to)\s*[A-Z]{3}\b|✈/i;
   var tokens = {}, busy = {}, gLoading = null;
 
-  // ---- what is saved: per profile, per calendar ---------------------------------------------------------------------
-  var all = (function () { try { var v = JSON.parse(localStorage.getItem(KEY)); if (v && v.byProfile) return v; } catch (e) { /* new */ } return { version: 1, byProfile: {} }; })();
+  var all = (function () { try { var v = JSON.parse(localStorage.getItem(KEY)); if (v && v.byProfile) return v; } catch (e) { } return { version: 1, byProfile: {} }; })();
   function pid() { try { var a = TA.profiles && TA.profiles.active(); return typeof a === 'string' && a ? a : 'me'; } catch (e) { return 'me'; } }
   function st(k) { var b = all.byProfile[pid()] || (all.byProfile[pid()] = {}); return b[k] || (b[k] = { on: false, cal: '', map: {}, seen: {}, last: '', n: 0 }); }
-  function save() { if (DEMO) return; try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) { /* storage full: sync still works this visit */ } }
-  function event(name, d) { if (HOOK && HOOK.event) { try { HOOK.event(name, Object.assign({ profile: pid() }, d || {})); } catch (e) { /* never stops the app */ } } }
+  function save() { if (DEMO) return; try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) { } }
+  function event(name, d) { if (HOOK && HOOK.event) { try { HOOK.event(name, Object.assign({ profile: pid() }, d || {})); } catch (e) { } } }
 
-  // ---- the events that go out ---------------------------------------------------------------------------------------
   function p2(n) { return String(n).padStart(2, '0'); }
   function loc(d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + 'T' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':00'; }
   function when(e) { if (e.time) { var s = new Date(e.date + 'T' + e.time + ':00'); if (!isNaN(s)) return { all: false, s: loc(s), e: loc(new Date(s.getTime() + (e.minutes || 60) * 60000)) }; }
@@ -40,7 +27,6 @@
   function hash(o) { var s = JSON.stringify(o), h = 5381; for (var i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
   function hex(s) { return Array.from(new TextEncoder().encode(s)).map(function (b) { return p2(b.toString(16)); }).join(''); }
 
-  // ---- talking to the calendar ----------------------------------------------------------------------------------------
   function req(t, method, url, body, hdr) { var h = { Authorization: 'Bearer ' + t }; if (body) h['Content-Type'] = 'application/json'; Object.assign(h, hdr || {});
     return fetch(url, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined }).then(function (r) {
       if (r.status === 204) return {}; return r.json().catch(function () { return {}; }).then(function (j) {
@@ -51,7 +37,6 @@
   var GAPI = 'https://www.googleapis.com/calendar/v3', MS = 'https://login.microsoftonline.com/common/oauth2/v2.0', GRAPH = 'https://graph.microsoft.com/v1.0';
   var P = {
     google: { label: 'Google Calendar', icon: '🟦', id: CFG.google,
-      // Only two permissions: its own calendars (it cannot touch the others) and reading events, to find travel.
       scope: 'https://www.googleapis.com/auth/calendar.app.created https://www.googleapis.com/auth/calendar.events.readonly',
       prep: function () { if (!this.id || (window.google && google.accounts && google.accounts.oauth2)) return Promise.resolve(); return gLoading || (gLoading = load('https://accounts.google.com/gsi/client').catch(function (e) { gLoading = null; throw e; })); },
       auth: function () { var me = this, tk = tokens.google; if (tk && tk.exp > Date.now() + 60000) return Promise.resolve(tk.t);
@@ -73,12 +58,11 @@
       pull: function (t, from, to) { var out = [], page = function (tok, n) { return req(t, 'GET', GAPI + '/calendars/primary/events?' + new URLSearchParams(Object.assign({ timeMin: from.toISOString(), timeMax: to.toISOString(), singleEvents: 'true', maxResults: '2500', orderBy: 'startTime' }, tok ? { pageToken: tok } : {}))).then(function (j) {
           (j.items || []).forEach(function (i) { if (i.status !== 'cancelled' && !(i.extendedProperties && i.extendedProperties.private && i.extendedProperties.private.ta)) out.push({ id: 'g:' + i.id, title: i.summary || '', note: i.description || '', where: i.location || '', s: i.start || {}, e: i.end || {} }); });
           return j.nextPageToken && n < 4 ? page(j.nextPageToken, n + 1) : out; }); }; return page('', 0); },
-      off: function () { var tk = tokens.google; if (tk && window.google && google.accounts) try { google.accounts.oauth2.revoke(tk.t, function () {}); } catch (e) { /* already gone */ } delete tokens.google; } },
+      off: function () { var tk = tokens.google; if (tk && window.google && google.accounts) try { google.accounts.oauth2.revoke(tk.t, function () {}); } catch (e) { } delete tokens.google; } },
 
     microsoft: { label: 'Outlook calendar', sub: 'Microsoft 365, Outlook.com, Hotmail', icon: '🟧', id: CFG.microsoft, scope: 'openid offline_access Calendars.ReadWrite',
       redir: function () { return new URL('auth.html', location.href.split('#')[0]).href.split('?')[0]; },
       prep: function () { return Promise.resolve(); },
-      // Sign-in with a code and PKCE in a small window that comes back to auth.html on this site (no library, no secret).
       auth: function () { var me = this, tk = tokens.microsoft; if (tk && tk.exp > Date.now() + 60000) return Promise.resolve(tk.t);
         if (tk && tk.r) return me.token({ grant_type: 'refresh_token', refresh_token: tk.r }).catch(function () { delete tokens.microsoft; return me.auth(); });
         var ver = b64u(crypto.getRandomValues(new Uint8Array(32))), state = b64u(crypto.getRandomValues(new Uint8Array(16))), redir = me.redir();
@@ -108,7 +92,6 @@
       off: function () { delete tokens.microsoft; } }
   };
 
-  // ---- one sync: out, then in -----------------------------------------------------------------------------------------
   function icsOf(list) { var e = function (s) { return String(s || '').replace(/\r?\n/g, '\\n').slice(0, 1500); }, d = function (k, v) {
       if (v && v.date) return k + ';VALUE=DATE:' + v.date.replace(/-/g, ''); var t = new Date(v && v.dateTime); return isNaN(t) ? k + ':' : k + ':' + t.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''); };
     var L = ['BEGIN:VCALENDAR']; list.forEach(function (v) { L.push('BEGIN:VEVENT', 'SUMMARY:' + e(v.title), 'DESCRIPTION:' + e(v.note), 'LOCATION:' + e(v.where), d('DTSTART', v.s), d('DTEND', v.e), 'END:VEVENT'); });
@@ -128,7 +111,6 @@
       .finally(function () { delete busy[k]; });
     return busy[k]; }
 
-  // ---- the Sync calendars window ------------------------------------------------------------------------------------
   function ago(iso) { var m = Math.round((Date.now() - Date.parse(iso)) / 60000); return !iso ? '' : m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : X().fmtDate(iso.slice(0, 10)); }
   function status(k) { var s = st(k), p = P[k];
     if (!p.id) return 'Coming soon: the site owner turns this on.';
@@ -144,7 +126,7 @@
       '<p class="cal-status">Apple has no calendar connection for websites, so this one goes by calendar file.</p><div class="cal-acts">' +
       '<button type="button" class="btn small" data-cal-ics>Add my trips (.ics)</button><button type="button" class="btn small ghost" data-cal-file>Read a calendar file</button></div></div></div>' +
       '<p class="hint small">Traveler Ai talks to Google or Microsoft straight from this page, and its sign-in lasts only while the page is open. It reads only events that look like travel, in the last and next 12 months, and adds only the ones you tick. Disconnecting keeps the "' + CAL + '" calendar in your account; delete it there if you no longer want it.</p>'; }
-  function open() { var x = X(); x.openDialog('Sync calendars', body(), function () { return null; }); document.getElementById('dlg-ok').textContent = 'Done'; P.google.prep().catch(function () { /* shown on connect */ }); }
+  function open() { var x = X(); x.openDialog('Sync calendars', body(), function () { return null; }); document.getElementById('dlg-ok').textContent = 'Done'; P.google.prep().catch(function () { }); }
   function redraw(k) { var c = document.querySelector('#dlg-body .cal-card[data-cal="' + k + '"]'); if (c) c.outerHTML = card(k); }
   function say(k, msg) { var el = document.getElementById('cal-st-' + k); if (el) el.textContent = msg; }
   function run(k, quiet) { if (!P[k].id) return; say(k, 'Syncing…');
@@ -157,7 +139,6 @@
     else if (b.dataset.calOff) { var k = b.dataset.calOff, s = st(k); P[k].off(); s.on = false; save(); event('calendar_disconnect', { calendar: k }); redraw(k); say(k, 'Disconnected. The "' + CAL + '" calendar stays in your account until you delete it there.'); }
     else if (b.hasAttribute('data-cal-ics')) { var x = X(); x.download('traveler-ai-trips.ics', TA.ics(outEvents(), CAL), 'text/calendar'); b.textContent = 'Saved: open it to add'; }
     else if (b.hasAttribute('data-cal-file')) { var f = document.getElementById('import-ics'); if (f) f.click(); } });
-  // while connected, changes go out on their own (no new sign-in window: only while this page's sign-in lasts)
-  var t0 = 0; TA.hooks.push(function () { clearTimeout(t0); t0 = setTimeout(function () { ['google', 'microsoft'].forEach(function (k) { var tk = tokens[k]; if (st(k).on && tk && tk.exp > Date.now() + 60000) sync(k, { pushOnly: true }).catch(function () { /* next Sync now shows it */ }); }); }, 8000); });
+  var t0 = 0; TA.hooks.push(function () { clearTimeout(t0); t0 = setTimeout(function () { ['google', 'microsoft'].forEach(function (k) { var tk = tokens[k]; if (st(k).on && tk && tk.exp > Date.now() + 60000) sync(k, { pushOnly: true }).catch(function () { }); }); }, 8000); });
   TA.calsync = { open: open, sync: sync, outEvents: outEvents, state: st, providers: P, _icsOf: icsOf, _travel: TRAVEL };
 })();

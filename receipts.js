@@ -1,16 +1,3 @@
-// Traveler Ai receipts (2026-12-04, Logan 09:10Z: "within the trips add a function to upload, hotel reciepts, uber-lyft-taxi
-// etc reciepts, activity reciepts etc for ALL potential informatin grabs"). On a trip's page, **Add receipts** takes photos
-// or screenshots (read by the text reader scan.js keeps beside the site), PDFs, saved emails (.eml, .html, .txt) or pasted
-// text, and reads each one on this device: the kind (hotel, ride, restaurant, bar, café, activity, tour, transport, other),
-// the merchant, date and time, check-in and check-out and nights, pickup and drop-off, distance and duration, total,
-// subtotal, tax, tip and fees, currency, confirmation number, guests and address. A review screen shows every receipt
-// with its fields to correct; each one either fills the trip's matching stay, plan or journey (its cost, dates and place)
-// or becomes a new one. The picture and the text are never kept or sent, and card numbers are never read.
-// The receipt agent (09:11Z: "review inputs via agent and assign the log to the potenial trip input for dating, placing
-// and cost basis"; Travel's trv_ta_import, running here on the page): for each receipt it picks the likeliest trip by
-// date, place and currency, the day of that trip and where the traveller was that day, and the entry whose cost the
-// receipt is, and puts that to Logan on the review screen with its reasons. Receipts can be added from a trip's page
-// or from Trips (Add receipts), where the agent chooses the trip.
 (function () {
   'use strict';
   var TA = window.TravelerAi; if (!TA || !TA.ext) return;
@@ -20,7 +7,7 @@
   var AMT = new RegExp('(US\\$|CA?\\$|AU?\\$|NZ\\$|HK\\$|S\\$|R\\$|MX\\$|[$€£¥₹₩฿₱₫₺]|\\b(?:' + CODES + ')\\b)?\\s?(-?\\d{1,3}(?:[.,]\\d{3})+(?:[.,]\\d{1,2})?(?!\\d)|-?\\d+(?:[.,]\\d{1,2})?(?!\\d))\\s?(\\b(?:' + CODES + ')\\b|zł|kr|€)?', 'g');
   var BRAND = /\b(uber|lyft|bolt|grab|didi|free ?now|ola|careem|cabify|curb|yellow cab|addison lee|blacklane|gett)(?=\b|[A-Z])/i;
   var RIDE = /\b(uber\w*|lyft|taxi|cab\b|bolt|grab|didi|free ?now|ola\b|careem|cabify|via\b|curb|yellow cab|addison lee|blacklane|gett|kapten|rideshare|your ride|thanks for riding|trip with)\b/i;
-  var KINDS = [   // [category, test]: the first that fits names the receipt's kind
+  var KINDS = [
     ['ride', RIDE],
     ['hotel', /\b(hotel|motel|inn\b|resort|suites?\b|hostel|lodge|guest ?house|b&b|airbnb|vrbo|booking\.com|check-?in|check-?out|folio|room (?:charge|rate|no)|nights?\b|occupancy tax|city tax|tourist tax)\b/i],
     ['bar', /\b(bar\b|pub\b|tavern|brewery|taproom|cocktail|wine bar|speakeasy|beer|pint)\b/i],
@@ -32,18 +19,18 @@
     ['transport', /\b(train|rail|metro|subway|bus\b|coach|ferry|tram|parking|toll|fuel|gas station|petrol|car rental|scooter|bike share|airport transfer|shuttle)\b/i]];
 
   function amount(raw) { var s = String(raw).replace(/\s/g, ''), n;
-    if (/\d[.,]\d{3}[.,]\d{2}$/.test(s)) n = s.replace(/[.,](?=\d{3}[.,])/g, '').replace(',', '.');   // 1.234,56 or 1,234.56
-    else if (/,\d{2}$/.test(s)) n = s.replace(/\./g, '').replace(',', '.');                         // 12,50
+    if (/\d[.,]\d{3}[.,]\d{2}$/.test(s)) n = s.replace(/[.,](?=\d{3}[.,])/g, '').replace(',', '.');
+    else if (/,\d{2}$/.test(s)) n = s.replace(/\./g, '').replace(',', '.');
     else n = s.replace(/,(?=\d{3}\b)/g, '');
     var v = parseFloat(n); return isFinite(v) ? Math.round(v * 100) / 100 : null; }
   function amounts(line) { var out = [], m; AMT.lastIndex = 0;
-    while ((m = AMT.exec(line))) { if (!m[1] && !m[3] && !/[.,]\d{1,2}$/.test(m[2])) continue;   // a bare whole number is not money
+    while ((m = AMT.exec(line))) { if (!m[1] && !m[3] && !/[.,]\d{1,2}$/.test(m[2])) continue;
       var v = amount(m[2]); if (v != null) out.push({ v: v, cur: CUR[m[1]] || CUR[m[3]] || (m[1] && /^[A-Z]{3}$/.test(m[1]) ? m[1] : '') || (m[3] && /^[A-Z]{3}$/.test(m[3]) ? m[3] : '') || (m[1] === '$' ? '$' : '') }); }
     return out; }
   function clean(text) { return String(text || '').replace(/\r/g, '').replace(/[ \t]+/g, ' ').slice(0, 40000)
-    .replace(/\b(?:\d[ -]?){12,19}\b/g, '')                                                  // card-like numbers are dropped before anything is read
+    .replace(/\b(?:\d[ -]?){12,19}\b/g, '')
     .split('\n').filter(function (l) { return !/(card (?:number|ending|no)|ending in|[x*•]{4}|visa|mastercard|amex|american express|discover|cvv|exp(?:iry|\.)? date)/i.test(l); }).join('\n'); }
-  function labelled(lines, re, skip) { var hit = null;   // the last amount on a line whose label matches (and, if the amount is on the next line, that one)
+  function labelled(lines, re, skip) { var hit = null;
     lines.forEach(function (l, i) { if (!re.test(l) || (skip && skip.test(l))) return; var a = amounts(l.replace(re, ' '));
       if (!a.length && lines[i + 1] && !/[a-z]{4}/i.test(lines[i + 1].replace(/\b(?:[A-Z]{3})\b/g, ''))) a = amounts(lines[i + 1]);
       if (a.length) hit = a[a.length - 1]; });
@@ -57,21 +44,17 @@
   function addr(l) { return /\b\d{1,5}[a-z]?\s+[\w'.-]+(?:\s[\w'.-]+){0,4}\s(st|street|ave|avenue|rd|road|blvd|boulevard|ln|lane|dr|drive|way|pl|place|sq|square|ct|court|hwy|highway|pkwy|parkway|terrace|row|strasse|straße|rue|via|calle|avenida)\b\.?/i.test(l) || /\b\d{4,5}(?:-\d{4})?\b.*\b[A-Z][a-z]+/.test(l) && /,/.test(l); }
   function days(a, b) { return Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5); }
 
-  // ---- one receipt's text -> its fields -----------------------------------------------------------------------------
-  // ref: { year, currency } (the trip's start year and main currency: a receipt without a year or with a bare "$")
   function read(text, ref) { ref = ref || {}; var dateIn = dateIn0; text = clean(text); var lines = text.split('\n').map(function (l) { return l.trim(); }).filter(Boolean), all = lines.join('\n');
     if (!lines.length) return null;
     var y = +((all.match(/\b(20\d\d)\b/) || [])[1] || ref.year || new Date().getFullYear()), kind = 'expense';
     for (var k = 0; k < KINDS.length; k++) if (KINDS[k][1].test(all)) { kind = KINDS[k][0]; break; }
     var r = { kind: kind, category: kind === 'ride' ? 'transport' : kind, merchant: '', date: '', time: '', endDate: '', nights: '', total: '', subtotal: '', tax: '', tip: '', fees: '', currency: '',
       pickup: '', dropoff: '', distance: '', duration: '', address: '', confirmation: '', guests: '', items: 0 };
-    // the merchant: a ride brand, a line naming a hotel, else the first line that is a name (not a date, amount or heading)
     var brand = all.match(BRAND); if (kind === 'ride' && brand) r.merchant = brand[1].replace(/^\w/, function (c) { return c.toUpperCase(); }).replace(/^Free ?now$/i, 'FREENOW').replace(/^Didi$/i, 'DiDi');
     if (!r.merchant && kind === 'hotel') r.merchant = (lines.filter(function (l) { return /\b(hotel|inn|resort|suites|hostel|lodge|motel)\b/i.test(l) && l.length < 60 && !/tax|charge|folio|room/i.test(l); })[0] || '');
     if (!r.merchant) r.merchant = lines.filter(function (l) { return l.length > 2 && l.length < 50 && /[a-z]{3}/i.test(l) && !amounts(l).length && !dateIn(l, y) &&
       !/^(receipt|invoice|tax invoice|order|thank|thanks|welcome|customer copy|merchant copy|bill|check|guest|date|time|tel|phone|www|http|vat|gst|page)\b/i.test(l) && !addr(l); })[0] || '';
     r.merchant = r.merchant.replace(/\s{2,}/g, ' ').slice(0, 80);
-    // money: total (not subtotal), subtotal, tax, tip, fees
     var tot = labelled(lines, /\b(grand total|total (?:due|paid|charged|amount|price|cost)|amount (?:paid|due|charged)|balance (?:due|paid)?|you paid|total|charged|paid)\b/i, /sub-?total|total (?:tax|vat|savings|discount)|before tax|excl/i),
       sub = labelled(lines, /\b(sub-?total|net amount|before tax|amount before|room charges?)\b/i),
       tax = sum(lines, /\b(tax|vat|gst|hst|pst|qst|iva|tva|mwst|ust|occupancy|tourism|city tax|tourist tax|levy)\b/i, /incl(?:uded|\.)?\s+(?:in|tax)|tax ?id|tax ?no|vat (?:no|number|reg)|before tax|total|excl/i),
@@ -80,11 +63,10 @@
     if (!tot) { var every = []; lines.forEach(function (l) { every = every.concat(amounts(l)); }); every.sort(function (a, b) { return b.v - a.v; }); tot = every[0] || null; }
     var curs = [tot, sub, tax, tip, fee].filter(function (a) { return a && a.cur; }).map(function (a) { return a.cur; }), code = curs.filter(function (c) { return c !== '$'; })[0] || (all.match(new RegExp('\\b(' + CODES + ')\\b')) || [])[1];
     r.currency = code || (curs.indexOf('$') >= 0 ? (/^(USD|CAD|AUD|NZD|HKD|SGD|MXN)$/.test(ref.currency || '') ? ref.currency : 'USD') : (ref.currency || ''));
-    if (r.currency && !/^(USD|PHP)$/.test(r.currency)) dateIn = function (l, yy) {   // 12/05/2025 is 12 May outside the US
+    if (r.currency && !/^(USD|PHP)$/.test(r.currency)) dateIn = function (l, yy) {
       l = String(l).replace(/\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/g, function (q, a, b, c) { return +a <= 12 ? b + '/' + a + '/' + c : q; }); return dateIn0(l, yy); };
     function m(a) { return a ? String(a.v) : ''; }
     r.total = m(tot); r.subtotal = sub && tot && sub.v <= tot.v ? m(sub) : ''; r.tax = tax && (!tot || tax.v < tot.v) ? m(tax) : ''; r.tip = tip && (!tot || tip.v < tot.v) ? m(tip) : ''; r.fees = fee && (!tot || fee.v < tot.v) ? m(fee) : '';
-    // when: check-in and check-out for a stay, else the first date and time
     var ci = lines.filter(function (l) { return /\b(check-?in|arrival|arrive|from)\b/i.test(l) && dateIn(l, y); })[0], co = lines.filter(function (l) { return /\b(check-?out|departure|depart|until|to)\b/i.test(l) && dateIn(l, y); })[0];
     if (kind === 'hotel' && ci) { r.date = dateIn(ci, y); if (co) { var all2 = TA.smart ? TA.smart.dates(co, y) : [dateIn(co, y)]; r.endDate = all2[all2.length - 1] || ''; } }
     if (kind === 'hotel' && !r.endDate) { var range = lines.map(function (l) { return TA.smart ? TA.smart.dates(l, y) : []; }).filter(function (d) { return d.length >= 2; })[0];
@@ -93,7 +75,6 @@
     var nn = all.match(/\b(\d{1,2})\s*(?:nights?|nts?\b)/i); if (nn) r.nights = nn[1];
     if (r.date && r.endDate && r.endDate > r.date) r.nights = r.nights || String(days(r.date, r.endDate)); else r.endDate = '';
     if (r.date && !r.endDate && r.nights && kind === 'hotel' && TA.plan) r.endDate = TA.plan.addDays(r.date, +r.nights);
-    // rides: pickup and drop-off (labelled, or the two "time · address" lines Uber and Lyft print), distance and duration
     if (kind === 'ride') {
       var pu = lines.filter(function (l) { return /\b(pick-?up|pickup location|from|start(?:ed)?|origin)\b/i.test(l); })[0], dn = lines.filter(function (l) { return /\b(drop-?off|dropoff location|destination|end(?:ed)?|to)\b\s*[:\-]/i.test(l) || /\bdrop-?off\b/i.test(l); })[0];
       var stops = []; lines.forEach(function (l, i) { if (!timeIn(l) || amounts(l).length || /\b(trip|ride|date|requested|total|on)\b/i.test(l)) return;
@@ -126,7 +107,6 @@
   function sim(a, b) { a = String(a || '').toLowerCase().replace(/[^a-z0-9 ]/g, ''); b = String(b || '').toLowerCase().replace(/[^a-z0-9 ]/g, ''); if (!a || !b) return 0;
     if (a.indexOf(b) >= 0 || b.indexOf(a) >= 0) return 1; var wa = a.split(' ').filter(function (w) { return w.length > 2; }), wb = b.split(' ');
     return wa.filter(function (w) { return wb.indexOf(w) >= 0; }).length / Math.max(1, wa.length); }
-  // what a receipt fills on the trip: its stay, plan or journey (same kind, a close date, a like name, no cost yet first), else new
   function match(r, trip) { var x = X(), its = x.db.items.filter(function (i) { return i.tripId === trip.id; }), best = null, score = 0;
     its.forEach(function (i) { var s = (i.category === r.category ? 2 : 0) + 2 * sim(i.name, r.merchant) + (r.date && i.date === r.date ? 2 : r.date && i.date && Math.abs(days(i.date, r.date)) <= 1 ? 1 : 0) + (i.cost ? 0 : 1);
       if (i.category === r.category && s > score && s >= 5) { best = 'item:' + i.id; score = s; } });
@@ -134,7 +114,6 @@
       .forEach(function (l) { if (!best) best = 'leg:' + l.id; });
     return best || 'new'; }
 
-  // ---- the receipt agent: which trip, which day, where, which entry ------------------------------------------------
   function cityKey(s) { var x = X(), p = x.place(String(s || '').split(',')[0]); return (p ? p[0] : String(s || '').split(',')[0]).toLowerCase().trim(); }
   function stopsOf(t) { var x = X(), out = {}; [t.destination].concat(x.db.legs.filter(function (l) { return l.tripId === t.id; }).reduce(function (a, l) { return a.concat([l.from, l.to]); }, []))
     .concat(x.db.items.filter(function (i) { return i.tripId === t.id; }).map(function (i) { return i.place; })).forEach(function (c) { if (c) out[cityKey(c)] = 1; }); return out; }
@@ -149,19 +128,18 @@
     var where = k >= 0 ? ds[k].where || '' : '', day = k >= 0 ? 'day ' + (k + 1) + (where ? ', in ' + where : '') : '';
     return { tripId: t.id, why: best.why.join(', ') || 'the trip you added it to', day: day, where: where }; }
 
-  // ---- files -> text (on this device) -------------------------------------------------------------------------------
   function decodeQP(s) { return s.replace(/=\r?\n/g, '').replace(/=([0-9A-F]{2})/gi, function (m, h) { return String.fromCharCode(parseInt(h, 16)); }); }
   function utf8(s) { try { return decodeURIComponent(escape(s)); } catch (e) { return s; } }
   function html(s) { return s.replace(/<(script|style)[\s\S]*?<\/\1>/gi, '').replace(/<br\s*\/?>|<\/(p|div|tr|li|h\d|table)>/gi, '\n').replace(/<\/t[dh]>/gi, ' ').replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); }).replace(/&[a-z]+;/g, ' '); }
-  function eml(s) { var parts = s.split(/\n--[^\n]+\n/), best = '';   // the text (or html) part of a saved email, decoded
+  function eml(s) { var parts = s.split(/\n--[^\n]+\n/), best = '';
     parts.forEach(function (p) { var h = p.split(/\r?\n\r?\n/)[0] || '', body = p.slice(h.length).trim(); if (!/content-type:\s*text\/(plain|html)/i.test(h) && parts.length > 1) return;
       if (/transfer-encoding:\s*base64/i.test(h)) { try { body = utf8(atob(body.replace(/\s/g, ''))); } catch (e) { return; } } else if (/quoted-printable/i.test(h)) body = utf8(decodeQP(body));
       if (/text\/html/i.test(h) || /<html|<table|<div/i.test(body)) body = html(body); if (body.length > best.length || /text\/plain/i.test(h) && body.length > 40) best = body; });
     return best || html(s); }
   function inflate(bytes) { return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
   function latin(b) { var s = ''; for (var i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return s; }
-  function pdfText(buf) { var raw = latin(new Uint8Array(buf)), re = /<<([^]*?)>>\s*stream\r?\n/g, m, jobs = [];   // the text a simple PDF draws (Tj, TJ), page order
+  function pdfText(buf) { var raw = latin(new Uint8Array(buf)), re = /<<([^]*?)>>\s*stream\r?\n/g, m, jobs = [];
     while ((m = re.exec(raw))) { var start = m.index + m[0].length, end = raw.indexOf('endstream', start); if (end < 0) break;
       var data = new Uint8Array(buf.slice(start, end)); jobs.push(/FlateDecode/.test(m[1]) ? inflate(data).then(latin, function () { return ''; }) : Promise.resolve(/Filter/.test(m[1]) ? '' : latin(data))); re.lastIndex = end; }
     return Promise.all(jobs).then(function (streams) { var out = [];
@@ -179,7 +157,6 @@
       return /[a-z]{3}.*\d/i.test(t) ? { text: t, how: 'PDF' } : { note: name + ': this PDF holds a picture of the receipt, not its text. Take a screenshot of it and add that.' }; }, function () { return { note: name + ' could not be opened.' }; });
     return f.text().then(function (t) { return { text: /\.eml$/i.test(name) || /^(received|from|mime-version|return-path):/im.test(t.slice(0, 2000)) ? eml(t) : /<html|<body|<table/i.test(t) ? html(t) : t, how: 'file' }; }); }
 
-  // ---- the dialog, the review, into the trip ------------------------------------------------------------------------
   var ACCEPT = 'image/*,.pdf,.eml,.html,.htm,.txt,.mht';
   function tripOf(id) { return X().db.trips.filter(function (t) { return t.id === id; })[0]; }
   function addDialog(tripId) { var x = X(), t = tripId ? tripOf(tripId) : null;
@@ -201,11 +178,8 @@
     x.db.items.filter(function (i) { return i.tripId === tripId; }).forEach(function (i) { o += '<option value="item:' + esc(i.id) + '"' + (sel === 'item:' + i.id ? ' selected' : '') + '>Fill ' + esc(x.catOf(i.category).icon + ' ' + i.name + (i.date ? ', ' + x.fmtDate(i.date) : '') + (i.cost ? ' (has a cost)' : '')) + '</option>'; });
     x.db.legs.filter(function (l) { return l.tripId === tripId; }).forEach(function (l) { o += '<option value="leg:' + esc(l.id) + '"' + (sel === 'leg:' + l.id ? ' selected' : '') + '>Cost of ' + esc(x.modeOf(l.mode).icon + ' ' + l.from + ' → ' + l.to + ', ' + x.fmtDate(l.depart)) + '</option>'; });
     return o; }
-  // the receipt agent's sub-category: from what was bought, the merchant and the time on the receipt (TA-PAGE-09)
-  // future or past (TA-PAGE-10, x.phase, the one rule): a receipt for a trip still to come is paid in advance; one for a
-  // day gone is the actual cost, ready to rate. Neither is stored as a status: it is worked out when read.
   function past(x, d, tripId) { return x.phase ? x.phase(d, tripId) === 'past' : !!d && d < x.today(); }
-  function phaseLine(x, d, tripId) { var L = TA.lists && TA.lists(); if (d && L && L.phaseHead) return L.phaseHead(d);   // the site's header, the same rule
+  function phaseLine(x, d, tripId) { var L = TA.lists && TA.lists(); if (d && L && L.phaseHead) return L.phaseHead(d);
     var p = past(x, d, tripId); return '<p class="phase small"><span class="pill ' + (p ? 'past' : 'upcoming') + '">' + (p ? 'Past' : 'Upcoming') + '</span> ' +
     (p ? 'The actual cost. Rate it below if you like.' : 'Paid in advance: it counts in the budget now, and you can rate it after.') + '</p>'; }
   function subGuess(r) { var x = X(); if (!x.subOf) return ''; var cat = r.category === 'transport' || r.category === 'hotel' ? 'expense' : r.category;
@@ -229,7 +203,7 @@
         rows.forEach(function (r, i) { var p = 'r' + i + '_', box = document.querySelector('#dlg-body [name="' + p + 'keep"]'), tid = f[p + 'trip']; if (!box || !box.checked || !tid) return; open = open || tid;
           var t = tripOf(tid) || {}, cur = (f[p + 'currency'] || t.currency || 'USD').toUpperCase().slice(0, 3), note = 'Receipt: ' + (f[p + 'notes'] || 'read ' + x.today()), to = f[p + 'to'] || 'new', cost = f[p + 'cost'];
           var extra = { receipt: r.kind, receiptTime: r.time || '', tax: r.tax || '', tip: r.tip || '', fees: r.fees || '' }, sub = x.SUB_CATS && x.SUB_CATS.indexOf(f[p + 'category'] || r.category) >= 0 ? f[p + 'sub'] || '' : '';
-          extra.costKind = past(x, f[p + 'date'] || r.date, tid) ? 'actual' : 'paid'; var rate = f[p + 'rating'] || '';   // flat fields: the breakdown and budgets read them
+          extra.costKind = past(x, f[p + 'date'] || r.date, tid) ? 'actual' : 'paid'; var rate = f[p + 'rating'] || '';
           var join = function (a) { return a ? (a.indexOf(note) >= 0 ? a : (a + '\n' + note)).slice(0, 2000) : note; };
           if (/^leg:/.test(to)) { var l = x.db.legs.filter(function (q) { return 'leg:' + q.id === to && q.tripId === tid; })[0]; if (l) { l.cost = cost || l.cost; l.currency = cur; l.notes = join(l.notes); Object.assign(l, extra); filled++; return; } }
           if (/^item:/.test(to)) { var it = x.db.items.filter(function (q) { return 'item:' + q.id === to && q.tripId === tid; })[0];
@@ -240,13 +214,12 @@
         if (!made && !filled) return 'Tick at least one receipt and give it a trip.';
         if (window.TA_HOOK && window.TA_HOOK.event) window.TA_HOOK.event('receipts', { receipts: rows.length, created: made, updated: filled, files: nFiles });
         setTimeout(function () { x.openTrip(only || open); }, 0); return null; });
-    var body = document.getElementById('dlg-body');   // a new trip choice brings that trip's entries into "Put it on"
+    var body = document.getElementById('dlg-body');
     if (body) body.addEventListener('change', function (e) { var n = e.target.name || '', m = n.match(/^(r\d+_)trip$/); if (!m) return;
       var to = body.querySelector('[name="' + m[1] + 'to"]'), r = rows[+m[1].slice(1, -1)], t = tripOf(e.target.value); if (to) to.innerHTML = targets(e.target.value, t ? match(r, t) : 'new');
       var box = body.querySelector('[name="' + m[1] + 'keep"]'); if (box && e.target.value) box.checked = true; });
     document.getElementById('dlg-ok').textContent = 'Add to trips'; }
 
-  // Add receipts left the trip page's row (Logan 2026-12-07 10:59Z): it is on Trips (Add receipts), where the trip is chosen
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-receipts]'); if (b) addDialog(b.dataset.receipts || ''); });
   TA.receipts = { read: read, assign: assign, details: details, match: match, pdfText: pdfText, eml: eml, open: addDialog };
 })();

@@ -1,13 +1,3 @@
-// Trip plan details under the Travel Map (64h edit 26; Logan 2026-12-04 11:15Z "increase the user interface 100x better,
-// make the journeys more robust and allow each location to be clickable in the map that opens to the active progress
-// representation in the trip plan details lower description"). Clicking any place on the map (a globe pin, a dot on the
-// drawn map, a destination chip, the tour) opens the trip it belongs to in a panel under the map, at that place: the trip's
-// stops and journeys in order, each journey in full (mode, route, date and time, carrier and booking reference, distance,
-// a door-to-door time estimate, cost booked or paid, rating, its reminders and notes), what was done there (stays, meals,
-// sights) under each stop, and the progress two ways: by today's date (done, under way, next, planned) and live with the
-// map as it plays (the journey being travelled fills as the traveller moves). Each journey plays from there, each stop flies
-// the map to it, and the trip's own page is one press away. It reads the log through TravelerAi.ext() and the map through
-// TravelerAi._engine(); nothing is stored or sent.
 (function () {
   'use strict';
   var TA = window.TravelerAi, box = document.getElementById('map-detail');
@@ -16,11 +6,10 @@
 
   function hm(h) { var m = Math.max(5, Math.round(h * 60 / 5) * 5); return (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + (m % 60 ? m % 60 + ' min' : '').trim(); }
   function legKm(x, l) { var d = parseFloat(l.distanceKm); if (d > 0) return d; var e = x.estimate(l.from, l.to); return e > 0 ? e : 0; }
-  function legHours(l, km) { var s = SPEED[l.mode] || 60; return km ? km / s + (l.mode === 'flight' ? 0.75 : 0) : 0; }   // a flight adds taxi and climb
+  function legHours(l, km) { var s = SPEED[l.mode] || 60; return km ? km / s + (l.mode === 'flight' ? 0.75 : 0) : 0; }
   function canon(x, p) { var q = x.place(p); return q ? q[0] : String(p || '').trim(); }
   function stateOf(x, l, today) { var end = l.arrive || l.depart || ''; return !l.depart ? 'planned' : end < today ? 'done' : l.depart <= today ? 'now' : 'planned'; }
 
-  // the trip a place belongs to: the one the map is playing, else the one with the journey under way there, else the latest
   function tripFor(x, name) {
     var touch = x.db.legs.filter(function (l) { return canon(x, l.from) === name || canon(x, l.to) === name; });
     if (!touch.length) return null;
@@ -28,7 +17,7 @@
     var ids = []; touch.forEach(function (l) { var k = l.tripId || ''; if (ids.indexOf(k) < 0) ids.push(k); });
     if (want && ids.indexOf(want) >= 0) return { id: want, all: ids };
     if (on && ids.indexOf(on.leg.tripId || '') >= 0) return { id: on.leg.tripId || '', all: ids };
-    touch.sort(function (a, b) { return (b.tripId ? 1 : 0) - (a.tripId ? 1 : 0) || (b.depart || '').localeCompare(a.depart || ''); });   // a named trip first, then the latest
+    touch.sort(function (a, b) { return (b.tripId ? 1 : 0) - (a.tripId ? 1 : 0) || (b.depart || '').localeCompare(a.depart || ''); });
     return { id: touch[0].tripId || '', all: ids };
   }
 
@@ -41,13 +30,12 @@
       .sort(function (a, b) { return ((a.depart || '') + (a.departTime || '')).localeCompare((b.depart || '') + (b.departTime || '')); });
     var items = x.db.items.filter(function (i) { return id && i.tripId === id; }), rems = (x.db.reminders || []).filter(function (r) { return !r.done; });
     cur = { name: name, id: id, legs: legs };
-    // stops: the first departure, then every arrival; what was done there goes to the stop the date falls in
     var stops = [], seq = [], km = 0, hours = 0, done = 0, next = null, costs = {};
     legs.forEach(function (l, i) {
       var k = legKm(x, l), st = stateOf(x, l, today); km += k; hours += legHours(l, k); if (st === 'done') done++; else if (!next) next = l;
       if (l.cost) costs[(l.currency || 'USD').toUpperCase()] = (costs[(l.currency || 'USD').toUpperCase()] || 0) + (parseFloat(l.cost) || 0);
       var from = canon(x, l.from), to = canon(x, l.to), last = stops[stops.length - 1];
-      if (!last || last.name !== from) { last = { name: from, at: l.depart || '', items: [], start: !stops.length }; stops.push(last); seq.push(last); }   // the start, or a gap
+      if (!last || last.name !== from) { last = { name: from, at: l.depart || '', items: [], start: !stops.length }; stops.push(last); seq.push(last); }
       seq.push({ leg: l });
       if (to !== from) { var s2 = { name: to, at: l.arrive || l.depart || '', items: [] }; stops.push(s2); seq.push(s2); }
     });
@@ -104,7 +92,6 @@
     clearInterval(timer); timer = setInterval(live, 300);
   }
 
-  // live with the map: the journey being travelled fills, the trip's marker moves along the progress bar
   function live() {
     if (box.hidden || document.hidden || !cur || !TA._engine) return;
     var E = TA._engine(), at = {}, first = null, last = null; if (!E || !E.legs) return;
@@ -129,5 +116,5 @@
     else if (b.dataset.tdPick != null && cur) render(cur.name, b.dataset.tdPick);
   });
   TA.tripDetail = function (name) { if (name) render(name); };
-  TA.hooks.push(function () { if (!box.hidden && cur) render(cur.name, cur.id, true); });     // the log changed: show it as it is now
+  TA.hooks.push(function () { if (!box.hidden && cur) render(cur.name, cur.id, true); });
 })();

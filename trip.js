@@ -1,10 +1,3 @@
-// Trip breakdown page (Logan 2026-12-04 09:50Z: "add a travel breakdown trip page within each loaded project - show each
-// step, each action, each activity etc that has been appointed to the trip ... make it more usable and make the metrics
-// more important for users and influencers"). Each trip has its own page, #trip/<id>: headline numbers, then every day
-// of the trip in order with each journey, stay, activity, meal, drink and expense placed on it, then the highlights.
-// Share card (a 1080 x 1350 picture made on this device), caption and itinerary to copy. The steps come from the
-// planner's TravelerAi.plan.breakdown(tripId) when it is loaded; otherwise from the trip's journeys and items here.
-// Nothing is fetched and nothing leaves the device.
 (function () {
   'use strict';
   var TA = window.TravelerAi, root = document.getElementById('trip-page');
@@ -17,9 +10,8 @@
   function L() { return TA.lists(); }
   function addDays(d, n) { var t = new Date(d + 'T12:00:00'); t.setDate(t.getDate() + n); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
 
-  // ---- the steps: the planner's breakdown when it is loaded, else one made from the trip's journeys and items (TA-ALG-12)
   function breakdown(id) {
-    if (TA.plan && TA.plan.breakdown) { try { var b = TA.plan.breakdown(id); if (b && b.days && b.trip) return fill(b, 'planner'); } catch (e) { /* fall back */ } }
+    if (TA.plan && TA.plan.breakdown) { try { var b = TA.plan.breakdown(id); if (b && b.days && b.trip) return fill(b, 'planner'); } catch (e) { } }
     return fill(basic(id), 'log');
   }
   function basic(id) {
@@ -36,17 +28,16 @@
         until: i.endDate || '', nights: nights, rating: +i.rating || 0, notes: i.notes || '',
         sub: sb ? sb.id : '', subLabel: sb ? sb.label : '', subIcon: sb ? sb.icon : '', subGuessed: !!(sb && sb.guessed),
         ref: { list: 'items', id: i.id }, cost: x.num(i.cost) ? { amount: x.num(i.cost), currency: i.currency || t.currency } : null }); });
-    (db.reminders || []).filter(function (r) { return r.tripId === id && !r.done; }).forEach(function (r) {   // check-in and cancellation reminders of upcoming journeys
+    (db.reminders || []).filter(function (r) { return r.tripId === id && !r.done; }).forEach(function (r) {
       steps.push({ id: 'reminders:' + r.id, kind: 'reminder', date: r.date || '', time: '', title: r.title || 'Reminder', place: '', ref: { list: 'reminders', id: r.id }, cost: null }); });
     var days = {}; steps.forEach(function (s) { (days[s.date] = days[s.date] || []).push(s); });
     return { trip: { id: t.id, name: t.name, destination: t.destination || '', origin: t.origin || '', stops: (t.stops || []).slice(), start: t.start || '', end: t.end || '', currency: t.currency || 'USD', notes: t.notes || '' },
       days: Object.keys(days).map(function (d) { return { date: d, steps: days[d] }; }), budget: null };
   }
-  // every date from the start to the end gets a day (free days too), steps in time order, undated ones last
   function fill(b, source) {
     if (!b) return null;
     var x = L();
-    b.days.forEach(function (d) { (d.steps || []).forEach(function (s) {   // one way to read a step from either source
+    b.days.forEach(function (d) { (d.steps || []).forEach(function (s) {
       if (s.kind === 'journey' && !s.mode) s.mode = s.category || 'walk';
       if (s.detail == null) s.detail = s.kind === 'journey' ? [s.carrier, s.number].filter(Boolean).join(' ') :
         s.nights ? s.nights + ' night' + (s.nights === 1 ? '' : 's') + (s.until ? ' to ' + x.fmtDate(s.until) : '') : '';
@@ -61,8 +52,6 @@
     if (by[''] && by[''].length) b.days.push({ date: '', n: 0, steps: by[''].sort(order) });
     b.subs = subGroups(b); b.source = source; return b;
   }
-  // the activity sub-categories (Breakfast, Lunch, Dinner, Drinks, ...): the planner's list when it gives one, else from the steps,
-  // in the order the traveller set them; each with its steps and spend
   function subGroups(b) {
     var x = L(), order = x.subs ? x.subs() : [], by = {};
     (b.subs || []).forEach(function (g) { by[g.id] = { id: g.id, label: g.label, icon: g.icon || '•', steps: 0, spend: {} }; });
@@ -73,13 +62,12 @@
     return Object.keys(by).map(function (k) { return by[k]; }).filter(function (g) { return g.steps; }).sort(function (a, z) { return rank(a.id) - rank(z.id); });
   }
 
-  // ---- the numbers that matter: for the traveller and for sharing (TA-ALG-12) --------------------------------------
   function metrics(b) {
     var x = L(), t = b.trip, all = [], spend = {}, places = {}, modes = {}, kmT = 0, nights = 0, stayCost = 0, rated = [];
     b.days.forEach(function (d) { d.steps.forEach(function (s) { all.push(s); if (s.cost && s.cost.amount) x.addTo(spend, s.cost.currency || t.currency, s.cost.amount, s.date);
       if (s.kind === 'journey') { kmT += s.km || 0; if (s.mode) modes[s.mode] = (modes[s.mode] || 0) + 1; }
       if (s.place && s.kind !== 'journey') places[x.cleanPlace(s.place).toLowerCase()] = x.cleanPlace(s.place);
-      if (s.kind === 'journey') { var lab = s.mode ? x.modeOf(s.mode).label + ' ' : '', ttl = String(s.title || '');   // "Flight New York → Rome" is New York and Rome, not "Flight New York" (check 2026-12-08)
+      if (s.kind === 'journey') { var lab = s.mode ? x.modeOf(s.mode).label + ' ' : '', ttl = String(s.title || '');
         (ttl.indexOf(lab) === 0 ? ttl.slice(lab.length) : ttl).split(' → ').concat(s.to ? [s.to] : []).forEach(function (p) { p = x.cleanPlace(String(p).replace(/^Around /, '')); if (p) places[p.toLowerCase()] = p; }); }
       nights += s.nights || 0; if (s.nights && s.cost && (s.cost.currency || t.currency).toUpperCase() === (t.currency || 'USD').toUpperCase()) stayCost += s.cost.amount; if (s.rating) rated.push(s); }); });
     var dated = b.days.filter(function (d) { return d.date; }), days = t.start && t.end ? x.daysBetween(t.start, t.end) + 1 : dated.length;
@@ -97,16 +85,12 @@
   }
 
   // ---- the page ----------------------------------------------------------------------------------------------------
-  // 12-hour times, as on the Daily Itinerary (Logan 2026-12-07 07:15Z: "change times to am and pm by default")
   function ampm(hm) { var m = /^(\d{1,2}):(\d{2})/.exec(hm || ''); if (!m) return hm || ''; var h = +m[1]; return (h % 12 || 12) + ':' + m[2] + ' ' + (h < 12 ? 'AM' : 'PM'); }
-  // the trip's whole spend: one total in the shown currency when it was paid in several (each cost at its own day's rate),
-  // with each currency's own sum under it; a day's share only when every currency has a rate
   function spendTile(m, st) { var x = L(), F = window.TravelerAiFx, to = F && F.cur ? F.cur() : 'USD', ks = Object.keys(m.spend), mixed = Object.keys(m.other).length > 0, lbl = st === 'upcoming' ? 'planned spend' : 'spent';
     if (!mixed) return tile(x.money(m.mainSpend, m.currency), lbl, m.perDay ? x.money(m.perDay, m.currency) + ' a day' : '');
     var waits = Object.keys(m.spend._wait || {}).length, day = !waits && m.days && m.spend._usd ? x.money(m.spend._usd / m.days, to) + ' a day' : '';
     return tile(x.moneyList(m.spend), lbl + ' in all', [ks.map(function (k) { return x.money(m.spend[k], k); }).join(' + '), day].filter(Boolean).join(' · ')); }
   function tile(big, lbl, sub) { var e = L().esc; return '<div class="tile"><b>' + e(big) + '</b><span class="lbl">' + e(lbl) + '</span>' + (sub ? '<span class="sub">' + e(sub) + '</span>' : '') + '</div>'; }
-  // the trip file's pictures: everyone's photos in one place, each marked by who took it (Example_Trip has eight, 11:32Z)
   var WHO = { me: ['Y', 'You'], ana: ['A', 'Ana'], sam: ['S', 'Sam'] };
   function pics(t, e) {
     var ex = window.TravelerAi && window.TravelerAi.example, list = ex && t.id === ex.id ? ex.photos || [] : []; if (!list.length) return '';
@@ -124,7 +108,7 @@
     var t = b.trip, m = metrics(b), st = x.tripStatus(t), n = function (v) { return Math.round(v).toLocaleString(); }, D = x.dist;
     document.title = 'Traveler Ai · ' + t.name;
     var kinds = ['all'].concat(Object.keys(RANK).filter(function (k) { return b.days.some(function (d) { return d.steps.some(function (s) { return s.kind === k; }); }); }));
-    var app = !!window.TA_HOOK;   // the Windows app shows who in the travel team looks after each step; the website does not
+    var app = !!window.TA_HOOK;
     var html = '<a class="link" href="#app" id="trip-back">← All trips</a>' +
       '<div class="tb-head"><div><h2 id="trip-h">' + e(t.name) + ' <span class="pill ' + st + '">' + e(x.STATUS[st]) + '</span></h2>' +
       '<p class="small">' + e([x.tripRoute(t).join(' → '), t.start ? x.fmtDate(t.start) + (t.end ? ' to ' + x.fmtDate(t.end) : '') : 'dates not set'].filter(Boolean).join(' · ')) +
@@ -152,7 +136,7 @@
       '<ol class="tb-days">' + b.days.map(function (d) { var steps = d.steps.filter(function (s) { return (kindFilter === 'all' || s.kind === kindFilter) && (!subFilter || s.sub === subFilter); });
         if ((kindFilter !== 'all' || subFilter) && !steps.length) return '';
         var grouped = kindFilter !== 'all' && steps.some(function (s) { return s.sub; }), sRank = function (id) { for (var i = 0; i < b.subs.length; i++) if (b.subs[i].id === id) return i; return 99; };
-        if (grouped) steps = steps.slice().sort(function (a, z) { return sRank(a.sub) - sRank(z.sub); });   // the activities under their sub-category, in time order within
+        if (grouped) steps = steps.slice().sort(function (a, z) { return sRank(a.sub) - sRank(z.sub); });
         var daySpend = {}; d.steps.forEach(function (s) { if (s.cost && s.cost.amount) x.addTo(daySpend, s.cost.currency || t.currency, s.cost.amount, s.date); });
         var dayKm = d.steps.reduce(function (a, s) { return a + (s.kind === 'journey' ? s.km || 0 : 0); }, 0);
         return '<li class="tb-day' + (d.date === x.today() ? ' today' : '') + '" id="day-' + e(d.date || 'any') + '"><div class="tb-dh"><b>' + (d.date ? (d.n > 0 ? 'Day ' + d.n + ' · ' : '') +
@@ -173,7 +157,6 @@
     if (TA.drawIcons) TA.drawIcons(root);
   }
 
-  // ---- sharing: a card, a caption and the itinerary as text --------------------------------------------------------
   function tag(s) { return '#' + String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, ''); }
   function caption(b) { var x = L(), m = metrics(b), t = b.trip;
     var bits = [m.days + ' days', m.places + ' places', m.km ? x.dist(m.km) + ' ' + Object.keys(m.modes).map(function (k) { return x.modeOf(k).icon; }).join('') : '', m.activities + m.food ? (m.activities + m.food) + ' things done' : ''].filter(Boolean);
@@ -210,7 +193,6 @@
     return c;
   }
 
-  // ---- wiring: the page by address, a Trip breakdown button on every trip ----------------------------------------
   function route() { var h = location.hash.match(/^#trip\/([^/]+)/); if (h) { kindFilter = 'all'; subFilter = ''; show(decodeURIComponent(h[1])); } }
   window.addEventListener('hashchange', route);
   root.addEventListener('click', function (ev) { var bt = ev.target.closest('button'); if (!bt || !cur) return;
@@ -222,13 +204,12 @@
     else if (bt.id === 'tb-map') { location.hash = '#map'; if (TA.showMap) TA.showMap(cur.trip.id); }
     else if (bt.id === 'tb-edit') { var x = L(); if (x.openTrip) x.openTrip(cur.trip.id); location.hash = '#app'; }
     else if (bt.dataset.play) { location.hash = '#map'; if (TA.playLeg) TA.playLeg(bt.dataset.play); } });
-  // a "Trip breakdown" link on each open trip, and the page follows each change to the log
   var det = document.getElementById('trip-detail');
   function addLink() { if (!det || det.hidden) return; var acts = det.querySelector('.detail-head .acts'), b = det.querySelector('#map-this-trip');
     if (!acts || acts.querySelector('.tb-open') || !b) return; var id = L().openTripId && L().openTripId(); if (!id) return;
     var a = document.createElement('a'); a.className = 'btn small tb-open'; a.href = '#trip/' + encodeURIComponent(id); a.textContent = 'Trip breakdown'; acts.insertBefore(a, acts.firstChild); }
   if (det && window.MutationObserver) new MutationObserver(addLink).observe(det, { childList: true, attributes: true, attributeFilter: ['hidden'] });
   var prev = TA.onRender; TA.onRender = function () { if (prev) prev(); addLink(); if (cur && /^#trip\//.test(location.hash)) show(cur.trip.id); };
-  TA.breakdown = { of: breakdown, metrics: metrics, caption: caption, itinerary: itinerary, card: card };   // the Windows app and the TA-ALG-12 log use these
+  TA.breakdown = { of: breakdown, metrics: metrics, caption: caption, itinerary: itinerary, card: card };
   route();
 })();
