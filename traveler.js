@@ -128,11 +128,14 @@
       '<div class="tp-quick"><button type="button" class="tp-chip" data-tp="acct-add" data-k="booking" data-c="Other">+ Another site</button></div>') + '</div>' +
       (arch ? '<p class="small"><button type="button" class="link" data-tp="acct-show">' + (rArch ? 'Hide' : 'Show') + ' archived (' + arch + ')</button></p>' : ''); }
   function acctDialog(kind, r, cat, name) { var x = X(); r = r || {}; kind = r.kind || kind; cat = r.cat || cat;
-    var cats = (kind === 'reward' ? RTABS.concat([CARD]).map(function (t) { return t[0]; }) : RBOOK.map(function (g) { return g[0]; }).concat(['Other'])).map(function (c) { return '<option' + (c === cat ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join(''),
+    // no Kind field (Logan 2026-12-08 02:34Z: "remove kind from all inputs for programs, assume it based on the category it is
+    // in"): a listed program or site goes under its own category, anything else under the category it was added from
+    var catOf = function (n) { var c = ''; n = String(n).toLowerCase();
+          (kind === 'reward' ? RTABS.concat([CARD]).map(function (t) { return [t[0], t[2]]; }) : RBOOK.map(function (g) { return [g[0], g[1].map(function (q) { return q[0]; })]; }))
+            .forEach(function (g) { if (!c && g[1].some(function (q) { return q.toLowerCase() === n; })) c = g[0]; }); return c; },
         names = kind === 'reward' ? [].concat.apply([], RTABS.concat([CARD]).map(function (t) { return t[2]; })) : [].concat.apply([], RBOOK.map(function (g) { return g[1].map(function (s) { return s[0]; }); }));
     x.openDialog((r.id ? 'Edit ' : 'Add ') + (kind === 'reward' ? 'a rewards program' : 'a booking account'),
       x.field('name', kind === 'reward' ? 'Program' : 'Site or app', 'text', r.name || name || '', 'required maxlength="60" list="ta-rnames"') + '<datalist id="ta-rnames">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
-      x.field('cat', 'Kind', 'select', cats) +
       x.field('member', kind === 'reward' ? 'Member number (optional, kept on this device)' : 'Username or email used (optional, kept on this device)', 'text', r.member || '', 'maxlength="60" autocomplete="off" spellcheck="false"') +
       (kind === 'reward' ? '<div class="two">' + x.field('tier', 'Status or tier (optional)', 'text', r.tier || '', 'maxlength="30"') + x.field('bal', 'Balance (optional)', 'number', r.bal || '', 'min="0" max="1000000000" step="1"') + '</div>' +
         '<div class="two">' + x.field('unit', 'Counted in', 'select', ['points', 'miles', 'nights', 'credits'].map(function (u) { return '<option' + (u === r.unit ? ' selected' : '') + '>' + u + '</option>'; }).join('')) + x.field('exp', 'Points expire (optional)', 'date', r.exp || '') + '</div>' : '') +
@@ -143,7 +146,7 @@
         if (/pass(word)?\s*[:=]/i.test(m + ' ' + (o.note || ''))) return 'Leave passwords out. They stay with the program or site.';
         var bal = o.bal ? Math.round(+o.bal) : 0; if (o.bal && !(bal >= 0 && bal <= 1e9)) return 'The balance is a whole number.';
         var rec = r.id ? r : { id: 'rw-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: kind, added: rNow() };
-        Object.assign(rec, { name: nm, cat: clean(o.cat, 30), member: clean(m, 60), tier: clean(o.tier, 30), bal: bal || '', unit: kind === 'reward' ? clean(o.unit, 10) || 'points' : '', exp: /^\d{4}-\d{2}-\d{2}$/.test(o.exp || '') ? o.exp : '', note: clean(o.note, 120), at: rNow(), by: pid() });
+        Object.assign(rec, { name: nm, cat: clean(catOf(nm) || (r.id && r.name === nm ? r.cat : '') || cat || r.cat || (kind === 'reward' ? rTab : 'Other'), 30), member: clean(m, 60), tier: clean(o.tier, 30), bal: bal || '', unit: kind === 'reward' ? clean(o.unit, 10) || 'points' : '', exp: /^\d{4}-\d{2}-\d{2}$/.test(o.exp || '') ? o.exp : '', note: clean(o.note, 120), at: rNow(), by: pid() });
         if (!r.id) rList().push(rec); if (kind === 'reward') { if (rec.cat === CARD[0]) aTab = 'cards'; else { aTab = 'rewards'; rTab = rec.cat || rTab; } } else aTab = 'booking'; setTimeout(rSave, 0); return null; });
     var b = document.getElementById('dlg-ok'); if (b) b.textContent = 'Save'; }
   // for Rova and the trip pages later: what the traveller belongs to, never the numbers in full
