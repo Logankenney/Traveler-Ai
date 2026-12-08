@@ -1,6 +1,15 @@
 (function () {
   'use strict';
   var TA = window.TravelerAi, stage = document.getElementById('view-map'), cv = document.getElementById('route-map');
+  var NET = 'https://cdn.jsdelivr.net/npm/maplibre-gl@6.20.0/dist/', SUM = { 'maplibre-gl.mjs': 'sha256-PnZSq8yFHBETDCz4QgRmpkBvohAFt96tYMPL2CLa9fk=', 'maplibre-gl-worker.mjs': 'sha256-AxBqWm4M/31FnTb2ygw/3qFc/KzshbWtGTcKSVEt5Zg=', 'maplibre-gl.css': 'sha256-qQeYoZUwF3kOWQ9+G9Nf8QOopCY5cstHKQt4rfhvjCA=' }, lib = null;
+  function own(m) { return m.default || m; }
+  function net() { var get = function (f) { return fetch(NET + f, { integrity: SUM[f], credentials: 'omit', referrerPolicy: 'no-referrer' }).then(function (r) { if (!r.ok) throw new Error(f); return r.blob(); }).then(function (b) { return URL.createObjectURL(new Blob([b], { type: 'text/javascript' })); }); };
+    return Promise.all([get('maplibre-gl.mjs'), get('maplibre-gl-worker.mjs')]).then(function (u) { return import(u[0]).then(function (m) { m = own(m); m.setWorkerUrl(u[1]); return m; }); }); }
+  if (TA) TA.maplibre = function () {
+    if (!document.querySelector('link[data-maplibre]')) { var css = document.createElement('link'); css.rel = 'stylesheet'; css.setAttribute('data-maplibre', ''); css.href = 'vendor/maplibre/maplibre-gl.css';
+      css.onerror = function () { css.onerror = null; css.integrity = SUM['maplibre-gl.css']; css.crossOrigin = 'anonymous'; css.referrerPolicy = 'no-referrer'; css.href = NET + 'maplibre-gl.css'; }; document.head.appendChild(css); }
+    return lib || (lib = import('./vendor/maplibre/maplibre-gl.mjs').then(own).catch(function () { return new Promise(function (go) { setTimeout(go, 1200); }).then(function () { return import('./vendor/maplibre/maplibre-gl.mjs?r=' + Date.now()); }).then(own); })
+      .catch(net).catch(function (e) { lib = null; throw e; })); };
   if (!TA || !TA._engine || !stage || !cv || !cv.parentNode) return;
   var note = document.createElement('div'); note.className = 'tm-wait'; note.setAttribute('role', 'status'); cv.parentNode.insertBefore(note, cv.nextSibling);
   function waitNote(msg, retry) { note.hidden = false; note.textContent = ''; var p = document.createElement('p'); p.textContent = msg; note.appendChild(p);
@@ -32,11 +41,8 @@
     if (map || refused()) return;
     if (navigator.onLine === false) { waitNote('The map needs a connection. It loads by itself when you are back online.'); return; }
     waitNote('Loading the map…');
-    if (!document.querySelector('link[href="vendor/maplibre/maplibre-gl.css"]')) {
-      var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'vendor/maplibre/maplibre-gl.css'; document.head.appendChild(css);
-    }
     if (ml) { init(); return; }
-    import('./vendor/maplibre/maplibre-gl.mjs').then(function (m) { ml = m.default || m; if (!refused()) init(); }, off);
+    TA.maplibre().then(function (m) { ml = m; if (!refused()) init(); }, off);
   }
   window.addEventListener('ta:consent', function () { start(); });
   window.addEventListener('online', function () { if (!map) start(); });
