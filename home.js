@@ -47,7 +47,12 @@
   function label(a) { return (a.firstChild ? a.firstChild.textContent : a.textContent).trim(); }   // a header link's words, not its reminders badge
   // in the app, Plan a Trip (the header's one way in; Logan 09:53Z "remove the open the app header link") is lit on the
   // trips and nothing is lit on the other tabs; the address follows (#app/trips or #app) and the title names the tab
-  function appNav() { var app = document.getElementById('app'); if (!app || !app.classList.contains('active')) return;
+  // A press on a link to another page (Daily Itinerary #plan/<id>, Trip breakdown #trip/<id> on the open trip) reaches here
+  // before the page has changed: the address already names the other page, so it is left alone. Putting #app/trips back at
+  // that moment kept the traveller on the trips page (Logan 2026-12-08 03:18Z: "both buttons in the red box arent working").
+  function elsewhere() { var h = location.hash.slice(1), b = h.split('/')[0], NAMES = { trip: 'trip', plan: 'plan-days', journey: 'journey', traveler: 'traveler', passport: 'traveler' };
+    var el = h ? document.getElementById(NAMES[b] || b) : null, pg = el && el.classList ? (el.classList.contains('page') ? el : el.closest('.page')) : null; return !!pg && pg.id !== 'app'; }
+  function appNav() { var app = document.getElementById('app'); if (!app || !app.classList.contains('active') || elsewhere()) return;
     var t = app.querySelector('[role="tab"][aria-selected="true"]'), trips = !t || t.id === 'tab-trips', want = trips ? '#app/trips' : '#app';
     if (location.hash !== want) try { history.replaceState(null, '', want); } catch (e) { /* file pages: the address stays */ }
     links.forEach(function (a) { a.setAttribute('aria-current', trips && a.getAttribute('href') === '#app/trips' ? 'true' : 'false'); });
