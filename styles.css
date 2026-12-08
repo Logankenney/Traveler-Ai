@@ -167,6 +167,10 @@ textarea { width: 100%; min-height: 60px; }
 .empty { color: var(--fg-2); background: #fff; border: 1px dashed var(--rule); border-radius: 14px; padding: 22px; text-align: center; }
 
 .detail-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: baseline; margin: 6px 0 12px; }
+/* the open trip's buttons, spaced like the Trip Details row under them (Logan 2026-12-08 03:20Z: "seperate the buttons more to evenly match surrounding spacing") */
+.toolbar[hidden] { display: none; }
+.detail-head .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 22px; }
+@media (max-width: 640px) { .detail-head .acts { justify-content: flex-start; gap: 8px 10px; } }
 .cats { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
 .cats button { font: inherit; font-size: 13px; border: 1px solid var(--rule); background: #fff; border-radius: 99px; padding: 3px 11px; cursor: pointer; }
 .cats button[aria-pressed="true"] { background: var(--fg); color: #fff; border-color: var(--fg); }

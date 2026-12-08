@@ -468,7 +468,10 @@
 
   function renderTrips() {
     var f = $('#trip-filter').value, list = $('#trip-list'), det = $('#trip-detail');
-    var trip = db.trips.filter(function (t) { return t.id === openTrip; })[0];
+    var trip = db.trips.filter(function (t) { return t.id === openTrip; })[0], bar = document.querySelector('#view-trips > .toolbar');
+    // an open trip shows only itself: the trips toolbar (Plan a New Trip, Paste a booking, Add receipts, Sync calendars, Show)
+    // stays with the list of all trips (Logan 2026-12-08 03:28Z: "remove all of this from the individual trip pages")
+    if (bar) bar.hidden = !!trip;
     if (trip) { list.hidden = true; det.hidden = false; renderTripDetail(trip); return; }
     openTrip = null; list.hidden = false; det.hidden = true;
     var order = { current: 0, upcoming: 1, past: 2 };
