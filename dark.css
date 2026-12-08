@@ -419,6 +419,11 @@
 :where(html[data-theme="dark"]) .sp-cal td.on { outline: 2px solid var(--accent); }
 :where(html[data-theme="dark"]) .sp-plus { color: var(--accent); border: 1px dashed var(--accent); }
 :where(html[data-theme="dark"]) .sp-plus:hover, :where(html[data-theme="dark"]) .sp-plus:focus-visible { background: var(--accent-soft); }
+:where(html[data-theme="dark"]) .sp-row-e { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .sp-cal tr:hover .sp-row-e, :where(html[data-theme="dark"]) .sp-row-e:focus-visible { color: var(--accent); }
+:where(html[data-theme="dark"]) .sp-row-f input { border: 1px solid var(--rule); background: var(--bg); color: var(--fg); }
+:where(html[data-theme="dark"]) .sp-row-add { color: var(--accent); border: 1px dashed var(--accent); }
+:where(html[data-theme="dark"]) .sp-row-add:hover, :where(html[data-theme="dark"]) .sp-row-add:focus-visible { background: var(--accent-soft); }
 :where(html[data-theme="dark"]) .sp-pend { border: 1px solid var(--accent); background: var(--accent-soft); }
 :where(html[data-theme="dark"]) .sp-pend input, :where(html[data-theme="dark"]) .sp-pend select { border: 1px solid var(--rule); background: #2c2029; }
 :where(html[data-theme="dark"]) .sp-cal tr.sp-cal-it td { background: var(--bg-2); }
