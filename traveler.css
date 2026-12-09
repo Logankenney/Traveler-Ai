@@ -177,3 +177,5 @@ button.pp-badge { cursor: pointer; transition: transform .15s ease; } button.pp-
 .tp-papers { background: #fff; border-radius: 18px; box-shadow: 0 0 0 1px var(--rule); padding: 14px 22px; margin-top: 12px; display: grid; gap: 6px; justify-items: start; } .tp-papers h3 { margin: 0; }
 .pa-item { display: inline-block; margin-right: 12px; }
 .tp-rel { margin: 4px 0 10px; } .tp-since { margin: 0; color: var(--fg-2); font-size: 14px; }
+.tp-jd { margin: 4px 0 6px; } .tp-jd summary { cursor: pointer; color: var(--accent); } .tp-jd .tp-journeys { margin-top: 4px; }
+.row > .trip-jd { grid-row: 2; grid-column: 2 / -1; margin: 0; }

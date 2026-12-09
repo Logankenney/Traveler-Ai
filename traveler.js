@@ -11,7 +11,7 @@
   var NUMBERISH = /(?:\d[ \-]?){6,}\d|\b[A-Za-z]{1,3}\d{5,9}\b/;
   var LEVELS = [{ id: 'public', label: 'Public', icon: '🌍' }, { id: 'friends', label: 'Friends', icon: '🤝' }, { id: 'private', label: 'Only me', icon: '🔒' }];
   var FIELDS = [['name', 'Name and picture', 'public'], ['bio', 'Bio', 'public'], ['home', 'Home city', 'friends'], ['socials', 'Social links', 'public'],
-    ['stats', 'Travel stats', 'public'], ['places', 'Countries and cities', 'public'], ['badges', 'Badges', 'public'], ['trips', 'Past trips', 'friends'],
+    ['stats', 'Travel stats', 'public'], ['places', 'Countries and cities', 'public'], ['badges', 'Badges', 'public'], ['trips', 'Past trips and their journeys', 'friends'],
     ['upcoming', 'Upcoming trips (destination and month only)', 'friends'], ['friends', 'Friends list', 'friends']];
   var NOPUB = { trips: 1, upcoming: 1 }; // Logan 2026-12-09 09:00Z: past and upcoming trips only for friends and admins, never public
   var SOCIAL = [
@@ -189,6 +189,14 @@
     ['seasons', '📅', 'All seasons', 'Travelled in all 12 months', function (s) { return Object.keys(s.months).length >= 12; }]];
   function earned(s) { return BADGES.filter(function (b) { try { return b[4](s); } catch (e) { return false; } }); }
 
+  // Logan 2026-12-09 09:20Z: a past trip's journeys show under it, seen by friends by default (the Past trips setting)
+  function tripJourneys(id, link) { var x = TA.ext(); return x.db.legs.filter(function (l) { return l.tripId === id && x.legWhen(l) === 'past'; })
+      .sort(function (a, b) { return ((a.depart || '') + (a.departTime || '')).localeCompare((b.depart || '') + (b.departTime || '')); }).slice(0, 15)
+      .map(function (l) { var o = { f: clean(l.from, 40), t: clean(l.to, 40), o: clean(l.mode, 20), d: String(l.depart || '').slice(0, 10) }; if (link) o.id = l.id; return o; }); }
+  function journeyList(js) { if (!js || !js.length) return ''; var x = TA.ext();
+    return '<details class="tp-jd"><summary class="small">' + js.length + (js.length === 1 ? ' journey' : ' journeys') + '</summary><ul class="tp-trips tp-journeys">' + js.map(function (l) {
+      var m = x.modeOf(l.o), same = String(l.f).toLowerCase() === String(l.t).toLowerCase(), name = '<b>' + (same ? 'Around ' + esc(l.f) : esc(l.f) + ' → ' + esc(l.t)) + '</b>';
+      return '<li><span aria-hidden="true">' + (m.icon || '') + '</span> ' + (l.id ? '<a href="#journey/' + encodeURIComponent(l.id) + '">' + name + '</a>' : name) + ' <span class="small">' + esc([m.label, l.d ? x.fmtDate(l.d) : ''].filter(Boolean).join(' · ')) + '</span></li>'; }).join('') + '</ul></details>'; }
   function clean(v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n); }
   function card(level) {
     var t = me(), s = confirmed(), ok = function (f) { var v = t.vis[f]; return v === 'public' || (level === 'friends' && v === 'friends'); }, c = { v: 1, h: t.handle, lv: level, at: s.today }; if (t.pic && PIC.test(t.pic)) c.p = t.pic;
@@ -198,7 +206,7 @@
     if (ok('stats')) c.st = { j: s.journeys, km: Math.round(s.km), t: s.trips.length, c: Object.keys(s.countries).length, ci: Object.keys(s.cities).length, co: Object.keys(s.continents).length, y: s.first };
     if (ok('places')) { c.cc = Object.keys(s.countries).sort(); c.ci = Object.keys(s.cities).sort().slice(0, 80); }
     if (ok('badges')) c.bd = earned(s).map(function (b) { return b[0]; });
-    if (ok('trips') && level !== 'public') c.tr = s.trips.slice(0, 30).map(function (x) { return { n: clean(x.name, 60), d: clean(x.destination, 60), m: String(x.start || x.end || '').slice(0, 7) }; });
+    if (ok('trips') && level !== 'public') c.tr = s.trips.slice(0, 30).map(function (x) { var o = { n: clean(x.name, 60), d: clean(x.destination, 60), m: String(x.start || x.end || '').slice(0, 7) }, j = tripJourneys(x.id); if (j.length) o.j = j; return o; });
     if (ok('upcoming') && level !== 'public') c.up = s.upcoming.slice(0, 10).map(function (x) { return { d: clean(x.destination || x.name, 60), m: String(x.start || '').slice(0, 7) }; });
     if (ok('friends')) c.fr = t.friends.filter(function (f) { return f.status !== 'blocked'; }).slice(0, 50).map(function (f) { return f.h; });
     return c;
@@ -338,7 +346,7 @@
     if (c.st) h += (mine ? '<h3>Confirmed travel' + tag('stats') + '</h3>' : '') + tiles(c.st);
     if (c.bd) h += '<h3>Badges' + tag('badges') + '</h3>' + badgeList(c.bd);
     if (c.cc) h += '<h3>Countries' + tag('places') + '</h3>' + (mine && TA.passport && TA.passport.chips ? TA.passport.chips(c.cc) : stamps(c.cc)) + (c.ci && c.ci.length ? '<p class="small tp-cities">' + c.ci.map(esc).join(' · ') + '</p>' : '');
-    if (c.tr) h += '<h3>Past trips' + tag('trips') + '</h3>' + (c.tr.length ? '<ul class="tp-trips">' + c.tr.map(function (x) { return '<li><b>' + esc(x.n) + '</b>' + (x.d ? ' · ' + esc(x.d) : '') + (x.m ? ' <span class="small">' + esc(month(x.m)) + '</span>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="small">None yet.</p>');
+    if (c.tr) h += '<h3>Past trips' + tag('trips') + '</h3>' + (c.tr.length ? '<ul class="tp-trips">' + c.tr.map(function (x) { return '<li><b>' + esc(x.n) + '</b>' + (x.d ? ' · ' + esc(x.d) : '') + (x.m ? ' <span class="small">' + esc(month(x.m)) + '</span>' : '') + journeyList(x.j) + '</li>'; }).join('') + '</ul>' : '<p class="small">None yet.</p>');
     if (c.up) h += '<h3>Upcoming trips' + tag('upcoming') + '</h3>' + (c.up.length ? '<ul class="tp-trips">' + c.up.map(function (x) { return '<li>' + esc(x.d) + (x.m ? ' <span class="small">' + esc(month(x.m)) + '</span>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="small">Nothing planned yet.</p>');
     if (c.fr && !mine) h += '<h3>Friends</h3><p class="small">' + (c.fr.length ? c.fr.map(function (x) { return '@' + esc(x); }).join(' · ') : 'None yet.') + '</p>';
     return h;
@@ -400,7 +408,7 @@
     var mineCard = { h: t.handle, n: t.name, e: t.emoji, b: t.bio, hc: t.home, s: t.socials,
       st: { j: s.journeys, km: Math.round(s.km), t: s.trips.length, c: Object.keys(s.countries).length, ci: Object.keys(s.cities).length, co: Object.keys(s.continents).length, y: s.first },
       bd: earned(s).map(function (b) { return b[0]; }), cc: Object.keys(s.countries).sort(), ci: Object.keys(s.cities).sort(),
-      tr: s.trips.map(function (x) { return { n: x.name, d: x.destination, m: String(x.start || x.end || '').slice(0, 7) }; }),
+      tr: s.trips.map(function (x) { return { n: x.name, d: x.destination, m: String(x.start || x.end || '').slice(0, 7), j: tripJourneys(x.id, true) }; }),
       up: s.upcoming.map(function (x) { return { d: x.destination || x.name, m: String(x.start || '').slice(0, 7) }; }) };
     var nf = t.friends.filter(function (f) { return f.status === 'friends' || f.status === 'saved'; }).length, nin = t.friends.filter(function (f) { return f.status === 'incoming'; }).length;
     mineCard.fx = '<div class="acts tp-acts"><a class="btn small ghost" href="#traveler/friends">' + (nf ? nf + (nf === 1 ? ' friend' : ' friends') : 'Find friends') + (nin ? ' · ' + nin + ' waiting' : '') + '</a>' +

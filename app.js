@@ -432,9 +432,15 @@
       if (st === 'upcoming' && t.start) when += ' · in ' + daysBetween(today(), t.start) + ' days';
       return '<div class="row"><span class="ico" aria-hidden="true">🧳</span><button class="open" data-open="' + esc(t.id) + '"><span class="title">' + esc(t.name) + '</span><span class="pill ' + st + '">' + STATUS[st] + '</span>' + newTag(t) + '<br>' +
         '<span class="meta">' + esc(tripRoute(t).join(' → ')) + (tripRoute(t).length ? ' · ' : '') + esc(when) + ' · ' + nl + ' journeys · ' + n + ' items · ' + esc(moneyList(c.all, true)) + '</span></button>' +
+        (st === 'past' ? pastJourneys(t) : '') +
         '<span class="acts"><a class="btn small ghost" href="#trip/' + encodeURIComponent(t.id) + '">Page</a><button class="btn small ghost" data-open="' + esc(t.id) + '">Open</button></span></div>'; }).join('');
   }
 
+  // Logan 2026-12-09 09:20Z: a past trip's journeys, under it in Past trips
+  function pastJourneys(t) { var ls = db.legs.filter(function (l) { return l.tripId === t.id && legWhen(l) === 'past'; }).sort(function (a, b) { return ((a.depart || '') + (a.departTime || '')).localeCompare((b.depart || '') + (b.departTime || '')); });
+    if (!ls.length) return ''; return '<details class="tp-jd trip-jd"><summary class="small">' + ls.length + (ls.length === 1 ? ' journey' : ' journeys') + '</summary><ul class="tp-trips tp-journeys">' + ls.map(function (l) {
+      var m = modeOf(l.mode), same = String(l.from).trim().toLowerCase() === String(l.to).trim().toLowerCase();
+      return '<li><span aria-hidden="true">' + (m.icon || '') + '</span> <a href="#journey/' + encodeURIComponent(l.id) + '"><b>' + (same ? 'Around ' + esc(l.from) : esc(l.from) + ' → ' + esc(l.to)) + '</b></a> <span class="small">' + esc([m.label, l.depart ? fmtDate(l.depart) : ''].filter(Boolean).join(' · ')) + '</span></li>'; }).join('') + '</ul></details>'; }
   function renderTripDetail(t) {
     var det = $('#trip-detail'), st = tripStatus(t), c = tripCosts(t.id);
     var TC = window.TravelerAi.cloud; if (TC && TC.checkInvites && (t.invites || []).length && Date.now() - invitesAsked > 60000) { invitesAsked = Date.now(); TC.checkInvites(); }
