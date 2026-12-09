@@ -615,7 +615,7 @@
         '<td>' + revCell(t, i) + '</td>' +
         '<td class="sp-hrs">' + hoursCell(i, e) + '</td>' +
         '<td><div class="sp-bk">' + (isSug ? '<button type="button" class="btn small ghost" data-sp-psug="' + n + '">Add to Trip</button>'
-          : '<span class="btn small sp-added" role="status">Added to Trip</span>' + (i.plan === 'idea' ? '<button type="button" class="btn small ghost" data-sp-choose>Choose</button>' : '') +
+          : (mine(i) ? '<button type="button" class="btn small sp-added" data-sp-unadd aria-pressed="true" title="Press again to take it off the options (kept, never deleted)">Added to Trip</button>' : '<span class="btn small sp-added" role="status">Added to Trip</span>') + (i.plan === 'idea' ? '<button type="button" class="btn small ghost" data-sp-choose>Choose</button>' : '') +
             (i.reserve === 'confirmed' ? '<span class="pill">Booked</span>' : i.reserve === 'requested' ? '<span class="pill">Rova is booking</span>' : i.plan !== 'idea' ? '<button type="button" class="btn small ghost" data-sp-rbook>Have Rova book</button>' : '')) + (EATS.test(ty.id) ? '<a class="small sp-ot" href="' + e(otUrl(t, i, d, s, hp)) + '" target="_blank" rel="noopener noreferrer">OpenTable</a>' : '') + '</div></td></tr>'; };
     var mem = members(t), legend = mem.map(function (m) { return '<span class="sp-key"><span class="sp-dot" style="--c:' + colorOf(t, m.who) + '"></span> ' + e(first(m)) + '</span>'; }).join(' ');
     setTimeout(function () { mapUpdate(t, d, s, ty, opts, sug, hotel, hp); }, 0);
@@ -828,6 +828,7 @@
     if (b.hasAttribute('data-sp-ask') && mine(i) && TA.group && TA.group.votable(t)) { if (i.category === 'hotel') askVote(i, 2); else i.voteAsk = true; return done(); }
     if (b.dataset.spVote != null && TA.group) { TA.group.vote(t.id, i.id, me(), +b.dataset.spVote); return show(cur); }
     if (b.hasAttribute('data-sp-archive')) { i.archived = true; return done(); }
+    if (b.hasAttribute('data-sp-unadd')) { if (!mine(i)) return; i.archived = true; i.unadded = new Date().toISOString(); return done(); }
     if (b.hasAttribute('data-sp-needs')) { i.reserve = 'needed'; return done(); }
     if (b.hasAttribute('data-sp-remind')) { var bk = bookings(t).filter(function (o) { return o.i.id === i.id; })[0]; if (bk && remind(t, i, bk.by)) done(); b.textContent = 'Reminder set'; b.disabled = true; } }
   function onChange(ev) { var el = ev.target; if (el.hasAttribute('data-sp-ptype') && pending) { pending.type = el.value; return show(cur); }

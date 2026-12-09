@@ -15,7 +15,7 @@
 .sp-revdlg-in { padding: 16px 18px; } .sp-revdlg-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .sp-revdlg h3 { font-size: 15px; margin: 14px 0 6px; } .sp-revdlg gmp-place-details { width: 100%; min-width: 250px; max-height: 46vh; overflow: auto; }
 .sp-revlist { list-style: none; padding: 0; margin: 0; } .sp-revlist li { padding: 6px 0; border-top: 1px solid var(--rule); }
-.btn.small.sp-added { background: #2563eb; color: #fff; cursor: default; }
+.btn.small.sp-added { background: #2563eb; color: #fff; cursor: default; } button.btn.small.sp-added { cursor: pointer; }
 .sp-filters, .sp-filters-s { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .sp-filters { margin: 0 0 12px; }
 .sp-filters.sp-eatf { margin: 12px 0 10px; }
