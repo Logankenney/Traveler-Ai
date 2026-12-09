@@ -36,13 +36,14 @@
   function nId(id) { var a = 'me'; try { a = TA.profiles && TA.profiles.active() || 'me'; } catch (e) { } return a + '|' + id; }
   function numGet(id) { return nTx('readonly', function (st) { return st.get(nId(id)); }).then(function (r) { if (!r || !r.ct) return '';
     return nKey().then(function (k) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: r.iv }, k, r.ct); }).then(function (b) { return new TextDecoder().decode(b); }); }).catch(function () { return ''; }); }
-  function numPut(id, v) { v = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 40); if (DEMO) return Promise.resolve();
+  function numPut(id, v, fromSync) { v = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 40); if (DEMO) return Promise.resolve(); if (!fromSync && TA.vault) TA.vault.pushNum(id, v);
     if (!v) return nTx('readwrite', function (st) { return st.put({ id: nId(id), ct: null, at: new Date().toISOString() }); });
     var iv = crypto.getRandomValues(new Uint8Array(12));
     return nKey().then(function (k) { return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(v)); })
       .then(function (ct) { return nTx('readwrite', function (st) { return st.put({ id: nId(id), iv: iv, ct: ct, at: new Date().toISOString() }); }); }); }
   function mask(v) { return v.length > 4 ? '•••• ' + v.slice(-4) : '••••'; }
-  function fill(root) { Array.prototype.forEach.call((root || document).querySelectorAll('[data-pa-num]'), function (el) { numGet(el.getAttribute('data-pa-num')).then(function (v) {
+  function fill(root) { Array.prototype.forEach.call((root || document).querySelectorAll('[data-pa-vaultline]'), function (el) { if (TA.vault) TA.vault.paint(el); });
+ Array.prototype.forEach.call((root || document).querySelectorAll('[data-pa-num]'), function (el) { numGet(el.getAttribute('data-pa-num')).then(function (v) {
     if (!v) { el.textContent = ''; return; } el.dataset.v = mask(v); el.innerHTML = '· ' + esc(numName(el.getAttribute('data-kind'))) + ' <span class="pa-numv">' + esc(mask(v)) + '</span> <button type="button" class="link small" data-pa-show>Show</button>'; }); }); }
   document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('[data-pa-show]'); if (!b) return; var el = b.closest('[data-pa-num]'), sp = el && el.querySelector('.pa-numv'); if (!sp) return;
     if (b.textContent === 'Show') numGet(el.getAttribute('data-pa-num')).then(function (v) { sp.textContent = v; b.textContent = 'Hide'; }); else { sp.textContent = el.dataset.v; b.textContent = 'Show'; } });
@@ -72,7 +73,7 @@
         : '<p class="small">Add when your passport, TSA PreCheck, Global Entry, other clearances and visas expire. Traveler Ai reminds you ahead of each one.</p>' + (showArch && arch.length ? '<div class="pa-list">' + arch.map(row).join('') + '</div>' : '')) +
       '<div class="pa-add">' + QUICK.filter(function (id) { return !have[id] || id === 'visa'; }).map(function (id) { return '<button type="button" class="pa-chip" data-pp="paper-add" data-kind="' + id + '">+ ' + esc(short(kindOf(id))) + '</button>'; }).join('') +
       '<button type="button" class="pa-chip" data-pp="paper-add" data-kind="">+ Another</button></div>' +
-      '<p class="small pa-note">Numbers stay on this device only. Renewals show in Reminders.' + (arch.length ? ' <button type="button" class="link small" data-pp="paper-show">' + (showArch ? 'Hide' : 'Show') + ' archived (' + arch.length + ')</button>' : '') + '</p>';
+      '<p class="small pa-vault" data-pa-vaultline></p><p class="small pa-note">Renewals show in Reminders.' + (arch.length ? ' <button type="button" class="link small" data-pp="paper-show">' + (showArch ? 'Hide' : 'Show') + ' archived (' + arch.length + ')</button>' : '') + '</p>';
   }
   function redraw() { if (TA.passport && TA.passport.refresh) TA.passport.refresh(); X().render(); }
   function dialog(p, kind) { var x = X(); p = p || {}; kind = p.kind || kind || 'passport';
@@ -83,7 +84,7 @@
       x.field('num', numName(kind), 'text', '', 'maxlength="40" autocomplete="off" spellcheck="false" data-pa-numin') +
       '<div class="two">' + x.field('issued', 'Issued (optional)', 'date', p.issued || '', 'max="' + x.today() + '"') + x.field('expires', 'Expires', 'date', p.expires || '') + '</div>' +
       x.field('note', 'Note', 'text', p.note || '', 'maxlength="200" autocomplete="off"') +
-      '<p class="hint">🔒 Only you see this. The number stays on this device only, locked, and is never sent to Traveler Ai or anyone else. Traveler Ai reminds you ahead of the expiry date.</p>',
+      '<p class="hint">🔒 Only you see this. The number is kept locked: on this device, and on your other devices only if you sync it with your own passcode. Traveler Ai can never read it. Traveler Ai reminds you ahead of the expiry date.</p>',
       function (o) { if (DEMO) return 'The sample keeps no travel papers.';
         var got = S.put({ id: p.id, kind: o.kind, cc: o.cc, label: p.label || '', issued: o.issued, expires: o.expires, note: o.note }); if (got.error) return got.error;
         numPut(got.id, o.num).then(null, function () { }).then(function () { if (TA.passport && TA.passport.refresh) TA.passport.refresh(); }); return null; });
@@ -117,7 +118,7 @@
           title: 'Your visa or entry approval for ' + c.country + ' expires ' + x.fmtDate(last) + ', before ' + t.name + ' ends (' + x.fmtDate(ends) + ')', note: 'Renew or apply again before you go, only on the official government site.' }); }); });
     return out; }
 
-  TA.papers = { fill: fill, numName: numName, html: html, summary: summary, act: act, reminders: reminders, dates: dates, list: function () { return active().map(function (p) { return { kind: p.kind, name: name(p), cc: p.cc, expires: p.expires, level: state(p).level, renewFrom: state(p).from }; }); }, KINDS: KINDS };
+  TA.papers = { fill: fill, numName: numName, _vault: { tx: nTx, get: numGet, put: numPut }, html: html, summary: summary, act: act, reminders: reminders, dates: dates, list: function () { return active().map(function (p) { return { kind: p.kind, name: name(p), cc: p.cc, expires: p.expires, level: state(p).level, renewFrom: state(p).from }; }); }, KINDS: KINDS };
 
   if (Array.isArray(TA.rovaHooks)) TA.rovaHooks.unshift(function (q, s) { s = String(s || q || '').toLowerCase();
     if (!/\b(passports?|visas?|pre-?check|tsa|global entry|nexus|sentri|clear(ance|ances)?|travel papers?|esta|etias)\b/.test(s) || !/expir|renew|valid|when|my |papers|due|run out/.test(s)) return null;
