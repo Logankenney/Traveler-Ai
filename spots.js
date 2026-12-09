@@ -331,7 +331,7 @@
           : '<label class="sp-rate"><input type="number" min="0" step="0.01" inputmode="decimal" data-sp-nightly value="' + (rate || '') + '" placeholder="Price" aria-label="Price a night in ' + e(i.currency || c3) + '"> <span class="small">' + e(i.currency || c3) + ' a night</span></label>' +
             (rate ? '<span class="small sp-total">' + e(x.money(Math.round(rate * nn * 100) / 100, i.currency || c3)) + ' for ' + nightsWord(nn) + '</span>' : '') +
             '<select data-sp-price aria-label="Cost">' + (pr.est ? '<option value="">' + dollars(pr.n) + ' est.</option>' : '') + [1, 2, 3, 4, 5].map(function (q) { return '<option value="' + q + '"' + (!pr.est && pr.n === q ? ' selected' : '') + '>' + dollars(q) + '</option>'; }).join('') + '</select>') + '</td>' +
-        '<td>' + (free ? '<span class="small">–</span>' : '<a href="' + e(googleUrl(t, i)) + '" target="_blank" rel="noopener noreferrer">Google reviews</a>') + (i.url ? '<br><a href="' + e(i.url) + '" target="_blank" rel="noopener noreferrer">' + (free ? 'Link' : 'Website') + '</a>' : '') + '</td>' +
+        '<td>' + (free ? '<span class="small">–</span>' : revCell(t, i)) + (i.url ? '<br><a href="' + e(i.url) + '" target="_blank" rel="noopener noreferrer">' + (free ? 'Link' : 'Website') + '</a>' : '') + '</td>' +
         '<td><ul class="sp-tips">' + stayTips(t, d, i, km, fh).map(function (q) { return '<li>' + e(q) + '</li>'; }).join('') + '</ul></td>' +
         '<td>' + (isSug ? '<button type="button" class="btn small" data-sp-staysug="' + n + '" data-pick="1">Choose</button> <button type="button" class="btn small ghost" data-sp-staysug="' + n + '">Add as option</button>'
           : idea ? '<button type="button" class="btn small" data-sp-staychoose>Choose</button> <button type="button" class="link small" data-sp-archive title="Set aside (kept, never deleted)">Set aside</button>'
@@ -406,6 +406,41 @@
   function dollars(n) { return '$$$$$'.slice(0, n); }
   function otUrl(t, i, d, s, c) { var at = pinned(i) ? [+i.lat, +i.lon] : c ? [c[1], c[2]] : null, tm = SLOT[s] && /^\d\d:\d\d$/.test(SLOT[s].time) ? SLOT[s].time : '19:00';
     return 'https://www.opentable.com/s?term=' + encodeURIComponent(i.name) + '&covers=' + Math.max(1, Math.min(20, 1 + goers(t))) + (d ? '&dateTime=' + encodeURIComponent(d + 'T' + tm) : '') + (at ? '&latitude=' + (+at[0]).toFixed(4) + '&longitude=' + (+at[1]).toFixed(4) : ''); }
+  // Reviews (Logan 2026-12-09 03:48Z and 03:52Z, "1 and 2"): stars out of 5 from the ratings given in Traveler Ai, the
+  // count in ( ) as a link that opens a pop-out with the top Google reviews (Places UI Kit, counted and stopped at the
+  // free amount by the google-gate function) above the Traveler Ai reviews.
+  function revKey(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9À-￿]+/g, ' ').trim(); }
+  function revsOf(name) { var k = revKey(name), x = X(); return k ? (x.db.items || []).filter(function (j) { return /^[1-5]$/.test(String(j.rating || '')) && revKey(j.name) === k; }) : []; }
+  function starRow(avg) { var r = Math.round(avg), out = ''; for (var q = 1; q <= 5; q++) out += q <= r ? '★' : '☆'; return out; }
+  function revCell(t, i) { var x = X(), e = x.esc, rs = revsOf(i.name), avg = rs.length ? rs.reduce(function (a, j) { return a + +j.rating; }, 0) / rs.length : 0;
+    return '<span class="sp-rev"><span class="sp-stars" role="img" aria-label="' + (rs.length ? (Math.round(avg * 10) / 10) + ' of 5 stars' : 'No ratings yet') + '">' + starRow(avg) + '</span> ' +
+      '<button type="button" class="link sp-revn" data-sp-reviews="' + e(i.name) + '" data-place="' + e(i.place || t.destination || '') + '"' + (i.lat != null ? ' data-lat="' + e(i.lat) + '" data-lon="' + e(i.lon) + '"' : '') +
+      ' aria-label="' + rs.length + ' review' + (rs.length === 1 ? '' : 's') + ', open the reviews">(' + rs.length + ')</button></span>'; }
+  var gm = { load: null, ids: {} };
+  function gmLoad(key) { if (gm.load) return gm.load; gm.load = new Promise(function (ok, no) { var s = document.createElement('script');
+      s.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key) + '&v=weekly&libraries=places&loading=async&callback=__taGm';
+      window.__taGm = function () { ok(window.google); }; s.onerror = function () { gm.load = null; no(new Error('Google did not load')); }; s.async = true; document.head.appendChild(s); });
+    return gm.load; }
+  function googleBox(box, t, q) { var A = TA.account, link = '<p class="small"><a href="' + X().esc(googleUrl(t, q)) + '" target="_blank" rel="noopener noreferrer">Open the Google reviews</a></p>';
+    if (!A || !A.call) { box.innerHTML = link; return; }
+    box.innerHTML = '<p class="small">Loading the Google reviews…</p>';
+    A.call('/functions/v1/google-gate', { method: 'POST', body: { sku: 'places_query' } }).then(function (r) { var d = r && (r.data || r); if (!d || !d.on || !d.key) throw new Error(d && d.why || 'off');
+      return gmLoad(d.key).then(function (g) { return g.maps.importLibrary('places'); }).then(function (P) { var k = revKey(q.name + '|' + q.place);
+        if (gm.ids[k]) return gm.ids[k];
+        var req = { textQuery: q.name + ', ' + q.place, fields: ['id'], maxResultCount: 1 }; if (q.lat != null) req.locationBias = { lat: +q.lat, lng: +q.lon };
+        return P.Place.searchByText(req).then(function (res) { var p = res.places && res.places[0]; if (!p) throw new Error('none'); return (gm.ids[k] = p.id); }); }); })
+      .then(function (id) { box.innerHTML = '<gmp-place-details><gmp-place-details-place-request place="' + X().esc(id) + '"></gmp-place-details-place-request><gmp-place-rating></gmp-place-rating>' +
+        '<gmp-place-reviews></gmp-place-reviews><gmp-place-attribution light-scheme-color="gray" dark-scheme-color="white"></gmp-place-attribution></gmp-place-details>' + link; })
+      .catch(function () { box.innerHTML = link; }); }
+  function reviewsOpen(t, b) { var x = X(), e = x.esc, q = { name: b.dataset.spReviews, place: b.dataset.place || '', lat: b.dataset.lat, lon: b.dataset.lon }, rs = revsOf(q.name).slice().sort(function (a, c) { return +c.rating - +a.rating; });
+    var dlg = document.getElementById('sp-revdlg'); if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'sp-revdlg'; dlg.className = 'sp-revdlg'; document.body.appendChild(dlg);
+      dlg.addEventListener('click', function (ev) { if (ev.target === dlg || ev.target.closest('[data-sp-revclose]')) dlg.close(); }); }
+    dlg.innerHTML = '<div class="sp-revdlg-in"><div class="sp-revdlg-h"><b>' + e(q.name) + '</b><button type="button" class="btn small ghost" data-sp-revclose>Close</button></div>' +
+      '<h3>Google reviews</h3><div class="sp-revg"></div><h3>Traveler Ai reviews</h3>' +
+      (rs.length ? '<ul class="sp-revlist">' + rs.map(function (j) { return '<li><span class="sp-stars">' + starRow(+j.rating) + '</span> <span class="small">' + e(j.date ? x.fmtDate(j.date) : '') + '</span>' + (j.notes ? '<br>' + e(j.notes) : '') + '</li>'; }).join('') + '</ul>'
+        : '<p class="small">No ratings in Traveler Ai yet. Rate it after your visit and it shows here.</p>') + '</div>';
+    if (dlg.showModal) { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute('open', '');
+    googleBox(dlg.querySelector('.sp-revg'), t, q); }
   function googleUrl(t, i) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(i.name + ', ' + (i.place || t.destination || '')); }
   var OSMS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'], osmAt = 0, NEAR_R = 1500, NEAR_WIDE = 4000, near = {}, nearBusy = {}, nearFail = {};
   var NEAR_Q = { breakfast: [['amenity', 'cafe'], ['shop', 'bakery']], lunch: [['amenity', 'restaurant|fast_food|food_court']], dinner: [['amenity', 'restaurant']], restaurants: [['amenity', 'restaurant']],
@@ -562,7 +597,7 @@
         '<td>' + (wy.length ? wy.map(function (w) { return '<span class="sp-way" title="' + w[1] + ', an estimated one-way fare">' + w[0] + ' ' + fmtMin(w[2]) + ' <span class="small">(' + w[3] + ')</span></span>'; }).join(' ') : '<span class="small">–</span>') + '</td>' +
         (function () { var pr = price(i, ty); return '<td class="sp-cost">' + (isSug ? (pr ? '<span title="' + (pr.est ? 'An estimate' : '') + '">' + dollars(pr.n) + '</span>' + (pr.est ? ' <span class="small">est.</span>' : '') : '–')
           : '<select data-sp-price aria-label="Cost">' + (pr && pr.est ? '<option value="">' + dollars(pr.n) + ' est.</option>' : !pr ? '<option value="">–</option>' : '') + [1, 2, 3, 4, 5].map(function (v) { return '<option value="' + v + '"' + (pr && !pr.est && pr.n === v ? ' selected' : '') + '>' + dollars(v) + '</option>'; }).join('') + '</select>') + '</td>'; })() +
-        '<td><a href="' + e(googleUrl(t, i)) + '" target="_blank" rel="noopener noreferrer">Google reviews</a></td>' +
+        '<td>' + revCell(t, i) + '</td>' +
         '<td><ul class="sp-tips">' + tips(t, ty, s, d, i, fh).map(function (q) { return '<li>' + e(q) + '</li>'; }).join('') + '</ul></td>' +
         '<td><div class="sp-bk">' + (isSug ? '<button type="button" class="btn small ghost" data-sp-psug="' + n + '">Add to Trip</button>'
           : '<span class="btn small sp-added" role="status">Added to Trip</span>' + (i.plan === 'idea' ? '<button type="button" class="btn small ghost" data-sp-choose>Choose</button>' : '') +
@@ -729,6 +764,7 @@
   function done() { var x = X(); x.save(); x.render(); show(cur); }
   function onClick(ev) { var b = ev.target.closest('button, [data-sp]'); if (!b) return; var t = tripOf(cur); if (!t) return; var i = item(b), x = X();
     if (b.dataset.spView) { view = b.dataset.spView; return show(cur); }
+    if (b.dataset.spReviews != null) return reviewsOpen(t, b);
     if (b.hasAttribute('data-sp-todo')) { todoOpen = !todoOpen; return show(cur); }
     if (b.dataset.spGoedit != null) { goEdit = b.dataset.spGoedit; pending = null; return show(cur); }
     if (b.dataset.sp && b.closest('.sp-cal')) { var ci = x.db.items.filter(function (q) { return q.id === b.dataset.sp; })[0];
