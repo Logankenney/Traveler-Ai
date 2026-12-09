@@ -395,6 +395,7 @@
 :where(html[data-theme="dark"]) .pill.pa-due { background: #2c1f17; color: var(--warn); }
 :where(html[data-theme="dark"]) .pill.pa-late { background: var(--warn); color: #2c2029; }
 :where(html[data-theme="dark"]) .tp-papers { background: #2c2029; }
+:where(html[data-theme="dark"]) .tp-since { color: var(--fg-2); }
 /* spots.css */
 :where(html[data-theme="dark"]) .sp-stats span { color: var(--fg-2); }
 :where(html[data-theme="dark"]) .sp-rate5 label { color: #423a4a; }
