@@ -72,6 +72,7 @@
 .pp-globe svg { width: 110px; height: 110px; display: block; }
 .pp-holder { display: grid; grid-template-columns: 110px 1fr; gap: 16px; align-items: start; }
 .pp-photo { width: 110px; height: 140px; border-radius: 6px; display: grid; place-items: center; font-size: 56px; background: linear-gradient(160deg, #e2eefa, var(--accent-soft)); box-shadow: inset 0 0 0 1px var(--rule); }
+button.pp-photo { border: 0; cursor: pointer; padding: 0; overflow: hidden; } .pp-photo.has-img img { width: 100%; height: 100%; object-fit: cover; } .pa-num { white-space: nowrap; } .pa-numv { font-variant-numeric: tabular-nums; }
 .pp-holder dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; }
 .pp-holder dt { font: 800 10px var(--body); letter-spacing: .1em; text-transform: uppercase; color: #8a7d64; align-self: center; } .pp-holder dd { margin: 0; font-weight: 700; }
 .pp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; align-content: start; }

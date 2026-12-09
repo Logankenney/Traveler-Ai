@@ -634,7 +634,7 @@
         if (o.cc && !(P && P.COUNTRY[o.cc])) return { error: 'Choose a country from the list.' };
         if ((o.issued && !day.test(o.issued)) || (o.expires && !day.test(o.expires))) return { error: 'Give the dates as dates.' };
         if (o.issued && o.expires && o.expires < o.issued) return { error: 'It expires after it is issued.' };
-        if (NUMBERISH.test(txt)) return { error: 'That looks like a document number. Leave it out: Traveler Ai keeps dates, never passport, ID or membership numbers.' };
+        if (NUMBERISH.test(txt)) return { error: 'That looks like a document number. Put it in its own field above: that one stays locked on this device.' };
         if (!r && t.papers.length >= MAX_PAPERS) return { error: 'A profile keeps up to ' + MAX_PAPERS + ' travel papers.' };
         if (!r) { r = { id: 'pa-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), added: now }; t.papers.push(r); }
         Object.assign(r, { kind: o.kind, label: clean(o.label, 60), cc: o.cc || '', issued: o.issued || '', expires: o.expires || '', note: clean(o.note, 200), at: now, by: pid() });
