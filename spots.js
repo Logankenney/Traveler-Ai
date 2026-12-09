@@ -159,7 +159,7 @@
   function addSpot(t, ty, f) { var x = X(), name = String(f.name || '').trim().slice(0, 80); if (!name) return null;
     var i = { id: x.uid(), tripId: t.id, category: ty.cat, name: name, place: String(f.place || '').slice(0, 120), date: '', endDate: '', cost: '', currency: t.currency || 'USD', rating: '',
       notes: String(f.notes || '').slice(0, 300), spot: ty.id, plan: f.pick ? '' : 'idea', slot: '', reserve: '', reserveBy: '', url: /^https:\/\//.test(f.url || '') ? String(f.url).slice(0, 300) : '' };
-    if (ty.sub) i.sub = ty.sub; if (f.voteAsk && TA.group && TA.group.votable(t)) i.voteAsk = true; if (f.mapId) i.mapId = String(f.mapId).slice(0, 40); if (+f.price >= 1 && +f.price <= 5) i.price = +f.price; var tg = feats(f); if (tg.length) i.tags = tg.slice(0, 10);
+    if (ty.sub) i.sub = ty.sub; if (f.voteAsk && TA.group && TA.group.votable(t)) i.voteAsk = true; if (f.mapId) i.mapId = String(f.mapId).slice(0, 40); if (+f.price >= 1 && +f.price <= 5) i.price = +f.price; var tg = feats(f); if (tg.length) i.tags = tg.slice(0, 10); var ab = aboutOf(f, ty); if (ab && f.why) i.about = ab.slice(0, 200); if (/^https:\/\//.test(f.menu || '')) i.menu = String(f.menu).slice(0, 300); if (f.hours) i.hours = String(f.hours).slice(0, 80);
     if (f.lat != null && f.lon != null) { i.lat = Math.round(+f.lat * 1e5) / 1e5; i.lon = Math.round(+f.lon * 1e5) / 1e5; }
     var sb = suggestBooking(i); if (sb && sb.reserve) i.reserve = sb.reserve;
     x.db.items.push(i); x.save(); x.render(); return i; }
@@ -331,7 +331,7 @@
           : '<label class="sp-rate"><input type="number" min="0" step="0.01" inputmode="decimal" data-sp-nightly value="' + (rate || '') + '" placeholder="Price" aria-label="Price a night in ' + e(i.currency || c3) + '"> <span class="small">' + e(i.currency || c3) + ' a night</span></label>' +
             (rate ? '<span class="small sp-total">' + e(x.money(Math.round(rate * nn * 100) / 100, i.currency || c3)) + ' for ' + nightsWord(nn) + '</span>' : '') +
             '<select data-sp-price aria-label="Cost">' + (pr.est ? '<option value="">' + dollars(pr.n) + ' est.</option>' : '') + [1, 2, 3, 4, 5].map(function (q) { return '<option value="' + q + '"' + (!pr.est && pr.n === q ? ' selected' : '') + '>' + dollars(q) + '</option>'; }).join('') + '</select>') + '</td>' +
-        '<td>' + (free ? '<span class="small">–</span>' : '<a href="' + e(googleUrl(t, i)) + '" target="_blank" rel="noopener noreferrer">Google reviews</a>') + (i.url ? '<br><a href="' + e(i.url) + '" target="_blank" rel="noopener noreferrer">' + (free ? 'Link' : 'Website') + '</a>' : '') + '</td>' +
+        '<td>' + (free ? '<span class="small">–</span>' : revCell(t, i)) + (i.url ? '<br><a href="' + e(i.url) + '" target="_blank" rel="noopener noreferrer">' + (free ? 'Link' : 'Website') + '</a>' : '') + '</td>' +
         '<td><ul class="sp-tips">' + stayTips(t, d, i, km, fh).map(function (q) { return '<li>' + e(q) + '</li>'; }).join('') + '</ul></td>' +
         '<td>' + (isSug ? '<button type="button" class="btn small" data-sp-staysug="' + n + '" data-pick="1">Choose</button> <button type="button" class="btn small ghost" data-sp-staysug="' + n + '">Add as option</button>'
           : idea ? '<button type="button" class="btn small" data-sp-staychoose>Choose</button> <button type="button" class="link small" data-sp-archive title="Set aside (kept, never deleted)">Set aside</button>'
@@ -357,7 +357,7 @@
       '<p class="small sp-stay-sum" data-sp-staysum aria-live="polite">' + e(staySum(t, d, { nights: nights, nightly: dr.nightly, kind: kd })) + '</p>' +
       '<span class="small" data-sp-pinnote>' + (pending.pin ? PINNED : (pending.note ? e(pending.note) : 'Tap the map to pin it')) + '</span>' +
       '<span class="sp-fill-btns"><button class="btn small">Add option</button><button type="button" class="btn small ghost" data-sp-stayvote>Add and vote</button>' + voteBySel() + '</span></form></div>' +
-      '<div class="sp-opts-wrap"><table class="sp-opts"><thead><tr><th scope="col">Stay</th><th scope="col">From the centre</th><th scope="col">Ways there</th><th scope="col">Cost</th><th scope="col">Google</th><th scope="col">Timing tips</th><th scope="col">Booking</th></tr></thead><tbody>' +
+      '<div class="sp-opts-wrap"><table class="sp-opts"><thead><tr><th scope="col">Stay</th><th scope="col">From the centre</th><th scope="col">Ways there</th><th scope="col">Cost</th><th scope="col">Reviews</th><th scope="col">Timing tips</th><th scope="col">Booking</th></tr></thead><tbody>' +
       opts.map(function (i) { return row(i, false); }).join('') + sug.map(function (g, n) { return row(g, true, n); }).join('') +
       (busy ? '<tr><td colspan="7" class="small">Looking for stays nearby…</td></tr>' : !opts.length && !sug.length ? '<tr><td colspan="7" class="small">No options yet.</td></tr>' : '') + '</tbody></table></div></section>'; }
   var PAL = ['#7c3aed', '#0b7a75', '#d9480f', '#1971c2', '#c2255c', '#5c940d', '#e67700', '#495057'];
@@ -406,6 +406,54 @@
   function dollars(n) { return '$$$$$'.slice(0, n); }
   function otUrl(t, i, d, s, c) { var at = pinned(i) ? [+i.lat, +i.lon] : c ? [c[1], c[2]] : null, tm = SLOT[s] && /^\d\d:\d\d$/.test(SLOT[s].time) ? SLOT[s].time : '19:00';
     return 'https://www.opentable.com/s?term=' + encodeURIComponent(i.name) + '&covers=' + Math.max(1, Math.min(20, 1 + goers(t))) + (d ? '&dateTime=' + encodeURIComponent(d + 'T' + tm) : '') + (at ? '&latitude=' + (+at[0]).toFixed(4) + '&longitude=' + (+at[1]).toFixed(4) : ''); }
+  // Reviews (Logan 2026-12-09 03:48Z and 03:52Z, "1 and 2"): stars out of 5 from the ratings given in Traveler Ai, the
+  // count in ( ) as a link that opens a pop-out with the top Google reviews (Places UI Kit, counted and stopped at the
+  // free amount by the google-gate function) above the Traveler Ai reviews.
+  // Description, Menu and Hours (Logan 2026-12-09 03:58Z): what the place is, a Menu link that opens the menu or pictures
+  // in a pop-out, and the opening hours alone in a narrow column.
+  function aboutOf(i, ty) { if (i.about) return i.about; var w = String(i.why || '').replace(/^For you( · )?/, '').replace(/^Nearby(: )?/, '').replace(/ · OpenStreetMap$/, '').split(' · ').filter(function (q) { return q && !/^\$+$/.test(q); }).join(', ');
+    if (!w && i.tags && i.tags.length) w = i.tags.filter(function (q) { return q.charAt(0) !== '$'; }).slice(0, 3).join(', ');
+    w = w || (ty && ty.label) || ''; return w ? w.charAt(0).toUpperCase() + w.slice(1) : ''; }
+  function hoursCell(i, e) { var h = String(i.hours || '').trim(); return h ? h.split(/\s*;\s*/).filter(Boolean).map(function (q) { return '<span class="sp-hr">' + e(q) + '</span>'; }).join('') : '<span class="small">–</span>'; }
+  function menuCell(t, i) { var e = X().esc; return '<button type="button" class="link sp-menu" data-sp-menu="' + e(i.name) + '" data-place="' + e(i.place || t.destination || '') + '"' + (i.lat != null ? ' data-lat="' + e(i.lat) + '" data-lon="' + e(i.lon) + '"' : '') +
+      (i.menu ? ' data-menu="' + e(i.menu) + '"' : '') + (i.url ? ' data-web="' + e(i.url) + '"' : '') + '>Menu</button>'; }
+  function menuOpen(t, b) { var e = X().esc, q = { name: b.dataset.spMenu, place: b.dataset.place || '', lat: b.dataset.lat, lon: b.dataset.lon }, m = b.dataset.menu, w = b.dataset.web;
+    var dlg = popDlg(); dlg.innerHTML = '<div class="sp-revdlg-in"><div class="sp-revdlg-h"><b>Menu · ' + e(q.name) + '</b><button type="button" class="btn small ghost" data-sp-revclose>Close</button></div>' +
+      (m || w ? '<p>' + (m ? '<a href="' + e(m) + '" target="_blank" rel="noopener noreferrer">Open the menu</a>' : '') + (m && w ? ' · ' : '') + (w ? '<a href="' + e(w) + '" target="_blank" rel="noopener noreferrer">Their website</a>' : '') + '</p>' : '') +
+      '<h3>Pictures of the menu and the place</h3><div class="sp-revg"></div></div>';
+    if (dlg.showModal) { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute('open', '');
+    googleBox(dlg.querySelector('.sp-revg'), t, q, 'media'); }
+  function popDlg() { var dlg = document.getElementById('sp-revdlg'); if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'sp-revdlg'; dlg.className = 'sp-revdlg'; document.body.appendChild(dlg);
+      dlg.addEventListener('click', function (ev) { if (ev.target === dlg || ev.target.closest('[data-sp-revclose]')) dlg.close(); }); } return dlg; }
+  function revKey(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9À-￿]+/g, ' ').trim(); }
+  function revsOf(name) { var k = revKey(name), x = X(); return k ? (x.db.items || []).filter(function (j) { return /^[1-5]$/.test(String(j.rating || '')) && revKey(j.name) === k; }) : []; }
+  function starRow(avg) { var r = Math.round(avg), out = ''; for (var q = 1; q <= 5; q++) out += q <= r ? '★' : '☆'; return out; }
+  function revCell(t, i) { var x = X(), e = x.esc, rs = revsOf(i.name), avg = rs.length ? rs.reduce(function (a, j) { return a + +j.rating; }, 0) / rs.length : 0;
+    return '<span class="sp-rev"><span class="sp-stars" role="img" aria-label="' + (rs.length ? (Math.round(avg * 10) / 10) + ' of 5 stars' : 'No ratings yet') + '">' + starRow(avg) + '</span> ' +
+      '<button type="button" class="link sp-revn" data-sp-reviews="' + e(i.name) + '" data-place="' + e(i.place || t.destination || '') + '"' + (i.lat != null ? ' data-lat="' + e(i.lat) + '" data-lon="' + e(i.lon) + '"' : '') +
+      ' aria-label="' + rs.length + ' review' + (rs.length === 1 ? '' : 's') + ', open the reviews">(' + rs.length + ')</button></span>'; }
+  var gm = { load: null, ids: {} };
+  function gmLoad(key) { if (gm.load) return gm.load; gm.load = new Promise(function (ok, no) { var s = document.createElement('script');
+      s.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key) + '&v=weekly&libraries=places&loading=async&callback=__taGm';
+      window.__taGm = function () { ok(window.google); }; s.onerror = function () { gm.load = null; no(new Error('Google did not load')); }; s.async = true; document.head.appendChild(s); });
+    return gm.load; }
+  function googleBox(box, t, q, mode) { var A = TA.account, link = '<p class="small"><a href="' + X().esc(mode === 'media' ? googleUrl(t, { name: q.name + ' menu', place: q.place }) : googleUrl(t, q)) + '" target="_blank" rel="noopener noreferrer">' + (mode === 'media' ? 'See the menu pictures on Google Maps' : 'Open the Google reviews') + '</a></p>';
+    if (!A || !A.call) { box.innerHTML = link; return; }
+    box.innerHTML = '<p class="small">Loading from Google…</p>';
+    A.call('/functions/v1/google-gate', { method: 'POST', body: { sku: 'places_query' } }).then(function (r) { var d = r && (r.data || r); if (!d || !d.on || !d.key) throw new Error(d && d.why || 'off');
+      return gmLoad(d.key).then(function (g) { return g.maps.importLibrary('places'); }).then(function (P) { var k = revKey(q.name + '|' + q.place);
+        if (gm.ids[k]) return gm.ids[k];
+        var req = { textQuery: q.name + ', ' + q.place, fields: ['id'], maxResultCount: 1 }; if (q.lat != null) req.locationBias = { lat: +q.lat, lng: +q.lon };
+        return P.Place.searchByText(req).then(function (res) { var p = res.places && res.places[0]; if (!p) throw new Error('none'); return (gm.ids[k] = p.id); }); }); })
+      .then(function (id) { box.innerHTML = '<gmp-place-details><gmp-place-details-place-request place="' + X().esc(id) + '"></gmp-place-details-place-request>' + (mode === 'media' ? '<gmp-place-media lightbox-preferred></gmp-place-media>' : '<gmp-place-rating></gmp-place-rating><gmp-place-reviews></gmp-place-reviews>') + '<gmp-place-attribution light-scheme-color="gray" dark-scheme-color="white"></gmp-place-attribution></gmp-place-details>' + link; })
+      .catch(function () { box.innerHTML = link; }); }
+  function reviewsOpen(t, b) { var x = X(), e = x.esc, q = { name: b.dataset.spReviews, place: b.dataset.place || '', lat: b.dataset.lat, lon: b.dataset.lon }, rs = revsOf(q.name).slice().sort(function (a, c) { return +c.rating - +a.rating; });
+    var dlg = popDlg(); dlg.innerHTML = '<div class="sp-revdlg-in"><div class="sp-revdlg-h"><b>' + e(q.name) + '</b><button type="button" class="btn small ghost" data-sp-revclose>Close</button></div>' +
+      '<h3>Google reviews</h3><div class="sp-revg"></div><h3>Traveler Ai reviews</h3>' +
+      (rs.length ? '<ul class="sp-revlist">' + rs.map(function (j) { return '<li><span class="sp-stars">' + starRow(+j.rating) + '</span> <span class="small">' + e(j.date ? x.fmtDate(j.date) : '') + '</span>' + (j.notes ? '<br>' + e(j.notes) : '') + '</li>'; }).join('') + '</ul>'
+        : '<p class="small">No ratings in Traveler Ai yet. Rate it after your visit and it shows here.</p>') + '</div>';
+    if (dlg.showModal) { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute('open', '');
+    googleBox(dlg.querySelector('.sp-revg'), t, q); }
   function googleUrl(t, i) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(i.name + ', ' + (i.place || t.destination || '')); }
   var OSMS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'], osmAt = 0, NEAR_R = 1500, NEAR_WIDE = 4000, near = {}, nearBusy = {}, nearFail = {};
   var NEAR_Q = { breakfast: [['amenity', 'cafe'], ['shop', 'bakery']], lunch: [['amenity', 'restaurant|fast_food|food_court']], dinner: [['amenity', 'restaurant']], restaurants: [['amenity', 'restaurant']],
@@ -448,7 +496,7 @@
           var nm = g['name:en'] || g.name; if (!nm || la == null || seen[nm.toLowerCase()]) return null; seen[nm.toLowerCase()] = 1;
           var web = g.website || g['contact:website'] || '', kind = (g.cuisine || g.tourism || g.historic || g.leisure || g.amenity || '').split(';')[0].replace(/_/g, ' ');
           return { name: String(nm).slice(0, 80), place: [g['addr:street'] ? (g['addr:housenumber'] ? g['addr:housenumber'] + ' ' : '') + g['addr:street'] : '', c[0]].filter(Boolean).join(', ').slice(0, 120),
-            lat: Math.round(la * 1e5) / 1e5, lon: Math.round(lo * 1e5) / 1e5, url: /^https:\/\//.test(web) ? web.slice(0, 300) : '', hours: String(g.opening_hours || '').slice(0, 80),
+            lat: Math.round(la * 1e5) / 1e5, lon: Math.round(lo * 1e5) / 1e5, url: /^https:\/\//.test(web) ? web.slice(0, 300) : '', hours: String(g.opening_hours || '').slice(0, 80), menu: /^https:\/\//.test(g['website:menu'] || g['menu:url'] || '') ? String(g['website:menu'] || g['menu:url']).slice(0, 300) : '',
             why: 'Nearby' + (kind ? ': ' + kind : '') + ' · OpenStreetMap', from: 'osm', d: x.haversine(c, ['', la, lo]) + (web ? 0 : 0.3) + (g.opening_hours ? 0 : 0.2) + (g.wikidata ? -0.3 : 0) }; }).filter(Boolean);
         var had = {}; prev.forEach(function (g) { had[g.name.toLowerCase()] = 1; }); list = prev.concat(list.filter(function (g) { return !had[g.name.toLowerCase()]; }));
         if (list.length < 3 && rad === NEAR_R) return nearGet(ty, c, k, NEAR_WIDE, list);
@@ -472,7 +520,7 @@
       .filter(function (q) { return q.km <= EAT_FAR; }); var close = all.filter(function (q) { return q.km <= EAT_R; });
     return (close.length >= 3 ? close : all).sort(function (a, b) { return a.s - b.s; }).map(function (q) { var p = q.p, marks = [p.stars ? '★'.repeat(Math.min(3, +p.stars)) + ' Michelin' : '', p.bib ? 'Bib Gourmand' : '', p.green ? 'green star' : ''].filter(Boolean);
         return { name: String(p.name).slice(0, 80), place: [j.city, j.country].filter(Boolean).join(', ').slice(0, 120), lat: Math.round(+p.lat * 1e5) / 1e5, lon: Math.round(+p.lon * 1e5) / 1e5,
-          url: /^https:\/\//.test(p.url || '') ? String(p.url).slice(0, 300) : '', hours: String(p.hours || '').slice(0, 80), mapId: String(p.id || '').slice(0, 40), price: +p.price >= 1 && +p.price <= 4 ? +p.price : '',
+          url: /^https:\/\//.test(p.url || '') ? String(p.url).slice(0, 300) : '', hours: String(p.hours || '').slice(0, 80), menu: /^https:\/\//.test(p.menu || '') ? String(p.menu).slice(0, 300) : '', mapId: String(p.id || '').slice(0, 40), price: +p.price >= 1 && +p.price <= 4 ? +p.price : '',
           why: marks.concat(cuisines(p).slice(0, 2).map(eatWord), p.price ? ['$'.repeat(Math.max(1, Math.min(4, +p.price)))] : []).join(' · '), notes: marks.join(', '), from: 'mapai' }; }); }
   function eatBar(j) { var e = X().esc, f = j.filters || {}, has = function (o) { return o && typeof o === 'object' && Object.keys(o).length; };
     var sel = function (k, any, o, word) { return has(o) ? '<select data-sp-eat="' + k + '" aria-label="' + any + '"><option value="">' + any + '</option>' + Object.keys(o).map(function (v) { return '<option value="' + e(v) + '"' + (eat[k] === v ? ' selected' : '') + '>' + e(word(v)) + '</option>'; }).join('') + '</select>' : ''; };
@@ -556,17 +604,19 @@
     var hp = hotel ? (pinned(hotel) ? ['', +hotel.lat, +hotel.lon] : hotel.place && x.place(hotel.place) || x.place(t.destination)) : null;
     var row = function (i, isSug, n) { var km = hotel ? gap(hotel, i) : null, wy = ways(km), fh = wy.length ? wy[0][2] : null, c = isSug ? '' : colorOf(t, i.by), v = isSug ? null : votesOn(t, i);
       return '<tr' + (isSug ? ' class="sug"' : ' data-sp-row="' + e(i.id) + '"') + '><td><span class="sp-dot' + (isSug ? ' sug' : '') + '"' + (c ? ' style="--c:' + c + '"' : '') + ' aria-hidden="true"></span> <b>' + e(i.name) + '</b>' + (isSug ? '' : michBadge(i)) +
-        (isSug ? '<br><span class="small">Rova suggests' + (i.why ? ': ' + e(i.why) : '') + '</span>' : '<br><span class="small">' + e(whoName(t, i.by)) + (i.plan === 'idea' ? '' : ' · <b>Chosen</b>') + (v && (v.up || v.down || v.maybe) ? ' · 👍 ' + v.up + ' 👎 ' + v.down : '') + (pinned(i) ? '' : ' · no map pin') + '</span>' + voteLine(t, i, e) +
+        (isSug ? '<br><span class="small">Rova suggests' + (/^For you\b/.test(i.why || '') ? ' · For you' : '') + '</span>' : '<br><span class="small">' + e(whoName(t, i.by)) + (i.plan === 'idea' ? '' : ' · <b>Chosen</b>') + (v && (v.up || v.down || v.maybe) ? ' · 👍 ' + v.up + ' 👎 ' + v.down : '') + (pinned(i) ? '' : ' · no map pin') + '</span>' + voteLine(t, i, e) +
           (i.plan === 'idea' && i.voteAsk && voteOpen(i) && TA.group && TA.group.votable(t) ? '<div class="sp-votes" role="group" aria-label="Votes">' + [[1, '👍'], [0, '🤔'], [-1, '👎']].map(function (q) { return '<button type="button" class="pill" data-sp-vote="' + q[0] + '">' + q[1] + '</button>'; }).join('') + '</div>' : '')) + '</td>' +
+        '<td>' + (EATS.test(ty.id) ? menuCell(t, i) : '<span class="small">–</span>') + '</td>' +
+        '<td class="sp-desc">' + e(aboutOf(i, ty)) + '</td>' +
         '<td>' + (!hotel ? '<span class="small">Add a stay to see this</span>' : fh != null ? fmtMin(fh) + ' · ' + fmtDist(km) : '<span class="small">Pin both on the map</span>') + '</td>' +
         '<td>' + (wy.length ? wy.map(function (w) { return '<span class="sp-way" title="' + w[1] + ', an estimated one-way fare">' + w[0] + ' ' + fmtMin(w[2]) + ' <span class="small">(' + w[3] + ')</span></span>'; }).join(' ') : '<span class="small">–</span>') + '</td>' +
         (function () { var pr = price(i, ty); return '<td class="sp-cost">' + (isSug ? (pr ? '<span title="' + (pr.est ? 'An estimate' : '') + '">' + dollars(pr.n) + '</span>' + (pr.est ? ' <span class="small">est.</span>' : '') : '–')
           : '<select data-sp-price aria-label="Cost">' + (pr && pr.est ? '<option value="">' + dollars(pr.n) + ' est.</option>' : !pr ? '<option value="">–</option>' : '') + [1, 2, 3, 4, 5].map(function (v) { return '<option value="' + v + '"' + (pr && !pr.est && pr.n === v ? ' selected' : '') + '>' + dollars(v) + '</option>'; }).join('') + '</select>') + '</td>'; })() +
-        '<td><a href="' + e(googleUrl(t, i)) + '" target="_blank" rel="noopener noreferrer">Google reviews</a></td>' +
-        '<td><ul class="sp-tips">' + tips(t, ty, s, d, i, fh).map(function (q) { return '<li>' + e(q) + '</li>'; }).join('') + '</ul></td>' +
-        '<td>' + (isSug ? '<button type="button" class="btn small ghost" data-sp-psug="' + n + '">Add as option</button>'
-          : (i.plan === 'idea' ? '<button type="button" class="btn small" data-sp-choose>Choose</button> ' : '') +
-            (i.reserve === 'confirmed' ? '<span class="pill">Booked</span>' : i.reserve === 'requested' ? '<span class="pill">Rova is booking</span>' : i.plan !== 'idea' ? '<button type="button" class="btn small ghost" data-sp-rbook>Have Rova book</button>' : '')) + (EATS.test(ty.id) ? ' <a class="small sp-ot" href="' + e(otUrl(t, i, d, s, hp)) + '" target="_blank" rel="noopener noreferrer">OpenTable</a>' : '') + '</td></tr>'; };
+        '<td>' + revCell(t, i) + '</td>' +
+        '<td class="sp-hrs">' + hoursCell(i, e) + '</td>' +
+        '<td><div class="sp-bk">' + (isSug ? '<button type="button" class="btn small ghost" data-sp-psug="' + n + '">Add to Trip</button>'
+          : '<span class="btn small sp-added" role="status">Added to Trip</span>' + (i.plan === 'idea' ? '<button type="button" class="btn small ghost" data-sp-choose>Choose</button>' : '') +
+            (i.reserve === 'confirmed' ? '<span class="pill">Booked</span>' : i.reserve === 'requested' ? '<span class="pill">Rova is booking</span>' : i.plan !== 'idea' ? '<button type="button" class="btn small ghost" data-sp-rbook>Have Rova book</button>' : '')) + (EATS.test(ty.id) ? '<a class="small sp-ot" href="' + e(otUrl(t, i, d, s, hp)) + '" target="_blank" rel="noopener noreferrer">OpenTable</a>' : '') + '</div></td></tr>'; };
     var mem = members(t), legend = mem.map(function (m) { return '<span class="sp-key"><span class="sp-dot" style="--c:' + colorOf(t, m.who) + '"></span> ' + e(first(m)) + '</span>'; }).join(' ');
     setTimeout(function () { mapUpdate(t, d, s, ty, opts, sug, hotel, hp); }, 0);
     return '<section class="sp-pend sp-fill" data-sp-fill aria-label="Fill this part of the day"><div class="sp-fill-h"><b>Day ' + (k + 1) + ' · ' + e(dayDate(d)) + ' · ' + e(SLOT[s].label) + ' (' + ampm(SLOT[s].time) + ')</b>' +
@@ -578,7 +628,7 @@
       '<input type="hidden" name="name" value="' + e(dr.name || '') + '"><input type="hidden" name="place" value="' + e(dr.place || '') + '"><input type="hidden" name="url" value="' + e(dr.url || '') + '">' +
       '<span class="small" data-sp-pinnote>' + (pending.pin ? PINNED : (pending.note ? e(pending.note) : 'Tap the map to pin it')) + '</span>' +
       '<span class="sp-fill-btns"><button class="btn small">Add option</button><button type="button" class="btn small ghost" data-sp-addvote>Add and vote</button>' + voteBySel() + '</span></form></div>' +
-      goStrip(t, p, k, s) + (eatJ ? eatBar(eatJ) : '') + '<div class="sp-opts-wrap"><table class="sp-opts"><thead><tr><th scope="col">Option</th><th scope="col">From the hotel</th><th scope="col">Ways there</th><th scope="col">Cost</th><th scope="col">Google</th><th scope="col">Timing tips</th><th scope="col">Booking</th></tr></thead><tbody>' +
+      goStrip(t, p, k, s) + (eatJ ? eatBar(eatJ) : '') + '<div class="sp-opts-wrap"><table class="sp-opts"><thead><tr><th scope="col">Option</th><th scope="col">Menu</th><th scope="col">Description</th><th scope="col">From the hotel</th><th scope="col">Ways there</th><th scope="col">Cost</th><th scope="col">Reviews</th><th scope="col" class="sp-hrs">Hours</th><th scope="col">Booking</th></tr></thead><tbody>' +
       opts.map(function (i) { return row(i, false); }).join('') + sug.map(function (g, n) { return row(g, true, n); }).join('') +
       (!opts.length && !sug.length ? '<tr><td colspan="7" class="small">No options yet.</td></tr>' : '') +
       (function (ns) { return ns === 'busy' ? '<tr><td colspan="7" class="small">Looking for places nearby…</td></tr>' : ''; })(mich.on && MEAL.test(ty.id) ? '' : eatC && maiBusy[maiKey(eatC)] && EATS.test(ty.id) ? 'busy' : wikiState(ty, eatC) || nearState(ty, eatC)) + '</tbody></table></div></section>'; }
@@ -729,6 +779,8 @@
   function done() { var x = X(); x.save(); x.render(); show(cur); }
   function onClick(ev) { var b = ev.target.closest('button, [data-sp]'); if (!b) return; var t = tripOf(cur); if (!t) return; var i = item(b), x = X();
     if (b.dataset.spView) { view = b.dataset.spView; return show(cur); }
+    if (b.dataset.spReviews != null) return reviewsOpen(t, b);
+    if (b.dataset.spMenu != null) return menuOpen(t, b);
     if (b.hasAttribute('data-sp-todo')) { todoOpen = !todoOpen; return show(cur); }
     if (b.dataset.spGoedit != null) { goEdit = b.dataset.spGoedit; pending = null; return show(cur); }
     if (b.dataset.sp && b.closest('.sp-cal')) { var ci = x.db.items.filter(function (q) { return q.id === b.dataset.sp; })[0];

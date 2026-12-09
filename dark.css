@@ -397,6 +397,9 @@
 :where(html[data-theme="dark"]) .tp-papers { background: #2c2029; }
 /* spots.css */
 :where(html[data-theme="dark"]) .sp-stats span { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .sp-stars { color: #ffc73d; }
+:where(html[data-theme="dark"]) .sp-revlist li { border-top: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .btn.small.sp-added { background: #1554e1; color: #2c2029; }
 :where(html[data-theme="dark"]) .sp-mich { color: #f14c66; }
 :where(html[data-theme="dark"]) .sp-michp { border: 1px solid var(--rule); }
 :where(html[data-theme="dark"]) .sp-lane > h3 { color: var(--fg-2); }
