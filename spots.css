@@ -9,13 +9,17 @@
 .sp-opts .sp-hrs { width: 120px; max-width: 140px; font-size: 13px; } .sp-hr { display: block; white-space: nowrap; }
 .sp-desc { min-width: 140px; max-width: 220px; } .sp-menu { font-size: 14px; }
 .sp-revdlg gmp-place-media { width: 100%; }
+.sp-myrev textarea { width: 100%; box-sizing: border-box; font: inherit; margin-top: 6px; }
+.sp-rate5 { display: inline-flex; gap: 2px; font-size: 26px; } .sp-rate5 label { cursor: pointer; color: #c9c2cf; }
+.sp-rate5 input { position: absolute; opacity: 0; width: 1px; height: 1px; } .sp-rate5 .sr { position: absolute; left: -9999px; }
+.sp-rate5 label:has(~ label input:checked), .sp-rate5 label:has(input:checked) { color: #e7a400; } .sp-rate5 input:focus-visible + span { outline: 2px solid #2563eb; }
 .sp-rev { white-space: nowrap; } .sp-stars { color: #e7a400; letter-spacing: 1px; } .sp-revn { font-size: 14px; }
 .sp-revdlg { border: 0; border-radius: 14px; padding: 0; width: min(560px, 94vw); max-height: 86vh; }
 .sp-revdlg::backdrop { background: rgba(0,0,0,.35); }
 .sp-revdlg-in { padding: 16px 18px; } .sp-revdlg-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .sp-revdlg h3 { font-size: 15px; margin: 14px 0 6px; } .sp-revdlg gmp-place-details { width: 100%; min-width: 250px; max-height: 46vh; overflow: auto; }
 .sp-revlist { list-style: none; padding: 0; margin: 0; } .sp-revlist li { padding: 6px 0; border-top: 1px solid var(--rule); }
-.btn.small.sp-added { background: #2563eb; color: #fff; cursor: default; }
+.btn.small.sp-added { background: #2563eb; color: #fff; cursor: default; } button.btn.small.sp-added { cursor: pointer; }
 .sp-filters, .sp-filters-s { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .sp-filters { margin: 0 0 12px; }
 .sp-filters.sp-eatf { margin: 12px 0 10px; }
