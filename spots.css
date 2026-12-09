@@ -4,6 +4,9 @@
 .sp-stats span { font-size: 14px; color: var(--fg-2); }
 .sp-views { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 18px; }
 .sp-voteby[hidden] { display: none; }
+.sp-bk { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.sp-bk .btn { white-space: nowrap; }
+.btn.small.sp-added { background: #2563eb; color: #fff; cursor: default; }
 .sp-filters, .sp-filters-s { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .sp-filters { margin: 0 0 12px; }
 .sp-filters.sp-eatf { margin: 12px 0 10px; }
