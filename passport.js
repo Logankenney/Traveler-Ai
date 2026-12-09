@@ -95,7 +95,7 @@
     pages.push('<div class="pp-page pp-cover" style="--cover:' + col + '"><div class="pp-cover-in"><p class="pp-c-top">' + esc(home ? cname(home).toUpperCase() : 'TRAVELER AI') + '</p>' +
       '<div class="pp-globe" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="2"/><ellipse cx="32" cy="32" rx="11" ry="26" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6 32h52M10 19h44M10 45h44" stroke="currentColor" stroke-width="1.2" fill="none"/></svg></div>' +
       '<p class="pp-c-title">TRAVEL PASSPORT</p><p class="pp-c-sub">Traveler Ai · not an official document</p></div></div>');
-    pages.push('<div class="pp-page pp-data"><p class="pp-ph">Holder</p><div class="pp-holder"><div class="pp-photo" aria-hidden="true">' + esc(who.emoji || '🧭') + '</div><dl>' +
+    pages.push('<div class="pp-page pp-data"><div class="pp-holder"><button type="button" class="pp-photo" data-pp="holder-photo" aria-label="Your passport picture">' + esc(who.emoji || '🧭') + '</button><dl>' +
       '<dt>Name</dt><dd>' + esc(who.name || '—') + '</dd><dt>Handle</dt><dd>' + (who.handle ? '@' + esc(who.handle) : '—') + '</dd>' +
       '<dt>Home</dt><dd>' + (who.home ? esc(who.home) + (home ? ' ' + flag(home) : '') : '—') + '</dd><dt>Travelling since</dt><dd>' + esc(who.since || '—') + '</dd>' +
       '<dt>Stamps</dt><dd>' + list.length + ' · ' + Object.keys(list.reduce(function (o, s) { o[s.cc] = 1; return o; }, {})).length + ' countries</dd></dl></div>' +
@@ -127,6 +127,7 @@
     var view = two && at > 0 ? [at, at + 1] : [at];
     body.className = 'pp-book' + (view.length === 2 ? ' spread' : ' single') + (at === 0 ? ' closed' : '') + (dir ? ' flip-' + dir : '');
     body.innerHTML = view.filter(function (i) { return i < pages.length; }).map(function (i) { return pages[i]; }).join('');
+    holderThumb(); if (TA.papers && TA.papers.fill) TA.papers.fill(body);
     dlg.querySelector('[data-pp="prev"]').disabled = at === 0; dlg.querySelector('[data-pp="next"]').disabled = view[view.length - 1] >= pages.length - 1;
     dlg.querySelector('.pp-pos').textContent = at === 0 ? 'Cover' : 'Pages ' + view.map(function (i) { return i; }).join('–') + ' of ' + (pages.length - 1);
     peeks(body);
@@ -149,6 +150,16 @@
       '<p class="small pp-msg" role="status"></p><p class="small">Photos stay in this browser. They are made smaller and saved again, which removes the place, time and camera details hidden in them.</p>';
     box.hidden = false; popC = null; fillPhotos(); var c = box.querySelector('[data-pp="pop-close"]'); if (c) c.focus();
   }
+  // Logan 2026-12-09 06:32Z: "make the compass clickable and it opens a pop up to upload passport picture and displays it".
+  // Kept in this browser like the stamp photos (made smaller, details stripped), never sent anywhere.
+  var HOLDER = { id: '__holder', cc: '' };
+  function popHolder() { pop = HOLDER; var box = dlg.querySelector('.pp-pop');
+    box.innerHTML = '<button type="button" class="tm-x" data-pp="pop-close" aria-label="Close the passport picture">×</button><h3>Passport picture</h3><div class="pp-photos" aria-live="polite"><p class="small">Loading…</p></div>' +
+      (DEMO ? '' : '<label class="btn small pp-upload">Upload passport picture<input type="file" accept="image/*" data-pp="upload" hidden></label>') +
+      '<p class="small pp-msg" role="status"></p><p class="small">🔒 Only you see it. It stays in this browser, made smaller and saved again, which removes the place, time and camera details hidden in it.</p>';
+    box.hidden = false; popC = null; fillPhotos(); var c = box.querySelector('[data-pp="pop-close"]'); if (c) c.focus(); }
+  function holderThumb() { var el = dlg && dlg.querySelector('.pp-photo'); if (!el) return;
+    photos('__holder').then(function (ph) { var p = ph[ph.length - 1]; if (!el.isConnected) return; if (p) { el.innerHTML = '<img src="' + esc(url(p.blob)) + '" alt="">'; el.classList.add('has-img'); } else if (el.classList.contains('has-img')) { el.classList.remove('has-img'); el.textContent = TA.traveler.holder().emoji || '🧭'; } }); }
   function popCountry(cc) {
     var c = countries(list).filter(function (x) { return x.cc === cc; })[0] || (P && P.COUNTRY[cc] ? { cc: cc, stamps: [], entries: 0, exits: 0 } : null); if (!c) return; pop = null; popC = c;
     var ds = c.stamps.map(function (s) { return s.date; }).filter(Boolean).sort(), box = dlg.querySelector('.pp-pop'), word = function (s) { return (s.type === 'exit' ? 'Exit' : 'Entry') + ' · ' + [when(s.date), s.city].filter(Boolean).join(' · '); };
@@ -177,8 +188,8 @@
   function fillPhotos() {
     var box = dlg.querySelector('.pp-photos'); if (!box || !pop) return;
     photos(pop.id).then(function (ph) {
-      box.innerHTML = ph.length ? ph.map(function (p) { return '<figure class="pp-ph-item"><button type="button" class="pp-ph-open" data-pp="view" data-src="' + esc(url(p.blob)) + '"><img src="' + esc(urls[urls.length - 1]) + '" alt="Your photo of the ' + esc(cname(pop.cc)) + ' stamp" width="' + p.w + '" height="' + p.h + '"></button>' +
-        '<button type="button" class="link danger small" data-pp="photo-del" data-id="' + esc(p.id) + '">Remove</button></figure>'; }).join('') : '<p class="small">No photos yet. Add a picture of the real stamp from your passport.</p>';
+      box.innerHTML = ph.length ? ph.map(function (p) { return '<figure class="pp-ph-item"><button type="button" class="pp-ph-open" data-pp="view" data-src="' + esc(url(p.blob)) + '"><img src="' + esc(urls[urls.length - 1]) + '" alt="' + (pop.id === '__holder' ? 'Your passport picture' : 'Your photo of the ' + esc(cname(pop.cc)) + ' stamp') + '" width="' + p.w + '" height="' + p.h + '"></button>' +
+        '<button type="button" class="link danger small" data-pp="photo-del" data-id="' + esc(p.id) + '">Remove</button></figure>'; }).join('') : '<p class="small">' + (pop.id === '__holder' ? 'No picture yet. Upload the photo page of your passport, or your passport photo.' : 'No photos yet. Add a picture of the real stamp from your passport.') + '</p>';
     });
   }
   function make() {
@@ -196,10 +207,11 @@
       else if (a === 'pop-close') { closePop(); show(); }
       else if (a === 'country') popCountry(b.dataset.cc);
       else if (a === 'badge') popOut(b.dataset.id);
+      else if (a === 'holder-photo') popHolder();
       else if (a === 'paper-add' || a === 'paper-edit' || a === 'paper-arch' || a === 'paper-show') { if (TA.papers) TA.papers.act(a, b.dataset); }
       else if (a === 'view') { var v = dlg.querySelector('.pp-view'); v.querySelector('img').src = b.dataset.src; v.hidden = false; }
       else if (a === 'view-close') dlg.querySelector('.pp-view').hidden = true;
-      else if (a === 'photo-del') { if (confirm('Remove this photo?')) delPhoto(b.dataset.id).then(popC ? fillCountry : fillPhotos); }
+      else if (a === 'photo-del') { if (confirm('Remove this photo?')) { var was = pop === HOLDER, pid = b.dataset.id; delPhoto(pid).then(popC ? fillCountry : fillPhotos).then(function () { if (was) { holderThumb(); if (TA.vault) TA.vault.gonePic(pid); } }); } }
       else if (a === 'stamp-del' && pop && pop.mid) { if (confirm('Remove this stamp and its photos?')) { var gone = pop;
         photos(gone.id).then(function (ph) { return Promise.all(ph.map(function (p) { return delPhoto(p.id); })); }).then(function () { TA.traveler.stamps.remove(gone.mid); closePop(); build(); show(); }); } }
     });
@@ -207,7 +219,7 @@
       if (f.dataset.pp === 'c-upload' && popC) { var to = dlg.querySelector('[data-pp="c-for"]').value, c = popC; msg.textContent = 'Adding…';
         addPhotos({ id: to, cc: c.cc }, Array.prototype.slice.call(f.files || [])).then(function (n) { msg.textContent = n === 1 ? 'Picture added.' : n + ' pictures added.'; fillCountry(); }, function (e) { msg.textContent = e.message; }); f.value = ''; return; }
       if (f.dataset.pp !== 'upload' || !pop) return; msg.textContent = 'Adding…';
-      addPhotos(pop, Array.prototype.slice.call(f.files || [])).then(function (n) { msg.textContent = n === 1 ? 'Photo added.' : n + ' photos added.'; fillPhotos(); }, function (e) { msg.textContent = e.message; }); f.value = ''; });
+      addPhotos(pop, Array.prototype.slice.call(f.files || [])).then(function (n) { msg.textContent = pop === HOLDER ? 'Picture added.' : n === 1 ? 'Photo added.' : n + ' photos added.'; fillPhotos(); if (pop === HOLDER) { holderThumb(); if (TA.vault) TA.vault.sync(true); } }, function (e) { msg.textContent = e.message; }); f.value = ''; });
     dlg.addEventListener('submit', function (ev) { var f = ev.target; if (f.dataset.pp !== 'add-form') return; ev.preventDefault();
       var msg = f.querySelector('.pp-msg'); if (DEMO) { msg.textContent = 'The sample keeps no stamps.'; return; }
       var id = TA.traveler.stamps.add(f.cc.value, f.city.value, f.date.value, f.type.value); if (!id) { msg.textContent = 'Choose a country and a date in the past.'; return; }
@@ -223,6 +235,7 @@
   }
   function closePop() { if (dlg) dlg.querySelector('.pp-pop').hidden = true; pop = null; popC = null; }
   TA.passport = {
+    holder: { list: function () { return photos('__holder'); }, put: function (p) { return tx('readwrite', function (st) { return st.put({ id: p.id, stamp: skey('__holder'), cc: '', blob: p.blob, w: p.w, h: p.h, added: p.added || new Date().toISOString() }); }); } },
     open: function (o) { o = o || {}; if (!dlg) make(); build(); at = o.country ? addAt - 1 : o.page > 0 ? Math.min(o.page, pages.length - 1) : 0; closePop(); dlg.querySelector('.pp-view').hidden = true; show();
       if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
       if (o.country) popCountry(o.country);

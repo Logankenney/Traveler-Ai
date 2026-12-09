@@ -273,7 +273,7 @@
         <li><b>traveler-ai.v1</b>, and one per extra profile: your travel log.</li>
         <li><b>traveler-ai-profiles</b>: the list of travel profiles and which one is in use.</li>
         <li><b>traveler-ai-passport</b> (this browser's IndexedDB): the photos you add to stamps in your Passport, only if you add them.</li>
-        <li><b>ta.traveler</b>: your Traveler Profile (handle, bio, social links, privacy choices, saved friends' cards and the trip invites you sent), the passport stamps you add by hand, and your travel papers if you add them (what each is, its country and dates, a note; never a document number). Travel papers are for you alone: never on your card, never shown to a friend or the public.</li>
+        <li><b>ta.traveler</b>: your Traveler Profile (handle, bio, social links, privacy choices, saved friends' cards and the trip invites you sent), the passport stamps you add by hand, and your travel papers if you add them (what each is, its country and dates, a note). A travel paper's number and your passport picture are not in it: they stay in this browser, the number locked with a key the browser keeps to itself. Once you are signed in you can set a passcode to sync them to your other devices: this page locks them with a key made from your passcode (AES-GCM, PBKDF2) before they leave it, so Traveler Ai's server keeps only locked text it cannot read, and the passcode itself never leaves your device. Travel papers are for you alone: never on your card, never shown to a friend or the public.</li>
         <li><b>ta.rewards</b>: your Rewards &amp; bookings accounts for each travel profile (program or site, kind, status, balance, expiry, an optional member number or username, a note), only if you add them. Without signing in they stay on this device. Signed in, they are kept with your account (Rewards Number, username, status and points) so they follow you to any device; they are never on your card and never shown to friends. If you choose to add a password for a program, your browser encrypts it before it is sent, so it is never kept on this device and never travels or is stored in readable form. It is never shown again here, and only Traveler Ai's owner, with a key kept off this site, can read it back. Leave the Password field blank and no password is kept. No card number is ever kept.</li>
         <li><b>ta.maplook.v2</b>: the map look you chose (Satellite, Map, Light or Night). An older <b>ta.maplook</b> may still be there from before Satellite; it is no longer read.</li>
         <li><b>ta-consent</b>: your answer to the cookie note.</li>
@@ -369,6 +369,7 @@
 <script src="traveler.js"></script>
 <script src="passport.js"></script>
 <script src="papers.js"></script>
+<script src="vault.js"></script>
 <script src="calsync.js"></script>
 <script src="pwa.js"></script>
 </body>
