@@ -6,6 +6,9 @@
 .sp-voteby[hidden] { display: none; }
 .sp-bk { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .sp-bk .btn { white-space: nowrap; }
+.sp-opts .sp-hrs { width: 120px; max-width: 140px; font-size: 13px; } .sp-hr { display: block; white-space: nowrap; }
+.sp-desc { min-width: 140px; max-width: 220px; } .sp-menu { font-size: 14px; }
+.sp-revdlg gmp-place-media { width: 100%; }
 .sp-rev { white-space: nowrap; } .sp-stars { color: #e7a400; letter-spacing: 1px; } .sp-revn { font-size: 14px; }
 .sp-revdlg { border: 0; border-radius: 14px; padding: 0; width: min(560px, 94vw); max-height: 86vh; }
 .sp-revdlg::backdrop { background: rgba(0,0,0,.35); }
