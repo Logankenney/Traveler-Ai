@@ -414,7 +414,10 @@
   function aboutOf(i, ty) { if (i.about) return i.about; var w = String(i.why || '').replace(/^For you( · )?/, '').replace(/^Nearby(: )?/, '').replace(/ · OpenStreetMap$/, '').split(' · ').filter(function (q) { return q && !/^\$+$/.test(q); }).join(', ');
     if (!w && i.tags && i.tags.length) w = i.tags.filter(function (q) { return q.charAt(0) !== '$'; }).slice(0, 3).join(', ');
     w = w || (ty && ty.label) || ''; return w ? w.charAt(0).toUpperCase() + w.slice(1) : ''; }
-  function hoursCell(i, e) { var h = String(i.hours || '').trim(); return h ? h.split(/\s*;\s*/).filter(Boolean).map(function (q) { return '<span class="sp-hr">' + e(q) + '</span>'; }).join('') : '<span class="small">–</span>'; }
+  // Logan 2026-12-09 06:18Z "show the hours as am and pm": 07:00-22:00 reads 7 AM–10 PM, 07:30 reads 7:30 AM, 24:00 midnight.
+  function hrs12(q) { return String(q).replace(/\b(\d{1,2}):(\d{2})\b/g, function (all, h, m) { h = +h % 24; return (h % 12 || 12) + (m === '00' ? '' : ':' + m) + ' ' + (h < 12 ? 'AM' : 'PM'); })
+      .replace(/(AM|PM)\s*-\s*(?=\d)/g, '$1–'); }
+  function hoursCell(i, e) { var h = String(i.hours || '').trim(); return h ? h.split(/\s*;\s*/).filter(Boolean).map(function (q) { return '<span class="sp-hr">' + e(hrs12(q)) + '</span>'; }).join('') : '<span class="small">–</span>'; }
   function menuCell(t, i) { var e = X().esc; return '<button type="button" class="link sp-menu" data-sp-menu="' + e(i.name) + '" data-place="' + e(i.place || t.destination || '') + '"' + (i.lat != null ? ' data-lat="' + e(i.lat) + '" data-lon="' + e(i.lon) + '"' : '') +
       (i.menu ? ' data-menu="' + e(i.menu) + '"' : '') + (i.url ? ' data-web="' + e(i.url) + '"' : '') + '>Menu</button>'; }
   function menuOpen(t, b) { var e = X().esc, q = { name: b.dataset.spMenu, place: b.dataset.place || '', lat: b.dataset.lat, lon: b.dataset.lon }, m = b.dataset.menu, w = b.dataset.web;
