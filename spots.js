@@ -62,7 +62,9 @@
   function byWhen(iso) { var d = new Date(iso), p2 = function (v) { return (v < 10 ? '0' : '') + v; }; return shortDay(d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate())) + ', ' + ampm(p2(d.getHours()) + ':' + p2(d.getMinutes())); }
   function cloudVotes(t) { var C = TA.cloud, c = cvotes[t.id] = cvotes[t.id] || { at: 0, rows: null }; if (!C || !C.votes || !(TA.signedIn && TA.signedIn()) || Date.now() - c.at < 60000) return; c.at = Date.now();
     C.votes(t.id).then(function (rows) { var o = {}; (Array.isArray(rows) ? rows : []).forEach(function (r) { if (r && r.item_id) o[r.item_id] = r; }); var was = JSON.stringify(c.rows); c.rows = o; if (JSON.stringify(o) !== was && cur === t.id) show(cur); }, function () { }); }
-  function voteBySel() { return '<select name="voteBy" class="sp-voteby" aria-label="Vote by">' + VBY.map(function (q) { return '<option value="' + q[0] + '"' + (q[0] === 2 ? ' selected' : '') + '>' + q[1] + '</option>'; }).join('') + '</select>'; }
+  function voteFirst(b) { var sel = b.form && b.form.elements.namedItem('voteBy'); if (!sel || !sel.hidden) return false; if (b.form.reportValidity && !b.form.reportValidity()) return true;
+    sel.hidden = false; b.textContent = 'Send for vote'; sel.focus(); return true; }
+  function voteBySel() { return '<select name="voteBy" class="sp-voteby" aria-label="Vote by" hidden>' + VBY.map(function (q) { return '<option value="' + q[0] + '"' + (q[0] === 2 ? ' selected' : '') + '>' + q[1] + '</option>'; }).join('') + '</select>'; }
   function voteLine(t, i, e) { return (i.plan === 'idea' && i.voteBy ? '<br><span class="sp-tag">' + (voteOpen(i) ? 'Vote by ' + e(byWhen(i.voteBy)) : 'Voting closed') + '</span>' : '') +
     proposals(t, i).map(function (q, j) { return '<br><span class="small">' + e(q.who) + ' suggests ' + e(q.name) + '</span>' + (q.have ? '' : ' <button type="button" class="link small" data-sp-propose="' + j + '">Add as option</button>'); }).join(''); }
   function proposals(t, i) { var r = ((cvotes[t.id] || {}).rows || {})[i.id], have = X().db.items.filter(function (q) { return q.tripId === t.id && q.category === i.category && !q.archived; }).map(function (q) { return String(q.name || '').toLowerCase(); });
@@ -748,7 +750,7 @@
     if (b.hasAttribute('data-sp-pclose')) { pending = null; return show(cur); }
     if (pending && pending.slot === 'stay') { var sfm = wrap.querySelector('.sp-fill [data-sp-addstay]'), nts = sfm ? +sfm.elements.namedItem('nights').value || 1 : 1, si = item(b);
       if (b.dataset.spStaysug != null) { var sg = staySug(t, pending.date)[+b.dataset.spStaysug]; if (!sg) return; var pk = !!b.dataset.pick; keepDraft(); addStay(t, sg, nts, pk); if (pk) pending = null; return done(); }
-      if (b.hasAttribute('data-sp-stayvote')) { if (!sfm || !sfm.reportValidity()) return; var vi = addStay(t, stayVals(sfm), nts, false); if (!vi) return; askVote(vi, +sfm.elements.namedItem('voteBy').value || 2);
+      if (b.hasAttribute('data-sp-stayvote')) { if (voteFirst(b)) return; if (!sfm || !sfm.reportValidity()) return; var vi = addStay(t, stayVals(sfm), nts, false); if (!vi) return; askVote(vi, +sfm.elements.namedItem('voteBy').value || 2);
         var vv = stayVals(sfm); pending.pin = null; pending.draft = { nights: vv.nights, kind: vv.kind }; pending.note = voteNote(t, vi); return done(); }
       if (si && si.category === 'hotel' && b.dataset.spPropose != null) { var pq = proposals(t, si)[+b.dataset.spPropose]; if (!pq || pq.have) return; var po = pending; pending = { date: si.date, slot: 'stay', type: '' };
         var pn = addStay(t, { name: pq.name, kind: 'hotel' }, stayNights(si), false); pending = po; if (pn) { pn.notes = ('Suggested by ' + pq.who).slice(0, 200); if (goers(t)) askVote(pn, 2); } return done(); }
@@ -762,7 +764,7 @@
     if (b.dataset.spFindpick != null) return findPick(+b.dataset.spFindpick);
     if (b.hasAttribute('data-sp-unpin') && pending) { pending.pin = null; var fu = wrap.querySelector('[data-sp-find]'); if (fu) fu.removeAttribute('data-map-id'); var un = wrap.querySelector('[data-sp-pinnote]'); if (un) un.textContent = 'Tap the map to pin it'; mapUpdate(); return; }
     if (b.dataset.spEatt && b.dataset.spEatt in eat) { keepDraft(); eat[b.dataset.spEatt] = !eat[b.dataset.spEatt]; return show(cur); }
-    if (b.hasAttribute('data-sp-addvote')) { var f2 = b.closest('form'); if (!f2 || !f2.reportValidity()) return; var av = addOption(t, f2, false, +f2.elements.namedItem('voteBy').value || 2); if (av) { pending.note = voteNote(t, av); done(); } return; }
+    if (b.hasAttribute('data-sp-addvote')) { if (voteFirst(b)) return; var f2 = b.closest('form'); if (!f2 || !f2.reportValidity()) return; var av = addOption(t, f2, false, +f2.elements.namedItem('voteBy').value || 2); if (av) { pending.note = voteNote(t, av); done(); } return; }
     if (i && b.dataset.spPropose != null && typeOf(i)) { var pp = proposals(t, i)[+b.dataset.spPropose]; if (!pp || pp.have) return; var ns = addSpot(t, typeOf(i), { name: pp.name, notes: 'Suggested by ' + pp.who });
       if (ns) { ns.date = i.date; ns.slot = i.slot; if (goers(t)) askVote(ns, 2); } return done(); }
     if (b.hasAttribute('data-sp-copy')) { var txt = text(t); if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(function () {}); return; }

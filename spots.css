@@ -3,6 +3,7 @@
 .sp-stats b { font-size: 1.6rem; line-height: 1.1; }
 .sp-stats span { font-size: 14px; color: var(--fg-2); }
 .sp-views { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 18px; }
+.sp-voteby[hidden] { display: none; }
 .sp-filters, .sp-filters-s { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .sp-filters { margin: 0 0 12px; }
 .sp-filters.sp-eatf { margin: 12px 0 10px; }
