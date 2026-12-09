@@ -318,7 +318,7 @@
     return '<a class="tp-soc" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer nofollow">' + esc(n[1]) + (n[0] === 'website' ? '' : ' <small>@' + esc(v.replace(/^@/, '')) + '</small>') + '</a>'; }).join(''); }
   function tiles(st) { var tile = function (b, l) { return '<div class="tile"><b>' + esc(b) + '</b><span class="lbl">' + esc(l) + '</span></div>'; };
     return '<div class="map-stats">' + tile(st.c, st.c === 1 ? 'country' : 'countries') + tile(st.ci, st.ci === 1 ? 'city' : 'cities') + tile(st.co, st.co === 1 ? 'continent' : 'continents') +
-      tile(dist(st.km), 'travelled') + tile(st.j, st.j === 1 ? 'journey' : 'journeys') + tile(st.t, st.t === 1 ? 'trip' : 'trips') + (st.y ? tile(st.y, 'travelling since') : '') + '</div>'; }
+      tile(dist(st.km), 'travelled') + tile(st.t, st.t === 1 ? 'trip' : 'trips') + (st.y ? tile(st.y, 'travelling since') : '') + '</div>'; }
   function badgeList(ids) { var on = BADGES.filter(function (b) { return ids.indexOf(b[0]) >= 0; }); return on.length ? '<div class="tp-badges">' + on.map(function (b) { return '<span class="tp-badge" title="' + esc(b[3]) + '"><span aria-hidden="true">' + b[1] + '</span> ' + esc(b[2]) + '</span>'; }).join('') + '</div>' : '<p class="small">No badges yet.</p>'; }
   function stamps(cc) { return cc.length ? '<div class="tp-stamps">' + cc.map(function (k) { return '<span class="tp-stamp" title="' + esc(countryName(k)) + '"><span aria-hidden="true">' + flag(k) + '</span> ' + esc(countryName(k)) + '</span>'; }).join('') + '</div>' : '<p class="small">No countries yet.</p>'; }
   var ptTab = 'trips';
