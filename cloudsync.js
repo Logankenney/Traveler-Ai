@@ -173,6 +173,7 @@
 
   TA.cloud = { syncNow: syncNow, status: function () { return { on: signedIn(), at: last.at, text: last.text || (signedIn() ? 'Your travel profiles and log are kept in your account.' : 'Sign in to keep your log in your account.'), error: last.err }; },
     shared: function () { return st.shared.slice(); }, checkInvites: checkInvites, assign: function (kind, id, who, role, on) { return rpc('ta_assign', { p_profile: pid(), p_kind: kind, p_id: id, who: who, p_role: role || 'traveler', p_on: on !== false }); },
+    unshare: function (tripId, handle) { return rpc('ta_trip_unshare', { p_profile: pid(), p_trip: tripId, h: String(handle).replace(/^@/, '') }); },
     share: function (tripId, handle, role) { return syncNow().then(function () { return rpc('ta_trip_share', { p_profile: pid(), p_trip: tripId, h: String(handle).replace(/^@/, ''), p_role: role || 'viewer' }); }); },
     sharedWithMe: function () { return rpc('ta_shared_with_me', { p_profile: pid() }); },
     tip: function () { return rpc('ta_my_tip', { p_profile: pid() }).then(function (r) { return Array.isArray(r) && r[0] && r[0].tip ? r[0] : null; }); },

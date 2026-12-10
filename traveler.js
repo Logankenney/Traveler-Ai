@@ -641,6 +641,9 @@
     },
     accepted: function (inviteId, handle) { var t = me(), v = t.invites.filter(function (x) { return x.id === inviteId; })[0]; if (!v) return false; v.status = 'accepted'; if (HANDLE.test(handle || '')) v.handle = handle; store('trip_invite_accept', { trip: v.tripId }); draw(); return true; },
     confirmed: function () { var s = confirmed(); return { journeys: s.journeys, km: Math.round(s.km), countries: Object.keys(s.countries).sort(), cities: Object.keys(s.cities).sort(), trips: s.trips.length, badges: earned(s).map(function (b) { return b[2]; }) }; },
+    // trip invites (Logan 2026-12-10 02:52Z): find a traveller by name or @handle
+    find: function (q) { q = String(q || '').replace(/^@/, '').slice(0, 80); if (!cloud.searchable()) return Promise.reject(new Error('Search is not on here. Enter their email.'));
+      return cloud.search(q, countriesNamed(q)).then(function (rows) { return (rows || []).map(function (x) { var c = readCard(x.card) || (HANDLE.test(x.handle) ? { h: x.handle } : null); return c && c.h !== me().handle ? { h: c.h, n: c.n || '' } : null; }).filter(Boolean); }); },
     units: units, setUnits: setUnits, dist: dist, countryOf: countryOf,
     holder: function () { var t = me(), s = confirmed(), hc = t.home ? countryOf(t.home) : null; return { handle: t.handle, name: t.name, emoji: t.emoji, home: t.home, homeCC: hc ? hc.code : '', since: s.first, countries: Object.keys(s.countries).length }; },
     stamps: { list: function () { return JSON.parse(JSON.stringify(me().stamps)); },

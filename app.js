@@ -215,10 +215,10 @@
   var INV = { waiting: ['Waiting to send', 'upcoming'], sending: ['Sending…', 'upcoming'], sent: ['Sent · not accepted yet', 'upcoming'], failed: ['Not sent', 'cancel'], joined: ['✓ Accepted', 'current'],
     expired: ['Expired · not accepted', 'cancel'], revoked: ['Withdrawn', 'cancel'] };
   function inviteRow(i) { var st = INV[i.status] || INV.waiting, TA = window.TravelerAi, out = !(TA.signedIn && TA.signedIn());
-    return '<li data-email="' + esc(i.email) + '"><span>' + esc(i.email) + '</span> <span class="pill ' + st[1] + '"' + (i.error ? ' title="' + esc(i.error) + '"' : '') + '>' + st[0] + '</span>' +
+    return '<li data-email="' + esc(i.email || '@' + i.handle) + '"><span>' + (i.handle && !i.email ? esc(i.name ? i.name + ' · ' : '') + '@' + esc(i.handle) : esc(i.email)) + '</span> <span class="pill ' + st[1] + '"' + (i.error ? ' title="' + esc(i.error) + '"' : '') + '>' + st[0] + '</span>' +
       (i.status === 'failed' && i.link ? ' <button type="button" class="link" data-invite-copy>Copy invite link</button>' : '') +
       ((i.status === 'failed' && !i.link) || i.status === 'expired' ? ' <button type="button" class="link" data-invite-retry>' + (i.status === 'expired' ? 'Send again' : 'Try again') + '</button>' : '') +
-      (i.status === 'waiting' && out && TA.account ? ' <button type="button" class="link" data-invite-signin>Sign in to send</button>' : '') +
+      (i.status === 'waiting' && out && TA.account && i.email ? ' <button type="button" class="link" data-invite-signin>Sign in to send</button>' : '') +
       ' <button type="button" class="link" data-invite-del>Remove</button></li>'; }
   function profileName() {
     var TV = window.TravelerAi.traveler, me = null; try { me = TV && TV.me ? TV.me() : null; } catch (e) { me = null; }
@@ -263,7 +263,7 @@
   var sendingWaiting = false, invitesAsked = 0;
   function sendWaiting() {
     var TA = window.TravelerAi; if (sendingWaiting || DEMO || !TA.sendInvite || !(TA.signedIn && TA.signedIn())) return;
-    var todo = []; db.trips.forEach(function (t) { (t.invites || []).forEach(function (i) { if (i.status === 'waiting' || i.status === 'sending') todo.push([t, i]); }); });
+    var todo = []; db.trips.forEach(function (t) { (t.invites || []).forEach(function (i) { if (i.email && (i.status === 'waiting' || i.status === 'sending')) todo.push([t, i]); }); });
     if (!todo.length) return; sendingWaiting = true;
     (function next() { var o = todo.shift(); if (!o) { sendingWaiting = false; save(); return; } sendInvite(o[0], o[1], function () { if (o[1].status !== 'sending') next(); }); })(); }
 
@@ -273,12 +273,12 @@
       field('name', 'Trip name', 'text', t.name, 'required maxlength="80" placeholder="e.g. Spring in Kyoto"') +
       field('origin', 'Start Location', 'text', t.origin || '', 'list="cities" maxlength="80" placeholder="Where the trip sets out from"') +
       '<div class="field" id="stops-field"' + ((t.stops || []).length ? '' : ' hidden') + '>Transiting cities<div id="stops">' + (t.stops || []).map(stopRow).join('') + '</div></div>' +
-      field('destination', 'Destination', 'text', t.destination, 'list="cities" maxlength="80"') +
+      field('destination', 'Destination', 'text', t.destination, 'list="cities" maxlength="80" placeholder="Last Stop"') +
       '<div class="loc-act"><span class="hint" id="stop-count"></span><button type="button" class="btn small ghost" id="add-stop">+ Location</button></div>' +
       '<div class="two">' + field('start', 'Starts', 'date', t.start) + field('end', 'Ends', 'date', t.end) + '</div>' +
-      '<div class="field">Invite friends to the trip<div class="invite-add"><input id="invite-email" type="email" maxlength="120" placeholder="friend@example.com" aria-label="Friend\'s email">' +
-        '<button type="button" class="btn small" id="invite-send">Invite</button></div><ul class="invites" id="invites">' + invites.map(inviteRow).join('') + '</ul>' +
-        '<span class="hint">Traveler Ai emails each invite the moment you press Invite, when you are signed in. Up to 20 a day. Signed out, it waits and goes once you sign in.</span></div>' +
+      // Logan 2026-12-10 02:52Z: find a traveller by name or @handle, email anyone not on Traveler Ai; no note under it
+      '<div class="field">Invite friends to the trip<div class="invite-add"><input id="invite-email" type="text" maxlength="120" placeholder="Name, @handle or email" aria-label="Friend\'s name, handle or email" autocomplete="off">' +
+        '<button type="button" class="btn small" id="invite-send">Invite</button></div><ul class="invites invite-found" id="invite-found"></ul><ul class="invites" id="invites">' + invites.map(inviteRow).join('') + '</ul></div>' +
       field('notes', 'Notes', 'textarea', t.notes),
       function (d) { if (!d.name) return 'Give the trip a name.'; if (d.start && d.end && d.end < d.start) return 'The trip ends before it starts.';
         var stops = Array.prototype.map.call($('#dlg-body').querySelectorAll('input[name="stop"]'), function (el) { return el.value.trim().slice(0, 80); }).filter(Boolean);
@@ -297,8 +297,25 @@
     box.addEventListener('dragover', function (e) { if (!dragRow) return; e.preventDefault(); var over = e.target.closest('.stop-row'); if (!over || over === dragRow) return; var r = over.getBoundingClientRect(); box.insertBefore(dragRow, e.clientY > r.top + r.height / 2 ? over.nextSibling : over); });
     box.addEventListener('dragend', function () { if (dragRow) dragRow.classList.remove('dragging'); dragRow = null; });
     recount();
+    function liveTrip() { var TA = window.TravelerAi; if (!(TA.signedIn && TA.signedIn())) return 'Sign in to add travellers on Traveler Ai.';
+      if (find('trips', t.id)) return ''; var nm = $('#dlg-body [name="name"]').value.trim(); if (!nm) return 'Give the trip a name first.';
+      var d = { id: t.id, currency: t.currency, notes: $('#dlg-body [name="notes"]').value, name: nm, origin: $('#dlg-body [name="origin"]').value.trim(), destination: $('#dlg-body [name="destination"]').value.trim(), start: $('#dlg-body [name="start"]').value, end: $('#dlg-body [name="end"]').value,
+        stops: Array.prototype.map.call(box.querySelectorAll('input'), function (el) { return el.value.trim(); }).filter(Boolean), invites: invites }; db.trips.push(d); save(); return ''; }
+    function addHandle(h, name) { if (invites.some(function (i) { return i.handle === h; })) return; var why = liveTrip(); if (why) { $('#dlg-err').textContent = why; return; }
+      if (invites.length >= MAX_INVITES) { $('#dlg-err').textContent = 'A trip can have up to ' + MAX_INVITES + ' invites.'; return; }
+      var inv = { email: '', handle: h, name: name || '', status: 'sending', invited: today(), profile: '' }; invites.push(inv); $('#invites').insertAdjacentHTML('beforeend', inviteRow(inv)); $('#invite-found').innerHTML = ''; $('#invite-email').value = '';
+      var rec = find('trips', t.id); if (rec) rec.invites = invites;
+      var paint = function () { var li = $('#invites') && $('#invites').querySelector('li[data-email="@' + h + '"]'); if (li) li.outerHTML = inviteRow(inv); if (find('trips', t.id)) save(); };
+      window.TravelerAi.cloud.share(t.id, h, 'viewer').then(function () { inv.status = 'joined'; paint(); }, function (e) { inv.status = 'failed'; inv.error = e && e.message || ''; paint(); }); }
+    function findPeople(q) { var TV = window.TravelerAi.traveler, out = $('#invite-found'); q = q.replace(/^@/, '').trim(); out.innerHTML = '';
+      if (q.length < 2) { $('#dlg-err').textContent = 'Type a name, @handle or email.'; return; }
+      if (!TV || !TV.find) { $('#dlg-err').textContent = 'Enter their email to invite them.'; return; }
+      $('#dlg-err').textContent = 'Searching…';
+      TV.find(q).then(function (rows) { $('#dlg-err').textContent = rows.length ? '' : 'No traveller found for "' + q + '". Enter their email to invite them to Traveler Ai.';
+        out.innerHTML = rows.slice(0, 6).map(function (r) { return '<li><span>' + esc(r.n ? r.n + ' · ' : '') + '@' + esc(r.h) + '</span> <button type="button" class="btn small ghost" data-invite-h="' + esc(r.h) + '" data-invite-n="' + esc(r.n || '') + '">Add</button></li>'; }).join(''); },
+        function (e) { $('#dlg-err').textContent = (e && e.message) || 'Search is not on here. Enter their email.'; }); }
     function addInvite() { var inp = $('#invite-email'), email = inp.value.trim().toLowerCase();
-      if (!EMAIL.test(email)) { $('#dlg-err').textContent = 'That email address does not look right.'; inp.focus(); return; }
+      if (!EMAIL.test(email)) { findPeople(inp.value); return; }
       if (invites.length >= MAX_INVITES) { $('#dlg-err').textContent = 'A trip can have up to ' + MAX_INVITES + ' invites.'; return; }
       $('#dlg-err').textContent = '';
       if (!invites.some(function (i) { return i.email === email; })) { invites.push({ email: email, status: 'waiting', invited: today(), profile: '' }); $('#invites').insertAdjacentHTML('beforeend', inviteRow(invites[invites.length - 1])); }
@@ -319,13 +336,16 @@
     if (nameIn) nameIn.addEventListener('change', function () { var TA = window.TravelerAi; if (!nameIn.value.trim() || !(TA.signedIn && TA.signedIn())) return;
       invites.filter(function (i) { return i.status === 'waiting'; }).forEach(function (i) { $('#invite-email').value = i.email; addInvite(); }); });
     $('#invite-send').addEventListener('click', addInvite);
+    $('#invite-found').addEventListener('click', function (e) { var b = e.target.closest('[data-invite-h]'); if (b) addHandle(b.getAttribute('data-invite-h'), b.getAttribute('data-invite-n')); });
     $('#invite-email').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addInvite(); } });
-    $('#invites').addEventListener('click', function (e) { var li0 = e.target.closest('li'), em0 = li0 && li0.getAttribute('data-email'), i0 = invites.filter(function (i) { return i.email === em0; })[0];
+    $('#invites').addEventListener('click', function (e) { var li0 = e.target.closest('li'), em0 = li0 && li0.getAttribute('data-email'), i0 = invites.filter(function (i) { return (i.email || '@' + i.handle) === em0; })[0];
       if (e.target.closest('[data-invite-signin]')) { if (window.TravelerAi.account) window.TravelerAi.account.signIn(); return; }
-      if (e.target.closest('[data-invite-retry]') && i0) { $('#invite-email').value = i0.email; addInvite(); return; }
+      if (e.target.closest('[data-invite-retry]') && i0) { if (!i0.email && i0.handle) { invites = invites.filter(function (i) { return i !== i0; }); li0.remove(); addHandle(i0.handle, i0.name); return; } $('#invite-email').value = i0.email; addInvite(); return; }
       if (e.target.closest('[data-invite-copy]') && i0 && i0.link) { var cb = navigator.clipboard; (cb ? cb.writeText(i0.link) : Promise.reject()).then(function () { e.target.textContent = 'Copied'; }, function () { window.prompt('Copy the invite link', i0.link); }); return; }
       var b = e.target.closest('[data-invite-del]'); if (!b) return; var li = b.closest('li'), em = li.getAttribute('data-email');
-      invites = invites.filter(function (i) { return i.email !== em; }); li.remove(); }); }
+      var gone = invites.filter(function (i) { return (i.email || '@' + i.handle) === em; })[0];
+      if (gone && gone.handle && gone.status === 'joined' && window.TravelerAi.cloud && window.TravelerAi.cloud.unshare) window.TravelerAi.cloud.unshare(t.id, gone.handle).then(null, function () { });
+      invites = invites.filter(function (i) { return (i.email || '@' + i.handle) !== em; }); li.remove(); }); }
 
   // Where a trip is made (Logan 01:45Z: "assign Main Currency based on ip location of creation of Trip"). If the person
   var locale = (function () {
