@@ -403,7 +403,7 @@
     var c = viewAs === 'me' ? null : card(viewAs);
     var head = '<div class="tp-bar"><div class="tp-tools">' +
       '<label class="small">See it as <select data-tp="view">' + [['me', 'Me'], ['friends', 'A friend'], ['public', 'The public']].map(function (o) { return '<option value="' + o[0] + '"' + (viewAs === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
-      '<span class="tp-units" role="group" aria-label="Distance units"><button type="button" data-tp="units" data-u="mi" aria-pressed="' + (u === 'mi') + '">mi</button><button type="button" data-tp="units" data-u="km" aria-pressed="' + (u === 'km') + '">km</button></span></div>' + subNav() + '</div>';
+      '</div>' + subNav() + '</div>';   // mi/km lives in Settings only (Logan 2026-12-09 11:34Z: "move this from profile page tp settings")
     if (c) { root.innerHTML = head + '<div class="tp-card tp-preview">' + cardHtml(c) + '</div><p class="small">This is what ' + (viewAs === 'public' ? 'anyone with your card link' : 'a friend') + ' sees. Change it under Privacy.</p>'; return; }
     var mineCard = { h: t.handle, n: t.name, e: t.emoji, b: t.bio, hc: t.home, s: t.socials,
       st: { j: s.journeys, km: Math.round(s.km), t: s.trips.length, c: Object.keys(s.countries).length, ci: Object.keys(s.cities).length, co: Object.keys(s.continents).length, y: s.first },
