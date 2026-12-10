@@ -155,8 +155,25 @@
     }, function () { });
   }
 
+  // Logan 2026-12-10 02:52Z: a friend invite emailed to someone not on Traveler Ai yet; signing in makes you friends
+  function friendFromLink() {
+    var m = /^#friend-invite\/([0-9a-f]{48})$/.exec(location.hash); var tok = m ? m[1] : sessionStorage.getItem('ta.finvite');
+    if (!tok) return; if (m) { sessionStorage.setItem('ta.finvite', tok); history.replaceState(null, '', location.pathname + location.search + '#traveler/friends'); }
+    A.call('/rest/v1/rpc/ta_friend_invite_peek', { method: 'POST', body: { token: tok } }).then(function (d) {
+      if (!d) { sessionStorage.removeItem('ta.finvite'); return; }
+      var body = '<p>' + esc(d.from) + (d.handle ? ' (@' + esc(d.handle) + ')' : '') + ' wants to be friends on Traveler Ai.</p>' +
+        (d.status !== 'pending' ? '<p class="small">This invite is ' + esc(d.status) + '.</p>' : signedIn() ? '<p class="small">Accepting makes you friends, for your profile in use.</p>' : '<p class="small">Create a free account or sign in to accept. The invite waits for you.</p>');
+      X().openDialog('Friend invite', body, function () {
+        if (d.status !== 'pending') { sessionStorage.removeItem('ta.finvite'); return; }
+        if (!signedIn()) { (A.signUp || A.signIn)(); return; }
+        rpc('ta_friend_invite_accept', { token: tok, p_profile: pid() }).then(function () { sessionStorage.removeItem('ta.finvite'); X().say && X().say('You are now friends' + (d.handle ? ' with @' + d.handle : '') + '.'); return syncNow(); }, function (e) { X().say && X().say(e.message); });
+      });
+    }, function () { });
+  }
+
   TA.cloud = { syncNow: syncNow, status: function () { return { on: signedIn(), at: last.at, text: last.text || (signedIn() ? 'Your travel profiles and log are kept in your account.' : 'Sign in to keep your log in your account.'), error: last.err }; },
     shared: function () { return st.shared.slice(); }, checkInvites: checkInvites, assign: function (kind, id, who, role, on) { return rpc('ta_assign', { p_profile: pid(), p_kind: kind, p_id: id, who: who, p_role: role || 'traveler', p_on: on !== false }); },
+    unshare: function (tripId, handle) { return rpc('ta_trip_unshare', { p_profile: pid(), p_trip: tripId, h: String(handle).replace(/^@/, '') }); },
     share: function (tripId, handle, role) { return syncNow().then(function () { return rpc('ta_trip_share', { p_profile: pid(), p_trip: tripId, h: String(handle).replace(/^@/, ''), p_role: role || 'viewer' }); }); },
     sharedWithMe: function () { return rpc('ta_shared_with_me', { p_profile: pid() }); },
     tip: function () { return rpc('ta_my_tip', { p_profile: pid() }).then(function (r) { return Array.isArray(r) && r[0] && r[0].tip ? r[0] : null; }); },
@@ -169,10 +186,10 @@
     balances: function (tripId, o) { o = o || {}; return syncNow().catch(function () {}).then(function () { return rpc('ta_trip_balances', { p_profile: o.profile || pid(), p_trip: tripId, p_owner: o.owner || null }); }); },
     forget: function () { st = { v: 1, by: {}, shared: [] }; try { localStorage.removeItem(KEY); } catch (e) { } paintShared(); } };
   TA.hooks.push(function () { paintShared(); later(); });
-  A.onChange.push(function (on) { if (on) { syncNow().catch(function () {}); inviteFromLink(); } });
-  window.addEventListener('hashchange', inviteFromLink);
+  A.onChange.push(function (on) { if (on) { syncNow().catch(function () {}); inviteFromLink(); friendFromLink(); } });
+  window.addEventListener('hashchange', inviteFromLink); window.addEventListener('hashchange', friendFromLink);
   window.addEventListener('online', function () { later(500); });
   window.addEventListener('ta:trip-saved', function () { later(200); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') later(800); });
-  if (signedIn()) later(300); paintShared(); inviteFromLink();
+  if (signedIn()) later(300); paintShared(); inviteFromLink(); friendFromLink();
 })();

@@ -664,6 +664,8 @@
     if (!fm.el) { fm.el = document.createElement('div'); fm.el.className = 'sp-map-c'; }
     if (fm.el.parentNode !== slot) { slot.textContent = ''; slot.appendChild(fm.el); }
     if (!fm.map) { try { fm.map = new fm.ml.Map({ container: fm.el, style: 'https://tiles.openfreemap.org/styles/positron', center: [c[2], c[1]], zoom: 13, attributionControl: { compact: true } });
+        // Logan 2026-12-10 02:54Z "remove red box": the map credit folds to its i button; OpenStreetMap's licence needs it one tap away
+        fm.map.once('load', function () { var at = fm.el.querySelector('.maplibregl-ctrl-attrib'); if (at) at.classList.remove('maplibregl-compact-show'); });
         fm.map.on('click', function (ev) { if (!pending) return; var ll = [Math.round(ev.lngLat.lat * 1e5) / 1e5, Math.round(ev.lngLat.lng * 1e5) / 1e5];
           if (pending.pinFor) { var pi = X().db.items.filter(function (q) { return q.id === pending.pinFor; })[0]; pending.pinFor = ''; if (pi) { pi.lat = ll[0]; pi.lon = ll[1]; keepDraft(); return done(); } }
           pending.pin = ll;

@@ -687,3 +687,5 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .tm-toast { position: absolute; z-index: 7; left: 50%; bottom: 18px; transform: translate(-50%, 16px) scale(.9); opacity: 0; pointer-events: none; max-width: calc(100% - 120px);
   background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; border-radius: 99px; padding: 9px 18px; box-shadow: 0 10px 26px rgba(160, 48, 143, .35); transition: opacity .25s, transform .35s cubic-bezier(.2, 1.4, .4, 1); }
 .tm-toast.on { opacity: 1; transform: translate(-50%, 0); }
+.tb-packed { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; white-space: nowrap; align-self: center; } .k-packing:has(.tb-packed input:checked) .title { text-decoration: line-through; opacity: .6; }
+.pack-wx { margin: 12px 0; } .pack-wx .checks li { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
