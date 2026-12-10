@@ -273,7 +273,7 @@
       field('name', 'Trip name', 'text', t.name, 'required maxlength="80" placeholder="e.g. Spring in Kyoto"') +
       field('origin', 'Start Location', 'text', t.origin || '', 'list="cities" maxlength="80" placeholder="Where the trip sets out from"') +
       '<div class="field" id="stops-field"' + ((t.stops || []).length ? '' : ' hidden') + '>Transiting cities<div id="stops">' + (t.stops || []).map(stopRow).join('') + '</div></div>' +
-      field('destination', 'Final Destination', 'text', t.destination, 'list="cities" maxlength="80"') +
+      field('destination', 'Destination', 'text', t.destination, 'list="cities" maxlength="80"') +
       '<div class="loc-act"><span class="hint" id="stop-count"></span><button type="button" class="btn small ghost" id="add-stop">+ Location</button></div>' +
       '<div class="two">' + field('start', 'Starts', 'date', t.start) + field('end', 'Ends', 'date', t.end) + '</div>' +
       '<div class="field">Invite friends to the trip<div class="invite-add"><input id="invite-email" type="email" maxlength="120" placeholder="friend@example.com" aria-label="Friend\'s email">' +
