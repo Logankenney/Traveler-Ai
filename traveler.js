@@ -419,7 +419,8 @@
       (TA.papers && TA.papers.summary ? TA.papers.summary() : '') +
       (next.length ? '<p class="small tp-next">Next badges: ' + next.map(function (b) { return b[1] + ' ' + esc(b[2]) + ' (' + esc(b[3]) + ')'; }).join(' · ') + '</p>' : '') +
       '<div class="acts tp-acts">' +
-      '<button type="button" class="btn small ghost" data-tp="export" title="Download this profile’s travel log"><span aria-hidden="true">⤓</span> Export</button></div>';
+      '<button type="button" class="btn small ghost" data-tp="export" title="Download this profile’s travel log"><span aria-hidden="true">⤓</span> Export</button>' +
+      '<button type="button" class="btn small ghost" data-tp="archived" title="What you removed from this profile’s log, ready to restore"><span aria-hidden="true">🗄</span> Archived</button></div>';
     root.innerHTML = h;
   }
 
@@ -551,6 +552,7 @@
     else if (a === 'acct-edit') { var re = rList().filter(function (r) { return r.id === b.dataset.id; })[0]; if (re) acctDialog(re.kind, re); }
     else if (a === 'acct-arch') { var ra = rList().filter(function (r) { return r.id === b.dataset.id; })[0]; if (ra) { ra.archived = !ra.archived; ra.at = rNow(); ra.by = pid(); rSave(); rPush([ra]).catch(function () { }); } }
     else if (a === 'acct-show') { rArch = !rArch; draw(); }
+    else if (a === 'archived') { if (X().archiveDialog) X().archiveDialog(); }
     else if (a === 'export') { var x = document.getElementById('export-open'); if (x) x.click(); }
     else if (a === 'units') setUnits(b.dataset.u);
     else if (a === 'theme') { if (window.TA_THEME) { window.TA_THEME.set(b.dataset.v); t.theme = b.dataset.v; store('traveler_theme', { theme: b.dataset.v }); draw(); } }

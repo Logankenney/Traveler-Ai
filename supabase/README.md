@@ -34,3 +34,4 @@ Rules kept by the database, not the page:
 
 Test locally with plain PostgreSQL: load `tests/local-stand-in.sql`, then the migrations (all but the avatars one), then
 `tests/rules-test.sql`, which signs in as six travellers and tries what each must and must not be able to do.
+`tests/invite-guard-test.sql` (on a fresh database) checks the invite email limits, the stop link and the signed-in Google gate.

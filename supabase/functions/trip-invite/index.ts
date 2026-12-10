@@ -15,6 +15,8 @@ function cors(origin: string | null) {
 }
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const clip = (s: unknown, n: number) => String(s ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, n);
+// names in an invite never carry a web address: anything that looks like a link or a domain is taken out
+const plain = (s: unknown, n: number) => clip(String(s ?? '').replace(/\b(?:https?:\/\/|www\.)\S*/gi, '').replace(/\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,24}\b\S*/gi, '').replace(/\s{2,}/g, ' '), n);
 
 Deno.serve(async (req) => {
   const h = cors(req.headers.get('Origin'));
@@ -37,18 +39,21 @@ Deno.serve(async (req) => {
 
   const key = Deno.env.get('RESEND_API_KEY');
   if (!key) return reply({ id: invite_id, link: SITE + '#invite/' + token, sent: false, message: 'Email is not set up yet: send the link yourself.' });
-  const from = clip(b.from, 40) || 'A friend', trip = clip(b.trip, 80) || 'a trip';
-  const route = Array.isArray(b.route) ? (b.route as unknown[]).slice(0, 8).map((x) => clip(x, 40)).filter(Boolean).join(' → ') : '';
-  const when = [clip(b.starts, 10), clip(b.ends, 10)].filter(Boolean).join(' to ');
-  const link = SITE + '#invite/' + token;
+  // the sender's name, the trip and where it goes come from the database, never from what the browser sent
+  const { data: card } = await sb.rpc('ta_invite_peek', { token });
+  const c = (card ?? {}) as Record<string, unknown>;
+  const from = plain(c.from, 40) || 'A friend', trip = plain(c.trip, 80) || 'a trip', route = plain(c.destination, 80);
+  const when = /^\d{4}-\d{2}$/.test(String(c.month ?? '')) ? new Date(String(c.month) + '-15T00:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
+  const link = SITE + '#invite/' + token, stop = SITE + '#invite-stop/' + token;
   const html = `<div style="font-family:system-ui,sans-serif;max-width:520px;margin:auto;color:#1d1622">
     <h2 style="margin:0 0 8px">${esc(from)} invited you to ${esc(trip)}</h2>
     ${route ? `<p style="margin:0 0 4px">${esc(route)}</p>` : ''}${when ? `<p style="margin:0 0 12px;color:#555">${esc(when)}</p>` : ''}
     <p><a href="${esc(link)}" style="display:inline-block;background:#1f5fae;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none">See the trip and join</a></p>
-    <p style="font-size:12px;color:#777">Traveler Ai sent this once because ${esc(from)} asked. The link works for 30 days. If you did not expect it, ignore it.</p></div>`;
-  const text = `${from} invited you to ${trip}${route ? ' (' + route + ')' : ''}${when ? ', ' + when : ''}.\nSee the trip and join: ${link}\nThe link works for 30 days.`;
+    <p style="font-size:12px;color:#777">Traveler Ai sent this once because ${esc(from)} asked. The link works for 30 days. If you did not expect it, ignore it, or <a href="${esc(stop)}" style="color:#777">stop these emails</a>.</p></div>`;
+  const text = `${from} invited you to ${trip}${route ? ' (' + route + ')' : ''}${when ? ', ' + when : ''}.\nSee the trip and join: ${link}\nThe link works for 30 days.\nStop these emails: ${stop}`;
   const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: FROM, to: [email], subject: `${from} invited you to ${trip} on Traveler Ai`, html, text }) });
+    body: JSON.stringify({ from: FROM, to: [email], subject: `${from} invited you to ${trip} on Traveler Ai`, html, text,
+      headers: { 'List-Unsubscribe': `<${stop}>` } }) });
   if (!r.ok) return reply({ id: invite_id, link, sent: false, message: 'The email could not be sent; share the link instead.' }, 502);
   await sb.rpc('ta_invite_sent', { p_id: invite_id });
   return reply({ id: invite_id, sent: true });

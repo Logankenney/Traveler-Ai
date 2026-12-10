@@ -26,7 +26,8 @@
         if (!r.mine) { var k = r.owner + '|' + r.profile_id + '|' + r.kind + '|' + r.id; if (r.deleted) delete shared[k]; else shared[k] = { owner: r.owner, profile_id: r.profile_id, kind: r.kind, id: r.id, rec: r.rec, role: r.role }; return; }
         if (r.profile_id !== p || KINDS.indexOf(r.kind) < 0 || !Array.isArray(db[r.kind])) return;
         var list = db[r.kind], i = -1; list.some(function (x, j) { if (x.id === r.id) { i = j; return true; } return false; });
-        if (r.deleted) { if (i >= 0) { list.splice(i, 1); n++; } delete me.sent[r.kind + ':' + r.id]; return; }
+        if (r.deleted) { if (i >= 0) { list.splice(i, 1); n++; } delete me.sent[r.kind + ':' + r.id];
+          db.archive = db.archive || []; if (r.rec && r.kind !== 'settings' && !db.archive.some(function (a) { return a.archivedFrom === r.kind && a.id === r.id; })) { var c = JSON.parse(JSON.stringify(r.rec)); c.archivedFrom = r.kind; c.archivedAt = r.updated || new Date().toISOString(); db.archive.push(c); n++; } return; }
         var local = i >= 0 ? list[i] : null;
         if (local && local.updated && r.rec.updated && String(local.updated) > String(r.rec.updated)) return;
         var rec = r.rec; if (local && r.kind === 'trips' && local.invites) rec.invites = local.invites;
@@ -139,6 +140,12 @@
     list.parentNode.insertBefore(box, list);
   }
 
+  // "Stop these emails" in an invite: puts the address on the do-not-email list, no sign-in needed
+  function stopFromLink() { var m = /^#invite-stop\/([0-9a-f]{48})$/.exec(location.hash); if (!m) return;
+    history.replaceState(null, '', location.pathname + location.search + '#features'); window.dispatchEvent(new Event('hashchange'));
+    var x = X(), tell = function (t) { x.openDialog('Invite emails', '<p>' + x.esc(t) + '</p>', function () { return null; }); var ok = document.getElementById('dlg-ok'); if (ok) ok.textContent = 'OK'; };
+    A.call('/rest/v1/rpc/ta_invite_stop', { method: 'POST', body: { token: m[1] } }).then(function (ok) {
+      tell(ok ? 'Done. Traveler Ai will not send invite emails to your address again.' : 'That link has expired or is not right, so nothing changed.'); }, function () { tell('That did not go through. Please try the link again later.'); }); }
   function inviteFromLink() {
     var m = /^#invite\/([0-9a-f]{48})$/.exec(location.hash); var tok = m ? m[1] : sessionStorage.getItem('ta.invite');
     if (!tok) return; if (m) { sessionStorage.setItem('ta.invite', tok); history.replaceState(null, '', location.pathname + location.search + '#app/trips'); }
@@ -187,9 +194,9 @@
     forget: function () { st = { v: 1, by: {}, shared: [] }; try { localStorage.removeItem(KEY); } catch (e) { } paintShared(); } };
   TA.hooks.push(function () { paintShared(); later(); });
   A.onChange.push(function (on) { if (on) { syncNow().catch(function () {}); inviteFromLink(); friendFromLink(); } });
-  window.addEventListener('hashchange', inviteFromLink); window.addEventListener('hashchange', friendFromLink);
+  window.addEventListener('hashchange', inviteFromLink); window.addEventListener('hashchange', friendFromLink); window.addEventListener('hashchange', stopFromLink);
   window.addEventListener('online', function () { later(500); });
   window.addEventListener('ta:trip-saved', function () { later(200); });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') later(800); });
-  if (signedIn()) later(300); paintShared(); inviteFromLink(); friendFromLink();
+  if (signedIn()) later(300); paintShared(); stopFromLink(); inviteFromLink(); friendFromLink();
 })();
