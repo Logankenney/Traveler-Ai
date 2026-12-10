@@ -151,6 +151,8 @@
               ((s.flags || []).length ? '<br>' + s.flags.map(function (f) { return '<span class="tb-flag">' + e(f) + '</span>'; }).join(' ') : '') +
               (s.notes ? '<br><span class="meta">' + e(s.notes) + '</span>' : '') +
               (app && s.role ? '<br><span class="tb-role">Travel team: ' + e(s.role) + '</span>' : '') + '</div>' +
+              // Logan 2026-12-10 03:10Z: tick a packing step off as packed
+              (s.kind === 'packing' && s.ref && s.ref.list === 'checks' ? '<label class="tb-packed"><input type="checkbox" data-packed="' + e(s.ref.id) + '"' + (s.done ? ' checked' : '') + '> Packed</label>' : '') +
               (s.ref && s.ref.list === 'legs' ? '<span class="acts"><a class="btn small ghost" href="#journey/' + encodeURIComponent(s.ref.id) + '">Page</a><button class="btn small ghost" data-play="' + e(s.ref.id) + '">Show on map</button></span>' : '') + '</li>'; }).join('') + '</ul>' : '') + '</li>'; }).join('') + '</ol>' +
       (b.source === 'log' ? '' : '<p class="small">Steps from the trip planner.</p>');
     root.innerHTML = html;
@@ -195,6 +197,8 @@
 
   function route() { var h = location.hash.match(/^#trip\/([^/]+)/); if (h) { kindFilter = 'all'; subFilter = ''; show(decodeURIComponent(h[1])); } }
   window.addEventListener('hashchange', route);
+  root.addEventListener('change', function (ev) { var el = ev.target; if (!el.dataset || !el.dataset.packed || !cur) return; var x = TA.ext(), c = x.db.checks.filter(function (k) { return k.id === el.dataset.packed; })[0];
+    if (c) { c.done = el.checked; x.save(); show(cur.trip.id); } });
   root.addEventListener('click', function (ev) { var bt = ev.target.closest('button'); if (!bt || !cur) return;
     if (bt.dataset.kind) { kindFilter = bt.dataset.kind; show(cur.trip.id); }
     if (bt.dataset.sub) { subFilter = subFilter === bt.dataset.sub ? '' : bt.dataset.sub; show(cur.trip.id); }

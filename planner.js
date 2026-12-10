@@ -160,15 +160,37 @@
     if (kinds.restaurant || kinds.bar) add('Clothes', 'One smarter outfit for dinner');
     if (kinds.bar) add('Documents', 'ID for bars');
     if (ms.walk || ms.bicycle) { add('Health', 'Sunscreen'); add('Day bag', 'Refillable water bottle'); }
+    weatherPack(t).items.forEach(function (w) { add(w[0], w[1]); });
     return out; }
+  // Logan 2026-12-10 03:10Z: packing suggestions from the forecast (Open-Meteo; typical weather past the 16-day forecast)
+  function weatherPack(t) { var x = X(), W = TA.weather, sp = span(t), out = [], seen = 0, typical = false, lo = null, hi = null, wet = 0, snow = 0, n = 0;
+    if (!W || !W.allowed() || !sp) return { items: out, seen: 0, typical: false };
+    var ds = days(t).slice(0, 30); if (!ds.length) return { items: out, seen: 0, typical: false };
+    ds.forEach(function (d) { var pl = x.place(d.where || t.destination || ''); if (!pl) return; n++; var w = W.day(pl[1], pl[2], d.date); if (!w) return; seen++; if (w.typical) typical = true;
+      var c = function (v) { return w.unit === '°F' ? (v - 32) * 5 / 9 : v; }; lo = lo == null ? c(w.lo) : Math.min(lo, c(w.lo)); hi = hi == null ? c(w.hi) : Math.max(hi, c(w.hi));
+      if ((w.rain != null && w.rain >= 40) || (w.wet != null && w.wet >= 30) || /Rain|Drizzle|Showers|Thunder/.test(w.word)) wet++; if (/Snow/.test(w.word)) snow++; });
+    if (!seen) return { items: out, seen: 0, need: n, typical: false };
+    var add = function (text, why) { out.push(['For the weather', text, why]); };
+    if (lo < 5) add('Warm coat, hat and gloves', 'lows near freezing');
+    else if (lo < 13) add('A warm layer (sweater or fleece)', 'cool mornings and evenings');
+    if (hi >= 28) { add('Light, breathable clothes', 'hot days'); add('Sunscreen and sunglasses', 'strong sun'); add('A sun hat', 'hot days'); }
+    if (wet) { add('Rain jacket or compact umbrella', wet + ' day' + (wet === 1 ? '' : 's') + ' with rain likely'); add('Shoes that cope with wet streets', 'rain likely'); }
+    if (snow) add('Waterproof boots with grip', 'snow likely');
+    return { items: out, seen: seen, need: n, typical: typical }; }
   function checksOf(t) { return X().db.checks.filter(function (c) { return c.tripId === t.id; }); }
+  function weatherHtml(t, cs) { var x = X(), esc = x.esc, wp = weatherPack(t), have = cs.map(function (c) { return c.text.toLowerCase(); }), left = wp.items.filter(function (w) { return have.indexOf(w[1].toLowerCase()) < 0; });
+    if (!wp.seen) return TA.weather && TA.weather.allowed() && wp.need ? '<p class="small pack-wx">Checking the weather for this trip…</p>' : '';
+    return '<div class="pack-wx"><h4>For the weather</h4><p class="small">' + (wp.typical ? 'From the usual weather on these dates in past years; the forecast takes over 16 days ahead.' : 'From the forecast for your trip days.') + '</p>' +
+      (left.length ? '<ul class="checks">' + left.map(function (w) { return '<li class="info"><span>' + esc(w[1]) + ' <span class="small">(' + esc(w[2]) + ')</span></span> <button type="button" class="btn small ghost" data-wx-add="' + esc(w[1]) + '">Add</button></li>'; }).join('') + '</ul>' +
+        (left.length > 1 ? '<p><button type="button" class="btn small ghost" data-act="pack-wx-all">Add all</button></p>' : '') : '<p class="small">' + (wp.items.length ? 'Everything the weather calls for is on your list.' : 'Nothing extra needed for the weather.') + '</p>') + '</div>'; }
   function renderPack(t) { var x = X(), esc = x.esc, cs = checksOf(t);
-    if (!cs.length) return '<p>Make a packing list from this trip: its modes of travel, the nights, the countries (plugs and cash) and what you plan to do.</p><p><button class="btn small" data-act="pack-make">Make my packing list</button></p>';
+    if (!cs.length) return '<p>Make a packing list from this trip: its modes of travel, the nights, the countries (plugs and cash), the weather and what you plan to do.</p><p><button class="btn small" data-act="pack-make">Make my packing list</button></p>' + weatherHtml(t, cs);
     var done = cs.filter(function (c) { return c.done; }).length, groups = {};
     cs.forEach(function (c) { (groups[c.group || 'Other'] = groups[c.group || 'Other'] || []).push(c); });
     return '<div class="meter" role="meter" aria-valuemin="0" aria-valuemax="' + cs.length + '" aria-valuenow="' + done + '" aria-label="Packed"><span style="width:' + (100 * done / cs.length).toFixed(1) + '%"></span></div><p class="small">' + done + ' of ' + cs.length + ' packed.</p>' +
       Object.keys(groups).map(function (g) { return '<fieldset class="pack"><legend>' + esc(g) + '</legend>' + groups[g].map(function (c) {
         return '<label class="tick"><input type="checkbox" data-check="' + esc(c.id) + '"' + (c.done ? ' checked' : '') + '> <span>' + esc(c.text) + '</span><button type="button" class="link" data-uncheck="' + esc(c.id) + '" aria-label="Remove ' + esc(c.text) + '">×</button></label>'; }).join('') + '</fieldset>'; }).join('') +
+      weatherHtml(t, cs) +
       '<form class="inline-form" data-form="pack-add"><label class="field wide">Add to the list<input name="text" maxlength="100" placeholder="e.g. Snorkel"></label><button class="btn small">Add</button></form>' +
       '<p><button class="btn small ghost" data-act="pack-make">Add anything new from the trip</button> <button class="btn small ghost" data-act="pack-reset">Untick all</button></p>'; }
 
@@ -235,6 +257,7 @@
       '<div class="plan-body" id="plan-body">' + body + '</div>'; }
 
   function commit() { X().save(); X().render(); }
+  window.addEventListener('ta:weather', function () { if (section === 'pack' && root.offsetParent) render(); });
   root.addEventListener('change', function (e) { var x = X(), t = tripOf(sel), el = e.target;
     if (el.id === 'plan-trip') { sel = el.value; render(); return; }
     if (el.dataset.check) { var c = x.db.checks.filter(function (k) { return k.id === el.dataset.check; })[0]; if (c) { c.done = el.checked; commit(); } return; }
@@ -252,11 +275,14 @@
     if (b.dataset.sec === 'itinerary' && TA.spots && t) { location.hash = '#plan/' + encodeURIComponent(t.id); return; }
     if (b.dataset.sec) { section = b.dataset.sec; render(); return; }
     if (!t) return;
+    if (b.dataset.wxAdd) { if (!checksOf(t).some(function (c) { return c.text.toLowerCase() === b.dataset.wxAdd.toLowerCase(); })) x.db.checks.push({ id: x.uid(), tripId: t.id, text: b.dataset.wxAdd.slice(0, 100), group: 'For the weather', done: false }); commit(); return; }
     if (b.dataset.uncheck) { x.db.checks = x.db.checks.filter(function (c) { return c.id !== b.dataset.uncheck; }); commit(); return; }
     var act = b.dataset.act;
     if (act === 'pack-make') { var have = checksOf(t).map(function (c) { return c.text.toLowerCase(); }), n = 0;
       packFor(t).forEach(function (p) { if (have.indexOf(p[1].toLowerCase()) < 0) { x.db.checks.push({ id: x.uid(), tripId: t.id, text: p[1], group: p[0], done: false }); n++; } }); commit(); }
     else if (act === 'reminders') { TA.tab('tab-reminders'); }
+    else if (act === 'pack-wx-all') { var have2 = checksOf(t).map(function (c) { return c.text.toLowerCase(); });
+      weatherPack(t).items.forEach(function (w) { if (have2.indexOf(w[1].toLowerCase()) < 0) x.db.checks.push({ id: x.uid(), tripId: t.id, text: w[1], group: w[0], done: false }); }); commit(); }
     else if (act === 'pack-reset') { checksOf(t).forEach(function (c) { c.done = false; }); commit(); }
     else if (act === 'ics') { var ev = tripEvents(t); if (TA.docs) ev = ev.concat(TA.docs.events(t)); x.download((t.name || 'trip').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.ics', ics(ev, t.name), 'text/calendar'); }
     else if (act === 'copy') { var txt = itineraryText(t); if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy as text'; }, 1500); }, function () { x.download('itinerary.txt', txt, 'text/plain'); }); else x.download('itinerary.txt', txt, 'text/plain'); }
