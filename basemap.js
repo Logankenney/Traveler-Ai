@@ -65,7 +65,7 @@
     cv.parentNode.insertBefore(box, cv.nextSibling);
     map = new ml.Map({ container: box, style: url(look), transformStyle: earth, center: [0, 25], zoom: 1.2, attributionControl: false, dragRotate: false,
       pitchWithRotate: false, touchPitch: false, keyboard: false, fadeDuration: 150, maxPitch: 60, renderWorldCopies: true, cooperativeGestures: false, minZoom: 0, controls: false, credit: 'left' });
-    if (!flatMode) { map.touchZoomRotate.disableRotation(); map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-left');
+    if (!flatMode) { map.touchZoomRotate.disableRotation(); map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-left'); map.once('load', function () { var at = box.querySelector('.maplibregl-ctrl-attrib'); if (at) at.classList.remove('maplibregl-compact-show'); });
       var lost = 0; map.on('webglcontextlost', function () { clearTimeout(lost); lost = setTimeout(off, 2500); }); map.on('webglcontextrestored', function () { clearTimeout(lost); }); }
     var wait = function () { timer = setTimeout(function () { if (ready) return; if (document.hidden) return wait(); if (map && map.isStyleLoaded && map.isStyleLoaded()) go(); else off(); }, 30000); };
     wait();

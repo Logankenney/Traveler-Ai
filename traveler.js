@@ -309,7 +309,7 @@
   }
 
   // ---- the page ---------------------------------------------------------------------------------------------------
-  var viewAs = 'me', shown = null, tab = 'profile', sugg = null, found = null, findMsg = '', lastQ = '';
+  var viewAs = 'me', shown = null, tab = 'profile', sugg = null, found = null, findMsg = '', lastQ = '', invMsg = '';
   function lvl(id) { return LEVELS.filter(function (l) { return l.id === id; })[0] || LEVELS[2]; }
   function flag(cc) { var P = window.TA_PLACES; return P && P.flag ? P.flag(cc) : cc; }
   function countryName(cc) { var P = window.TA_PLACES, k = P && P.COUNTRY && P.COUNTRY[cc]; return k ? k[0] : cc; }
@@ -474,6 +474,9 @@
     var h0 = '<h2 id="traveler-h">Friends</h2>' +
       '<form class="tp-find" data-tp-form="find"><input type="search" name="q" maxlength="2000" spellcheck="false" autocomplete="off" list="tp-find-list" value="' + esc(lastQ) + '" aria-label="Search a friend"><datalist id="tp-find-list"></datalist><button type="submit" class="btn small">Search</button></form>' +
       (findMsg ? '<p class="small" role="status">' + esc(findMsg) + '</p>' : '') +
+      // Logan 2026-12-10 02:52Z: invite by email a friend who is not on Traveler Ai yet
+      '<p class="small tp-einv">Not on Traveler Ai yet? Invite them by email.</p><form class="tp-find" data-tp-form="einvite"><input type="email" name="email" maxlength="254" autocomplete="email" aria-label="Invite a friend by email" required><button type="submit" class="btn small ghost">Send invite</button></form>' +
+      (invMsg ? '<p class="small" role="status">' + esc(invMsg) + '</p>' : '') +
       (found && found.length ? '<div class="list">' + found.map(function (r) { var c = r.c; return personRow(c, known[c.h] ? '<span class="pill current">Added</span>' : !cloud.ready() ? '<span class="small">Sign in to add</span>' : '<button type="button" class="btn small" data-tp="request" data-h="' + esc(c.h) + '">Add friend</button>', s, r.why); }).join('') + '</div>' : '') +
       (mine ? '<details class="tp-mylink"><summary>Send your card link</summary><p class="small">It shows the parts you set to Public and Friends.</p><textarea readonly rows="3" class="tp-link" aria-label="Your card link">' + esc(mine) + '</textarea><div class="acts tp-acts"><button type="button" class="btn small ghost" data-tp="copy">Copy my link</button>' +
         (navigator.share ? '<button type="button" class="btn small ghost" data-tp="native-share">Share…</button>' : '') + '</div></details>' : '<p class="small">Set up your handle in <a href="#traveler/settings">Settings</a> to get your own card link.</p>');
@@ -487,7 +490,7 @@
     var h2 = '<h3 class="tp-sec">Recommended for you</h3>' + (recs.length || inv.length ? '<div class="list">' + recs.map(function (q) {
         return personRow(q.c, cloud.ready() ? '<button type="button" class="btn small" data-tp="request" data-h="' + esc(q.c.h) + '">Add friend</button>' : '<span class="small">Ask for their card link</span>', s, q.why); }).join('') +
       inv.map(function (v) { var trip = X().db.trips.filter(function (x) { return x.id === v.tripId; })[0];
-        return '<div class="row"><div class="ico" aria-hidden="true">✉️</div><div><div class="title">' + esc(v.email) + '</div><div class="meta">You invited them to ' + esc(trip ? trip.name : v.tripName || 'a trip') + '</div></div><div class="acts">' +
+        return '<div class="row"><div class="ico" aria-hidden="true">✉️</div><div><div class="title">' + esc(v.email) + '</div><div class="meta">' + (v.kind === 'friend' ? 'You invited them to Traveler Ai' : 'You invited them to ' + esc(trip ? trip.name : v.tripName || 'a trip')) + '</div></div><div class="acts">' +
           (mine ? '<a class="btn small ghost" href="mailto:' + esc(encodeURIComponent(v.email).replace(/%40/g, '@')) + '?subject=' + encodeURIComponent('Be my friend on Traveler Ai') + '&amp;body=' + encodeURIComponent('Here is my Traveler Ai card: ' + mine) + '">Send my card</a>' : '') + '</div></div>'; }).join('') + '</div>'
       : '<p class="small">Recommendations come from your friends\' friends' + (cloud.ready() ? ', travellers who have been where you have' : '') + ' and the people you invite to trips. Add a friend to get started.</p>');
     var h3 = t.invites.length ? '<h3 class="tp-sec">Trip invites sent</h3><div class="list">' + t.invites.slice().reverse().map(function (v) { var trip = X().db.trips.filter(function (x) { return x.id === v.tripId; })[0];
@@ -576,6 +579,16 @@
     cloud.search(q, countriesNamed(q)).then(function (rows) {
       found = (rows || []).map(function (x) { var c = readCard(x.card) || (HANDLE.test(x.handle) ? { v: 1, h: x.handle } : null); return c ? { c: c, why: x.why ? 'Matched: ' + x.why : '' } : null; }).filter(Boolean);
       findMsg = found.length ? '' : 'No traveller found for "' + q + '".'; draw(); }, function (e) { findMsg = e.message; draw(); }); });
+  document.addEventListener('submit', function (ev) { var f = ev.target; if (!f.dataset || f.dataset.tpForm !== 'einvite') return; ev.preventDefault();
+    var e = String(f.email.value || '').trim().toLowerCase(), t = me();
+    if (!/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,24}$/i.test(e)) { invMsg = 'That email address does not look right.'; draw(); return; }
+    if (!TA.account || !TA.account.on()) { invMsg = 'Sign in to send invites.'; draw(); if (TA.account) TA.account.signIn(); return; }
+    invMsg = 'Sending…'; draw();
+    (TA.cloud && TA.cloud.syncNow ? TA.cloud.syncNow() : Promise.resolve()).then(TA.account.fresh).then(function (se) { if (!se) throw new Error('Sign in to send invites.');
+      return TA.account.call('/functions/v1/friend-invite', { method: 'POST', body: { email: e, profile: pid(), from: clean(t.name || t.handle, 40), handle: t.handle } }, se.token); })
+      .then(function (r) { if (!t.invites.some(function (v) { return v.kind === 'friend' && v.email === e; })) { if (t.invites.length >= 500) t.invites.shift(); t.invites.push({ id: X().uid(), kind: 'friend', tripId: '', email: e, sent: X().today(), status: 'sent' }); }
+        store('friend_invite', {}); invMsg = r && r.sent ? 'Invite sent to ' + e + '. You become friends when they join.' : (r && r.message || 'Email is not set up yet.') + (r && r.link ? ' ' + r.link : ''); draw(); },
+        function (er) { invMsg = er.message || 'The invite could not be sent.'; draw(); }); });
   function countryCode(t) { var C = window.TA_PLACES && window.TA_PLACES.COUNTRY, best = ''; if (!C || !t) return '';
     Object.keys(C).some(function (k) { var nm = String(C[k][0] || '').toLowerCase(); if (k.toLowerCase() === t || nm === t) { best = k; return true; } if (!best && t.length >= 4 && nm.indexOf(t) === 0) best = k; return false; });
     return best; }
