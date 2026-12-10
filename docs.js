@@ -63,7 +63,7 @@
           esc([r.date ? x.fmtDate(r.date) + ' (' + when(r) + ')' : 'no date', r.tripName ? 'Trip: ' + r.tripName : '', r.kind && r.alertOn && !r.done ? 'reminds you from ' + x.fmtDate(r.alertOn) : ''].filter(Boolean).join(' · ')) + '</span>' +
           (r.note ? '<br><span class="meta">' + esc(r.note) + '</span>' : '') + '</div><span class="acts">' +
           (r.auto ? (r.act === 'papers' ? '<button class="btn small" data-papers="1">Open</button>' : r.act && r.trip ? '<button class="btn small" data-go="' + esc(r.trip) + '" data-sec="' + esc(r.act) + '">Open</button>' : '') + '<button class="btn small ghost" data-auto-done="' + esc(r.key) + '">Done</button>' :
-            '<button class="btn small ghost" data-done="' + esc(r.id) + '">' + (r.done ? 'Undo' : 'Done') + '</button><button class="btn small ghost" data-edit="' + esc(r.id) + '">Edit</button><button class="btn small ghost" data-del="' + esc(r.id) + '">Delete</button>') + '</span></div>'; }).join('') + '</div>'
+            '<button class="btn small ghost" data-done="' + esc(r.id) + '">' + (r.done ? 'Undo' : 'Done') + '</button><button class="btn small ghost" data-edit="' + esc(r.id) + '">Edit</button><button class="btn small ghost" data-del="' + esc(r.id) + '">Archive</button>') + '</span></div>'; }).join('') + '</div>'
         : '<div class="empty">No reminders yet. Add your passport\'s expiry date to start: Traveler Ai then checks the six-month rule for every trip abroad.</div>'); }
 
   function dialog(r) { var x = X(), isNew = !r; r = r || { kind: 'passport', title: '', date: '', tripId: '', notes: '' };
@@ -93,7 +93,7 @@
     else if (b.dataset.done) { var r = find(b.dataset.done); if (r) { r.done = !r.done; x.save(); x.render(); } }
     else if (b.dataset.autoDone) { var k = b.dataset.autoDone; x.db.reminders.push({ id: x.uid(), kind: 'custom', title: 'Done', date: x.today(), done: true, autoKey: k.slice(0, 200) }); x.save(); x.render(); }
     else if (b.dataset.edit) dialog(find(b.dataset.edit));
-    else if (b.dataset.del) { var d = find(b.dataset.del); if (d && confirm('Delete this reminder?')) { x.db.reminders.splice(x.db.reminders.indexOf(d), 1); x.save(); x.render(); } }
+    else if (b.dataset.del) { var d = find(b.dataset.del); if (d && confirm('Archive this reminder? You can bring it back from Archived on your Profile.')) { x.archive('reminders', d); x.save(); x.render(); } }
     else if (b.dataset.papers) { if (TA.passport) TA.passport.open({ page: 1 }); }
     else if (b.dataset.go && TA.plan) TA.plan.show(b.dataset.go, b.dataset.sec === 'pack' ? 'pack' : 'check'); });
 

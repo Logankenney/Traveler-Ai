@@ -121,7 +121,7 @@
   root.addEventListener('change', function (e) { if (e.target.id === 'ins-year') { year = e.target.value; render(); } });
   root.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.act === 'wrapped') wrapped();
-    else if (b.dataset.wishDel) { var xw = X(); xw.db.wishes = (xw.db.wishes || []).filter(function (w) { return w.id !== b.dataset.wishDel; }); xw.save(); xw.render(); render(); }
+    else if (b.dataset.wishDel) { var xw = X(), ww = (xw.db.wishes || []).filter(function (w) { return w.id === b.dataset.wishDel; })[0]; if (ww) xw.archive('wishes', ww); xw.save(); xw.render(); render(); }
     else if (b.dataset.planCity) { var x = X(), id = x.uid(); x.db.trips.push({ id: id, name: 'Idea: ' + b.dataset.planCity, destination: b.dataset.planCity, start: '', end: '', currency: (PL.of(b.dataset.planCity) || {}).currency && /^[A-Z]{3}$/.test(PL.of(b.dataset.planCity).currency) ? PL.of(b.dataset.planCity).currency : 'USD', notes: 'A trip idea from Where next?' });
       x.save(); x.render(); x.openTrip(id); } });
   TA.hooks.push(function () { if (!$('#view-stats').hidden) render(); });

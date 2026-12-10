@@ -443,13 +443,15 @@
   function googleBox(box, t, q, mode) { var A = TA.account, link = '<p class="small"><a href="' + X().esc(mode === 'media' ? googleUrl(t, { name: q.name + ' menu', place: q.place }) : googleUrl(t, q)) + '" target="_blank" rel="noopener noreferrer">' + (mode === 'media' ? 'See the menu pictures on Google Maps' : 'Open the Google reviews') + '</a></p>';
     if (!A || !A.call) { box.innerHTML = link; return; }
     box.innerHTML = '<p class="small">Loading from Google…</p>';
-    A.call('/functions/v1/google-gate', { method: 'POST', body: { sku: 'places_query' } }).then(function (r) { var d = r && (r.data || r); if (!d || !d.on || !d.key) throw new Error(d && d.why || 'off');
+    // Google look-ups are for signed-in travellers (each account has a daily share); signed out, the Google link shows instead
+    (A.fresh ? A.fresh() : Promise.resolve(null)).then(function (s) { if (!s) { box.innerHTML = link + '<p class="small">Sign in to see Google reviews and pictures here.</p>'; return Promise.reject(null); }
+      return A.call('/functions/v1/google-gate', { method: 'POST', body: { sku: 'places_query' } }, s.token); }).then(function (r) { var d = r && (r.data || r); if (!d || !d.on || !d.key) throw new Error(d && d.why || 'off');
       return gmLoad(d.key).then(function (g) { return g.maps.importLibrary('places'); }).then(function (P) { var k = revKey(q.name + '|' + q.place);
         if (gm.ids[k]) return gm.ids[k];
         var req = { textQuery: q.name + ', ' + q.place, fields: ['id'], maxResultCount: 1 }; if (q.lat != null) req.locationBias = { lat: +q.lat, lng: +q.lon };
         return P.Place.searchByText(req).then(function (res) { var p = res.places && res.places[0]; if (!p) throw new Error('none'); return (gm.ids[k] = p.id); }); }); })
       .then(function (id) { box.innerHTML = '<gmp-place-details><gmp-place-details-place-request place="' + X().esc(id) + '"></gmp-place-details-place-request>' + (mode === 'media' ? '<gmp-place-media lightbox-preferred></gmp-place-media>' : '<gmp-place-rating></gmp-place-rating><gmp-place-reviews></gmp-place-reviews>') + '<gmp-place-attribution light-scheme-color="gray" dark-scheme-color="white"></gmp-place-attribution></gmp-place-details>' + link; })
-      .catch(function () { box.innerHTML = link; }); }
+      .catch(function (err) { if (err !== null) box.innerHTML = link; }); }
   function reviewsOpen(t, b) { var x = X(), e = x.esc, q = { name: b.dataset.spReviews, place: b.dataset.place || '', lat: b.dataset.lat, lon: b.dataset.lon }, rs = revsOf(q.name).slice().sort(function (a, c) { return +c.rating - +a.rating; });
     var dlg = popDlg(); dlg.innerHTML = '<div class="sp-revdlg-in"><div class="sp-revdlg-h"><b>' + e(q.name) + '</b><button type="button" class="btn small ghost" data-sp-revclose>Close</button></div>' +
       '<h3>Google reviews</h3><div class="sp-revg"></div><h3>Traveler Ai reviews</h3>' +

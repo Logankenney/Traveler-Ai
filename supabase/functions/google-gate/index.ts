@@ -5,6 +5,8 @@
 // the Maps JavaScript and Places APIs). At the stop, or with no key set, it answers { on: false } and the page keeps its
 // own sources. GET answers the totals by month (counts only, no one's data) for the expense tracker's feed.
 // Setting: GOOGLE_MAPS_KEY (Logan enters it). Google's own daily quota in Cloud Console is the second stop.
+// 2026-12-10: POST needs a signed-in traveller (their access token in Authorization) and each account takes at most 100 a
+// day (ta_google_take_for), so nobody can use up the month's count from outside. GET stays open: counts only.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const ORIGINS = [/^https:\/\/logankenney\.github\.io$/, /^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
@@ -44,9 +46,12 @@ Deno.serve(async (req) => {
   if (!SKUS.includes(sku)) return reply({ message: 'Bad request' }, 400);
   const key = Deno.env.get('GOOGLE_MAPS_KEY') ?? '';
   if (!key) return reply({ on: false, why: 'off' });
+  const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const who = jwt ? await sb.auth.getUser(jwt) : null, user = who?.data?.user?.id;
+  if (!user) return reply({ on: false, why: 'signin' }, 401);
   const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown';
-  if (busy(ip)) return reply({ on: false, why: 'busy' });
-  const t = await sb.rpc('ta_google_take', { p_sku: sku });
+  if (busy(ip) || busy('u:' + user)) return reply({ on: false, why: 'busy' });
+  const t = await sb.rpc('ta_google_take_for', { p_sku: sku, p_user: user });
   if (t.error) return reply({ on: false, why: 'error' });
   return t.data === true ? reply({ on: true, key }) : reply({ on: false, why: 'limit' });
 });

@@ -21,7 +21,7 @@
     function id(k) { return ID + '-' + k + '-' + (++n); }
     db.trips.push({ id: ID, name: NAME, origin: 'San Francisco', destination: 'Kyoto', stops: ['Osaka', 'Nara', 'Tokyo'], start: d(2), end: d(9), currency: 'USD',
       invites: [{ email: 'ana@example.com', status: 'accepted', invited: d(1), profile: '' }, { email: 'sam@example.com', status: 'accepted', invited: d(1), profile: '' }],
-      notes: 'The example trip from What it does: Kyoto with Ana and Sam. Delete it like any trip.' });
+      notes: 'The example trip from What it does: Kyoto with Ana and Sam. Archive it like any trip.' });
     function leg(mode, from, to, day, time, carrier, km, cost, cur, notes) {
       db.legs.push({ id: id('leg'), tripId: ID, mode: mode, from: from, to: to, depart: d(day), departTime: time, arrive: '', carrier: carrier, ref: '',
         distanceKm: km ? String(km) : '', distanceEstimated: false, cost: cost ? String(cost) : '', currency: cur, notes: notes || '' }); }

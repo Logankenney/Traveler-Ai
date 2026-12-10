@@ -6,6 +6,8 @@
   var FEATURES = { 'map-poster': 'share-save', 'map-tour': 'tour', 'map-look': 'map-look', 'map-follow': 'follow', 'map-fit': 'whole-route',
     'scan-open': 'scan', 'import-open': 'import', 'add-open': 'add', 'tb-card': 'trip-share-card', 'tb-caption': 'trip-caption', 'tb-text': 'trip-itinerary', 'tb-map': 'trip-on-map' };
 
+  function leaked(pw) { return window.TA_LEAKED ? window.TA_LEAKED(pw) : Promise.resolve(false); }   // pwcheck.js
+  var LEAKED = 'That password has shown up in a data breach, so it is easy to guess. Please choose another one.';
   function call(path, o, token) {
     o = o || {}; var h = { apikey: C.key, 'Content-Type': 'application/json' }; if (token) h.Authorization = 'Bearer ' + token;
     Object.assign(h, o.headers || {});
@@ -78,8 +80,8 @@
     f.onsubmit = function (ev) {
       ev.preventDefault(); var email = em.value.trim().toLowerCase(); say('One moment…');
       var go = mode === 'reset' ? call('/auth/v1/recover', { method: 'POST', body: { email: email } }).then(function () { say('If that email has an account, a reset link is on its way.'); })
-        : mode === 'up' ? call('/auth/v1/signup', { method: 'POST', body: { email: email, password: pw.value, data: { consent: 'account-v2', consent_at: new Date().toISOString(), first_name: fn.value.trim().slice(0, 60), last_name: ln.value.trim().slice(0, 60) } } }).then(function (d) {
-            if (d && d.access_token) { keep(d); done('sign_up'); } else say('Check your email to confirm the account, then sign in.'); })
+        : mode === 'up' ? leaked(pw.value).then(function (bad) { if (bad) throw new Error(LEAKED); }).then(function () { return call('/auth/v1/signup', { method: 'POST', body: { email: email, password: pw.value, data: { consent: 'account-v2', consent_at: new Date().toISOString(), first_name: fn.value.trim().slice(0, 60), last_name: ln.value.trim().slice(0, 60) } } }).then(function (d) {
+            if (d && d.access_token) { keep(d); done('sign_up'); } else say('Check your email to confirm the account, then sign in.'); }); })
         : call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: email, password: pw.value } }).then(function (d) { keep(d); done('sign_in'); });
       go.catch(function (e) { say(e.message, true); });
     };
@@ -209,7 +211,7 @@
     clear(); dlg.appendChild(el('h3', { id: 'acct-h' }, 'Choose a new password'));
     var f = el('form', { class: 'acct-form' }), pw = el('input', { type: 'password', required: '', minlength: '8', autocomplete: 'new-password', 'aria-label': 'New password' });
     f.appendChild(pw); f.appendChild(el('button', { type: 'submit', class: 'btn' }, 'Save password')); f.appendChild(el('p', { class: 'small acct-msg', role: 'status' })); dlg.appendChild(f);
-    f.onsubmit = function (ev) { ev.preventDefault(); call('/auth/v1/user', { method: 'PUT', body: { password: pw.value } }, s.token).then(function () { done('password_reset'); }, function (e) { say(e.message, true); }); };
+    f.onsubmit = function (ev) { ev.preventDefault(); leaked(pw.value).then(function (bad) { if (bad) throw new Error(LEAKED); return call('/auth/v1/user', { method: 'PUT', body: { password: pw.value } }, s.token); }).then(function () { done('password_reset'); }, function (e) { say(e.message, true); }); };
     if (!dlg.open) dlg.showModal();
   }
 

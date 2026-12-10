@@ -49,7 +49,7 @@
   function addSub(map, i, list) { var s = subOf(i, list); if (s) { map[s.id] = map[s.id] || {}; addTo(map[s.id], i.currency, num(i.cost), i.date); } }
   function subTotals(map, list, trip) { return (list || subs()).filter(function (s) { return map[s.id]; }).map(function (s) { return '<span>' + esc(s.icon) + ' ' + esc(s.label) + ' <b>' + esc(moneyList(map[s.id], trip)) + '</b></span>'; }).join(''); }
 
-  var EXTRA = ['reminders', 'checks', 'settings', 'wishes', 'settles', 'mapUse'];
+  var EXTRA = ['reminders', 'checks', 'settings', 'wishes', 'settles', 'mapUse', 'archive'];
   function blank() { return { version: 1, trips: [], legs: [], items: [], reminders: [], checks: [], settings: [], wishes: [], settles: [] }; }
   function valid(d) { return d && typeof d === 'object' && Array.isArray(d.trips) && Array.isArray(d.legs) && Array.isArray(d.items); }
   function norm(d) { EXTRA.forEach(function (k) { if (!Array.isArray(d[k])) d[k] = []; }); return d; }
@@ -107,7 +107,7 @@
     ext: function () { return { db: db, save: save, render: render, uid: uid, esc: esc, today: today, fmtDate: fmtDate, daysBetween: daysBetween,
       num: num, money: money, moneyList: moneyList, addTo: addTo, km: km, dist: dist, unit: unit, inUnit: inUnit, fromUnit: fromUnit, unitWord: unitWord, tripRoute: tripRoute, tripStatus: tripStatus, legWhen: legWhen, tripCosts: tripCosts, totals: totals,
       MODES: MODES, CATS: CATS, modeOf: modeOf, catOf: catOf, place: place, estimate: estimate, haversine: haversine, STATUS: STATUS, isNew: isNew, newTag: newTag,
-      openDialog: openDialog, field: field, opts: opts, phase: phase, subs: subs, subOf: subOf, SUB_CATS: SUB_CATS, subsDialog: subsDialog, formData: formData, download: download, say: say, answer: function (q) { return answer(String(q || '').slice(0, 300)); }, openTripId: function () { return openTrip; },
+      openDialog: openDialog, archiveDialog: archiveDialog, archive: function (list, obj) { var i = db[list] ? db[list].indexOf(obj) : -1; if (i < 0) return false; db[list].splice(i, 1); stash(db, list, obj); return true; }, field: field, opts: opts, phase: phase, subs: subs, subOf: subOf, SUB_CATS: SUB_CATS, subsDialog: subsDialog, formData: formData, download: download, say: say, answer: function (q) { return answer(String(q || '').slice(0, 300)); }, openTripId: function () { return openTrip; },
       editLeg: function (id) { var l = find('legs', id); if (l) legDialog(l, null); },
       openTrip: function (id) { openTrip = id; catFilter = 'all'; var b = document.getElementById('tab-trips'); if (b) selectTab(b); renderTrips(); } }; } };
   var sampleDb = null;
@@ -429,8 +429,24 @@
     var cat = $('#dlg-body [name="category"]'), row = $('#sub-row'), show = function () { row.hidden = SUB_CATS.indexOf(cat.value) < 0; };
     cat.addEventListener('change', show); show(); }
 
-  function remove(list, obj, what) { if (!confirm('Delete ' + what + '? This cannot be undone (export first if you want a copy).')) return;
-    var i = db[list].indexOf(obj); if (i >= 0) db[list].splice(i, 1); save(); render(); }
+  // nothing is ever deleted: a removed record moves to db.archive (flat: the record plus archivedFrom and archivedAt) and Restore puts it back
+  function stash(d, list, obj, at) { if (!obj) return; var c = JSON.parse(JSON.stringify(obj)); c.archivedFrom = list; c.archivedAt = at || new Date().toISOString(); d.archive = d.archive || []; d.archive.push(c); }
+  function remove(list, obj, what) { if (!obj || !confirm('Archive ' + what + '? It leaves your log, and you can bring it back any time from Archived on your Profile.')) return;
+    var i = db[list].indexOf(obj); if (i >= 0) { db[list].splice(i, 1); stash(db, list, obj); } save(); render(); }
+  var ARCH = { trips: 'Trip', legs: 'Journey', items: 'Trip item', reminders: 'Reminder', checks: 'Check', wishes: 'Wish', settles: 'Settle up' };
+  function restore(k) { var a = db.archive[k]; if (!a) return; var list = a.archivedFrom, r = JSON.parse(JSON.stringify(a)); delete r.archivedFrom; delete r.archivedAt;
+    if (!Array.isArray(db[list])) return; db.archive.splice(k, 1); if (!db[list].some(function (x) { return x.id === r.id; })) { r.updated = new Date().toISOString(); db[list].push(r); } save(); render(); }
+  function archLabel(a) { return a.name || (a.from || a.to ? (a.from || '') + ' → ' + (a.to || '') : '') || a.text || a.title || 'Untitled'; }
+  function archiveDialog() { var L = (db.archive || []).map(function (a, k) { return { a: a, k: k }; }).filter(function (o) { return ARCH[o.a.archivedFrom]; }).reverse(),
+      gone = prof.archived || [];
+    openDialog('Archived', '<p class="small">Traveler Ai never deletes. What you remove waits here, and Restore puts it back where it was.</p>' +
+      (L.length ? '<div class="list">' + L.map(function (o) { return '<div class="row"><div><span class="title">' + esc(archLabel(o.a)) + '</span><br><span class="meta">' + esc(ARCH[o.a.archivedFrom]) + ' · archived ' + esc(fmtDate(String(o.a.archivedAt || '').slice(0, 10))) + '</span></div>' +
+        '<span class="acts"><button type="button" class="btn small ghost" data-arch-restore="' + o.k + '">Restore</button></span></div>'; }).join('') + '</div>' : '<p class="small">Nothing archived in this profile.</p>') +
+      (gone.length ? '<h4>Archived profiles</h4><div class="list">' + gone.map(function (p) { return '<div class="row"><div><span class="title">' + esc((p.emoji || '🧭') + ' ' + p.name) + '</span><br><span class="meta">archived ' + esc(fmtDate(String(p.archivedAt || '').slice(0, 10))) + '</span></div>' +
+        '<span class="acts"><button type="button" class="btn small ghost" data-arch-profile="' + esc(p.id) + '">Restore</button></span></div>'; }).join('') + '</div>' : ''), null);
+    var ok = $('#dlg-ok'); if (ok) ok.hidden = true; }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-arch-restore], [data-arch-profile]'); if (!b) return;
+    if (b.dataset.archRestore != null) restore(+b.dataset.archRestore); else window.TravelerAi.profiles.restore(b.dataset.archProfile); archiveDialog(); });
 
   var openTrip = null, catFilter = 'all';
   function render() { renderTrips(); renderLegs(); renderStats(); setTimeout(sendWaiting, 0); if (window.TravelerAi.onRender) window.TravelerAi.onRender();
@@ -495,7 +511,7 @@
         return '<div class="row"><span class="ico" aria-hidden="true">' + k.icon + '</span><div><span class="title">' + esc(i.name) + '</span>' + newTag(i) + ' <span class="meta">' + esc(k.one) + (s ? ' · ' + esc(s.label) + (s.guessed ? ' (guess)' : '') : '') + '</span>' +
           (i.rating ? ' <span class="stars" aria-label="' + esc(i.rating) + ' stars">' + '★'.repeat(+i.rating) + '</span>' : '') + '<br><span class="meta">' +
           [i.place, i.date ? fmtDate(i.date) + (i.endDate ? ' to ' + fmtDate(i.endDate) : '') : '', num(i.cost) ? money(num(i.cost), i.currency, i.date || true) : ''].filter(Boolean).map(esc).join(' · ') + '</span>' +
-          (i.notes ? '<br><span class="meta">' + esc(i.notes) + '</span>' : '') + '</div><span class="acts"><button class="btn small ghost" data-edit-item="' + esc(i.id) + '">Edit</button><button class="btn small ghost" data-del-item="' + esc(i.id) + '">Delete</button></span></div>'; }
+          (i.notes ? '<br><span class="meta">' + esc(i.notes) + '</span>' : '') + '</div><span class="acts"><button class="btn small ghost" data-edit-item="' + esc(i.id) + '">Edit</button><button class="btn small ghost" data-del-item="' + esc(i.id) + '">Archive</button></span></div>'; }
 
   function legRows(legs, inTrip) {
     if (!legs.length) return '<div class="empty">No journeys yet. Add a flight, train, boat, bike ride, drive or walk, past or planned.</div>';
@@ -504,7 +520,7 @@
         l.distanceKm ? km(num(l.distanceKm)) + (l.distanceEstimated ? ' (est.)' : '') : '', num(l.cost) ? money(num(l.cost), l.currency, l.depart || true) : '', !inTrip && trip ? 'Trip: ' + trip.name : ''].filter(Boolean);
       return '<div class="row"><span class="ico" role="img" aria-label="' + esc(m.label) + '"><canvas class="mi" data-mode="' + esc(l.mode) + '" width="34" height="34" aria-hidden="true"></canvas></span><div><span class="title">' + (String(l.from).trim().toLowerCase() === String(l.to).trim().toLowerCase() ? 'Around ' + esc(l.from) : esc(l.from) + ' → ' + esc(l.to)) + '</span><span class="pill ' + (w === 'future' ? 'upcoming' : 'past') + '">' + (w === 'future' ? 'Upcoming' : 'Past') + '</span>' + newTag(l) + '<br>' +
         '<span class="meta">' + esc(m.label) + ' · ' + bits.map(esc).join(' · ') + '</span>' + (l.notes ? '<br><span class="meta">' + esc(l.notes) + '</span>' : '') + '</div>' +
-        '<span class="acts"><a class="btn small ghost" href="#journey/' + encodeURIComponent(l.id) + '">Page</a><button class="btn small" data-map-leg="' + esc(l.id) + '">Show on map</button><button class="btn small ghost" data-edit-leg="' + esc(l.id) + '">Edit</button><button class="btn small ghost" data-del-leg="' + esc(l.id) + '">Delete</button></span></div>'; }).join('') + '</div>';
+        '<span class="acts"><a class="btn small ghost" href="#journey/' + encodeURIComponent(l.id) + '">Page</a><button class="btn small" data-map-leg="' + esc(l.id) + '">Show on map</button><button class="btn small ghost" data-edit-leg="' + esc(l.id) + '">Edit</button><button class="btn small ghost" data-del-leg="' + esc(l.id) + '">Archive</button></span></div>'; }).join('') + '</div>';
   }
 
   function renderLegs() {
@@ -566,8 +582,10 @@
     rename: function (id, name, emoji, homeCity, kind) { var p = pFind(id); if (!p) return false; if (pClean(name, 40)) p.name = pClean(name, 40); if (emoji != null) p.emoji = pClean(emoji, 8) || p.emoji;
       if (homeCity != null) p.homeCity = pClean(homeCity, 80); if (kind != null) p.kind = pKind(kind); pSave(); profileChip(); return true; },
     kind: function (id) { var p = pFind(id || prof.active); return pKind(p && p.kind); },
-    remove: function (id) { if (id === 'me' || !pFind(id)) return false; if (prof.active === id) useProfile('me');
-      prof.profiles = prof.profiles.filter(function (p) { return p.id !== id; }); try { localStorage.removeItem(logKey(id)); } catch (e) { } pSave(); profileChip(); return true; },
+    remove: function (id) { var p = pFind(id); if (id === 'me' || !p) return false; if (prof.active === id) useProfile('me');
+      prof.profiles = prof.profiles.filter(function (q) { return q.id !== id; }); p.archivedAt = new Date().toISOString(); prof.archived = (prof.archived || []).concat([p]); pSave(); profileChip(); return true; },
+    restore: function (id) { var L = prof.archived || [], p = L.filter(function (q) { return q.id === id; })[0]; if (!p || prof.profiles.length >= 50) return false;
+      prof.archived = L.filter(function (q) { return q !== p; }); delete p.archivedAt; if (!pFind(p.id)) prof.profiles.push(p); pSave(); profileChip(); return true; },
     link: function (id, uuid) { var p = pFind(id); if (!p) return false; uuid = String(uuid || '');
       if (uuid && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uuid)) return false; if (uuid) p.account = uuid.toLowerCase(); else delete p.account; pSave(); return true; },
     replace: function (idx) { if (DEMO || !idx || !Array.isArray(idx.profiles) || !idx.profiles.some(function (p) { return p.id === 'me'; })) return false;
@@ -583,7 +601,7 @@
         return '<div class="row"><span class="ico" aria-hidden="true">' + esc(p.emoji || '🧭') + '</span><div><span class="title">' + esc(p.name) + '</span>' + (on ? ' <span class="pill current">Showing</span>' : '') +
           (p.kind === 'professional' ? ' <span class="pill">💼 Professional</span>' : ' <span class="pill">🏠 Personal</span>') + '<br><span class="meta">' + n.trips.length + (n.trips.length === 1 ? ' trip · ' : ' trips · ') + n.legs.length + (n.legs.length === 1 ? ' journey' : ' journeys') + (p.homeCity ? ' · home ' + esc(p.homeCity) : '') + (p.account ? ' · signed in' : '') + '</span></div>' +
           '<span class="acts">' + (on ? '' : '<button type="button" class="btn small" data-profile-use="' + esc(p.id) + '">Show</button>') +
-          '<button type="button" class="btn small ghost" data-profile-edit="' + esc(p.id) + '">Rename</button>' + (p.id === 'me' ? '' : '<button type="button" class="btn small ghost" data-profile-del="' + esc(p.id) + '">Delete</button>') + '</span></div>'; }).join('') + '</div>' +
+          '<button type="button" class="btn small ghost" data-profile-edit="' + esc(p.id) + '">Rename</button>' + (p.id === 'me' ? '' : '<button type="button" class="btn small ghost" data-profile-del="' + esc(p.id) + '">Archive</button>') + '</span></div>'; }).join('') + '</div>' +
       '<h4>Add a profile</h4><div class="three">' + field('emoji', 'Emoji', 'text', '🙂', 'maxlength="8"') + field('name', 'Name', 'text', '', 'maxlength="40" placeholder="e.g. Sam, Family, Work trips"') + field('homeCity', 'Home city (optional)', 'text', '', 'list="cities" maxlength="80"') + '</div>' +
       '<div class="three">' + field('kind', 'Personal or professional', 'select', opts(PKINDS, prof.profiles.some(function (p) { return p.kind === 'professional'; }) ? 'personal' : 'professional')) + '</div>',
       function (d) { if (!d.name) return null; var id = P.add(d.name, d.emoji, d.homeCity, d.kind); if (!id) return 'That profile could not be added (at most 50).'; useProfile(id); return null; });
@@ -596,7 +614,7 @@
       return openDialog('Rename ' + p.name, '<div class="three">' + field('emoji', 'Emoji', 'text', p.emoji || '', 'maxlength="8"') + field('name', 'Name', 'text', p.name, 'required maxlength="40"') + field('homeCity', 'Home city', 'text', p.homeCity || '', 'list="cities" maxlength="80"') + '</div>' +
         '<div class="three">' + field('kind', 'Personal or professional', 'select', opts(PKINDS, pKind(p.kind))) + '</div>',
         function (d) { if (!d.name) return 'Give it a name.'; P.rename(p.id, d.name, d.emoji, d.homeCity, d.kind); return null; }); }
-    if (b.dataset.profileDel) { var q = pFind(b.dataset.profileDel); if (q && confirm('Delete the profile "' + q.name + '" and its log on this device? Export it first if you want a copy.' + (hook ? ' Its copy in the Windows app is kept.' : ''))) { P.remove(q.id); dlg.close(); profilesDialog(); } } });
+    if (b.dataset.profileDel) { var q = pFind(b.dataset.profileDel); if (q && confirm('Archive the profile "' + q.name + '"? Its log is kept, and you can bring it back from Archived on your Profile.' + (hook ? ' Its copy in the Windows app is kept.' : ''))) { P.remove(q.id); dlg.close(); profilesDialog(); } } });
 
   function totals() { var t = { modes: {}, places: {}, spend: {}, cats: {}, subs: {} }, L = subs();
     MODES.forEach(function (m) { t.modes[m.id] = { past: 0, future: 0, kmPast: 0, kmFuture: 0 }; });
@@ -632,7 +650,7 @@
   function answer(q) {
     var s = q.toLowerCase(), t = totals();
     if (!db.trips.length && !db.legs.length) return ['I only know what is in your log, and it is empty so far. Make a trip or add a journey to try me.', 'point'];
-    for (var h = 0; h < window.TravelerAi.rovaHooks.length; h++) { try { var got = window.TravelerAi.rovaHooks[h](q, s); if (got) return got; } catch (e) { } }
+    for (var h = 0; h < window.TravelerAi.rovaHooks.length; h++) { try { var got = window.TravelerAi.rovaHooks[h](q, s); if (got) return typeof got === 'string' ? [got, 'point'] : got; } catch (e) { } }
     var mode = MODES.filter(function (m) { return s.indexOf(m.id) >= 0 || s.indexOf(m.label.toLowerCase()) >= 0 || (m.id === 'flight' && /\bfl(y|ew|ights?)\b|plane/.test(s)) || (m.id === 'boat' && /ferry|ship|cruise/.test(s)) || (m.id === 'bicycle' && /\bbike|cycl/.test(s)) || (m.id === 'car' && /drive|driving|road trip/.test(s)) || (m.id === 'walk' && /walk|hike|foot/.test(s)); })[0];
     if (/pack|bring|checklist/.test(s)) { var legs = nextLegs(20), nt = nextTrip(); if (nt) legs = legs.filter(function (l) { return l.tripId === nt.id; }).concat(legs.filter(function (l) { return l.tripId !== nt.id; })).slice(0, 20);
       var ms = mode ? [mode.id] : legs.map(function (l) { return l.mode; }).filter(function (m, i, a) { return a.indexOf(m) === i; });
@@ -781,7 +799,7 @@
   }
   var csvPreview = null;
   $('#dlg-body').addEventListener('change', function () { if (csvPreview && $('#csv-preview')) csvPreview(); });
-  dlg.addEventListener('close', function () { csvPreview = null; $('#dlg-ok').textContent = 'Save'; });
+  dlg.addEventListener('close', function () { csvPreview = null; $('#dlg-ok').textContent = 'Save'; $('#dlg-ok').hidden = false; });
   window.TravelerAiImport = { parse: parseCSV, legs: csvLegs, guess: guessColumns, mode: guessMode, dayFirst: guessDayFirst, place: cleanPlace, date: toISO, key: legKey, open: importCsvDialog };
 
   var scanBusy = false;
@@ -917,9 +935,11 @@
     r.onload = function () { e.target.value = ''; importCsvDialog(f.name, r.result); }; r.readAsText(f); });
   $('#import-json').addEventListener('change', function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader();
     r.onload = function () { try { var d = JSON.parse(r.result); if (!valid(d)) throw new Error('not a Traveler Ai export');
-        if (!confirm('Replace the log on this device with "' + f.name + '"?')) return; db = norm(d); openTrip = null; save(); render(); } catch (err) { alert('That file could not be read as a Traveler Ai export.'); } e.target.value = ''; };
+        if (!confirm('Replace the log on this device with "' + f.name + '"? What is there now moves to Archived on your Profile.')) return;
+        var at = new Date().toISOString(), old = db; d = norm(d); d.archive = (old.archive || []).concat(d.archive || []); Object.keys(ARCH).forEach(function (k) { (old[k] || []).forEach(function (r) { stash(d, k, r, at); }); }); db = d; openTrip = null; save(); render(); } catch (err) { alert('That file could not be read as a Traveler Ai export.'); } e.target.value = ''; };
     r.readAsText(f); });
-  $('#clear-all').addEventListener('click', function () { if (confirm('Delete every trip, journey and item on this device? This cannot be undone (export first if you want a copy).')) { db = blank(); openTrip = null; save(); render(); } });
+  $('#clear-all').addEventListener('click', function () { if (confirm('Archive every trip, journey and item in this profile? You can bring them back from Archived on your Profile.')) { var at = new Date().toISOString();
+      Object.keys(ARCH).forEach(function (k) { (db[k] || []).forEach(function (r) { stash(db, k, r, at); }); }); var nb = norm(blank()); nb.archive = db.archive; db = nb; openTrip = null; save(); render(); } });
   document.addEventListener('click', function (e) { if (e.target.closest('[data-sample]')) $('#load-sample').click(); });
   $('#load-sample').addEventListener('click', function () {
     var y = new Date().getFullYear(), past = (y - 1) + '-', fut = (y + 1) + '-', t1 = uid(), t2 = uid();
