@@ -81,7 +81,7 @@
   function ident(d, e) {
     var items = (d.identItems || []).map(function (s) { var p = String(s).split('|'), n = p.length >= 4 && /^\d*$/.test(p[2]);
       return { kind: p[0], status: p[1], sure: n ? p[2] : '', name: p.slice(n ? 3 : 2).join('|') }; });
-    var line = function (i) { var said = SAID[i.status] || i.status;
+    var line = function (i) { var said = SAID.hasOwnProperty(i.status) ? SAID[i.status] : i.status;
       return '<li class="dish-item-' + e(i.status === 'suspected' ? 'identified' : i.status) + '">' + e(KIND[i.kind] || i.kind) + ': ' + e(i.name) +
         ' <span class="meta">(' + e(said || (i.sure !== '' ? i.sure + '% sure' : 'identified')) + ')</span></li>'; };
     return '<details class="dish-ident"><summary>The Recipe Book identified: ' + e(d.identDish) + ' <span class="meta">(' + e([d.identCuisine, d.identSure + '% sure'].filter(Boolean).join(', ')) + ')</span>' + (d.identStatus === 'might_need_edits' ? ' <span class="pill dish-wait">Might need edits</span>' : '') + '</summary>' +
@@ -98,12 +98,16 @@
   // the Restaurant box pulls from Map Ai: the restaurants, cafés and bars Map Ai holds for the trip's city (the published
   // places pack, read from this site; nothing is sent), and picking one fills the cuisine and country and keeps its Map Ai id
   function mapAi(t, picked) {
-    var x = X(), q = x.place && x.place(t.destination), dl = document.getElementById('dish-rests');
+    var x = X(), q = x.place && (x.place(t.destination) || x.place(cityOf(t))), dl = document.getElementById('dish-rests');
     if (!q || !TA.eats || !dl) return;
     TA.eats.cityAt(+q[1], +q[2]).then(function (j) {
       if (!j || !Array.isArray(j.places) || !document.getElementById('dish-rests')) return;
-      var e = x.esc, opts = j.places.filter(function (p) { return p && p.name && !picked[String(p.name).toLowerCase()]; }).slice(0, 300);
-      opts.forEach(function (p) { picked[String(p.name).toLowerCase()] = { id: MAPID.test(String(p.id || '')) ? String(p.id) : '', cuisine: String(p.cuisine || '').split(/[,;]/)[0].trim().slice(0, 60), country: country(j.country) }; });
+      var e = x.esc, opts = [];
+      j.places.slice(0, 2000).forEach(function (p) { if (!p || !p.name) return; var k = String(p.name).toLowerCase(), had = picked[k];
+        var m = { id: MAPID.test(String(p.id || '')) ? String(p.id) : '', cuisine: String(p.cuisine || '').split(/[,;]/)[0].trim().replace(/_/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); }).slice(0, 60), country: country(j.country) };
+        if (!had) { picked[k] = m; if (opts.length < 300) opts.push(p); }
+        else if (!had.id) picked[k] = { id: m.id, cuisine: m.cuisine, country: m.country };   // a trip's own place that Map Ai also holds
+      });
       dl.insertAdjacentHTML('beforeend', opts.map(function (p) { return '<option value="' + e(p.name) + '">' + e([String(p.cuisine || '').split(/[,;]/)[0], 'Map Ai'].filter(Boolean).join(' · ')) + '</option>'; }).join(''));
       var inp = document.querySelector('#dlg-body input[name="restaurant"]'), note = document.querySelector('#dlg-body .dish-from');
       if (!inp) return;
