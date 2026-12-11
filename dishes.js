@@ -63,7 +63,30 @@
           d.recipeServings = +k.servings || 0; d.recipeMinutes = +k.minutes || 0;
           d.recipeIngredients = (Array.isArray(k.ingredients) ? k.ingredients : []).slice(0, 60).map(function (s) { return String(s).slice(0, 200); });
           d.recipeSteps = (Array.isArray(k.steps) ? k.steps : []).slice(0, 40).map(function (s) { return String(s).slice(0, 1000); }); changed = true; } });
+      if (changed) { var x = X(); x.save(); x.render(); } }, function () { });
+    var filed = open.filter(function (d) { return d.tagId; });
+    if (filed.length) rpc('ta_dish_ident_status', { p_ids: filed.slice(-200).map(function (d) { return d.mailbox; }) }).then(function (rows) {
+      var changed = false;
+      (Array.isArray(rows) ? rows : []).forEach(function (r) { var d = list().filter(function (o) { return o.mailbox === r.id; })[0], k = r.ident;
+        if (!d || !k || typeof k !== 'object' || (+r.ident_rev || 0) <= (d.identRev || 0)) return;
+        d.identRev = +r.ident_rev || 0; d.identDish = String(k.dish || '').slice(0, 120); d.identCuisine = String(k.cuisine || '').slice(0, 60);
+        d.identMethod = String(k.method || '').slice(0, 120); d.identSure = Math.round((+k.confidence || 0) * 100); d.identStatus = k.status === 'confirmed' ? 'confirmed' : 'needs_you';
+        d.identItems = (Array.isArray(k.items) ? k.items : []).slice(0, 40).map(function (i) { return [i.kind, i.status, i.name].map(function (v) { return String(v || '').replace(/\|/g, '/').slice(0, 120); }).join('|'); });
+        changed = true; });
       if (changed) { var x = X(); x.save(); x.render(); } }, function () { }); }
+  var SAID = { suspected: 'a guess', confirmed: 'you confirmed', corrected: 'you corrected', rejected: 'you said no' };
+  function ident(d, e) {
+    var items = (d.identItems || []).map(function (s) { var p = String(s).split('|'); return { kind: p[0], status: p[1], name: p.slice(2).join('|') }; });
+    return '<details class="dish-ident"><summary>The Recipe Book thinks: ' + e(d.identDish) + ' <span class="meta">(' + e([d.identCuisine, d.identSure + '% sure'].filter(Boolean).join(', ')) + ')</span></summary>' +
+      '<ul>' + items.map(function (i) { return '<li class="dish-item-' + e(i.status) + '">' + e(i.kind) + ': ' + e(i.name) + ' <span class="meta">(' + e(SAID[i.status] || i.status) + ')</span></li>'; }).join('') + '</ul>' +
+      '<p class="small">An AI guess from your photo and words. Tell it what was right or wrong, for example "no cilantro, it was mint" or "yes, that is the dish". Nothing is marked as confirmed until you say so.</p>' +
+      '<button class="btn small ghost" data-dish-comment="' + e(d.id) + '">Comment on the guess</button></details>'; }
+  function comment(d) {
+    var x = X();
+    x.openDialog('Comment on ' + d.identDish, '<label>What was right or wrong?<textarea name="words" maxlength="2000" rows="3" required placeholder="No cilantro, it was mint"></textarea></label>', function (f) {
+      var w = String(f.words || '').trim().slice(0, 2000); if (!w || !signedIn()) return;
+      rpc('ta_dish_comment', { p_id: d.mailbox, p_words: w }).then(function () { d.comments = (+d.comments || 0) + 1; x.save(); x.say('Sent to the Recipe Book. The guess updates once it has read your words.'); },
+        function (er) { x.say(er && er.message ? er.message : 'The comment was not sent.'); }); }); }
 
   function dialog(t, d) {
     var x = X(), e = x.esc, eats = x.db.items.filter(function (i) { return i.tripId === t.id && EATS.indexOf(i.category) >= 0 && !i.archived; });
@@ -102,6 +125,7 @@
         '<p class="meta">' + [d.recipeServings ? 'Serves ' + d.recipeServings : '', d.recipeMinutes ? d.recipeMinutes + ' min' : ''].filter(Boolean).map(e).join(' · ') + '</p>' +
         '<ul>' + (d.recipeIngredients || []).map(function (i) { return '<li>' + e(i) + '</li>'; }).join('') + '</ul><ol>' + (d.recipeSteps || []).map(function (i) { return '<li>' + e(i) + '</li>'; }).join('') + '</ol>' +
         '<p class="small">An AI-assisted recipe from the Recipe Book, approved before it was sent. Check it for your own allergies.</p></details>' : '') +
+      (d.identDish && d.mailbox ? ident(d, e) : '') +
       '</div><span class="acts">' + (canSend ? '<button class="btn small" data-dish-send="' + e(d.id) + '">Send to the Recipe Book</button>' : '') +
       (d.mailbox ? '' : '<button class="btn small ghost" data-dish-edit="' + e(d.id) + '">Edit</button>') +
       '<button class="btn small ghost" data-dish-archive="' + e(d.id) + '">Archive</button></span></div>'; }
@@ -117,6 +141,7 @@
     box.addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return;
       if (b.hasAttribute('data-dish-new')) dialog(t);
       else if (b.dataset.dishEdit) { var d = byId(b.dataset.dishEdit); if (d) dialog(t, d); }
+      else if (b.dataset.dishComment) { var c = byId(b.dataset.dishComment); if (c && signedIn()) comment(c); }
       else if (b.dataset.dishSend) { var s = byId(b.dataset.dishSend); if (s) { b.disabled = true; send(s); } }
       else if (b.dataset.dishArchive) { var a = byId(b.dataset.dishArchive); if (a && x.archive('dishes', a)) { x.save(); x.render(); } } });
     check(false); });

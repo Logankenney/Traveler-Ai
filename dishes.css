@@ -8,3 +8,6 @@
 .dish-recipe { margin-top: .4rem; }
 .dish-recipe summary { cursor: pointer; font-weight: 600; }
 .dish-recipe ul, .dish-recipe ol { margin: .3rem 0 .3rem 1.2rem; padding: 0; }
+.dish-ident ul { margin: .3rem 0; padding-left: 1.2rem; }
+.dish-item-confirmed, .dish-item-corrected { color: #1b6b3a; }
+.dish-item-rejected { text-decoration: line-through; opacity: .7; }
