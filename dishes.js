@@ -70,14 +70,14 @@
       (Array.isArray(rows) ? rows : []).forEach(function (r) { var d = list().filter(function (o) { return o.mailbox === r.id; })[0], k = r.ident;
         if (!d || !k || typeof k !== 'object' || (+r.ident_rev || 0) <= (d.identRev || 0)) return;
         d.identRev = +r.ident_rev || 0; d.identDish = String(k.dish || '').slice(0, 120); d.identCuisine = String(k.cuisine || '').slice(0, 60);
-        d.identMethod = String(k.method || '').slice(0, 120); d.identSure = Math.round((+k.confidence || 0) * 100); d.identStatus = k.status === 'confirmed' ? 'confirmed' : 'needs_you';
+        d.identMethod = String(k.method || '').slice(0, 120); d.identSure = Math.round((+k.confidence || 0) * 100); d.identStatus = k.status === 'confirmed' ? 'confirmed' : 'might_need_edits';
         d.identItems = (Array.isArray(k.items) ? k.items : []).slice(0, 40).map(function (i) { return [i.kind, i.status, i.name].map(function (v) { return String(v || '').replace(/\|/g, '/').slice(0, 120); }).join('|'); });
         changed = true; });
       if (changed) { var x = X(); x.save(); x.render(); } }, function () { }); }
   var SAID = { suspected: 'a guess', confirmed: 'you confirmed', corrected: 'you corrected', rejected: 'you said no' };
   function ident(d, e) {
     var items = (d.identItems || []).map(function (s) { var p = String(s).split('|'); return { kind: p[0], status: p[1], name: p.slice(2).join('|') }; });
-    return '<details class="dish-ident"><summary>The Recipe Book thinks: ' + e(d.identDish) + ' <span class="meta">(' + e([d.identCuisine, d.identSure + '% sure'].filter(Boolean).join(', ')) + ')</span></summary>' +
+    return '<details class="dish-ident"><summary>The Recipe Book thinks: ' + e(d.identDish) + ' <span class="meta">(' + e([d.identCuisine, d.identSure + '% sure'].filter(Boolean).join(', ')) + ')</span>' + (d.identStatus === 'might_need_edits' ? ' <span class="pill dish-wait">Might need edits</span>' : '') + '</summary>' +
       '<ul>' + items.map(function (i) { return '<li class="dish-item-' + e(i.status) + '">' + e(i.kind) + ': ' + e(i.name) + ' <span class="meta">(' + e(SAID[i.status] || i.status) + ')</span></li>'; }).join('') + '</ul>' +
       '<p class="small">An AI guess from your photo and words. Tell it what was right or wrong, for example "no cilantro, it was mint" or "yes, that is the dish". Nothing is marked as confirmed until you say so.</p>' +
       '<button class="btn small ghost" data-dish-comment="' + e(d.id) + '">Comment on the guess</button></details>'; }

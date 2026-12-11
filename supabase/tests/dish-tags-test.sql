@@ -34,7 +34,7 @@ select as_user('bbbbbbbb-0000-0000-0000-000000000002');
 select ta_dish_comment(:'sent', 'not mine');  -- refused: no such dish
 select count(*) as not_bs_ident from ta_dish_ident_status(array[:'sent']::uuid[]);
 reset role; set role service_role;
-select ta_dish_ident(:'sent', '{"tag":"DT-0001","dish":"Cacio e pepe","status":"needs_logan","items":[{"name":"pecorino","kind":"ingredient","status":"suspected"}]}', 1) as ident1;
+select ta_dish_ident(:'sent', '{"tag":"DT-0001","dish":"Cacio e pepe","status":"might_need_edits","items":[{"name":"pecorino","kind":"ingredient","status":"suspected"}]}', 1) as ident1;
 select ta_dish_ident(:'sent', '{"dish":"older"}', 1) as same_rev_kept;
 select words from ta_dish_comments_take(10);
 select count(*) as taken_once from ta_dish_comments_take(10);
