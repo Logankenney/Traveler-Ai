@@ -197,7 +197,7 @@
     if (type === 'textarea') return '<label class="field">' + esc(label) + '<textarea name="' + name + '">' + esc(value) + '</textarea></label>';
     return '<label class="field">' + esc(label) + '<input name="' + name + '" type="' + type + '" value="' + esc(value) + '" ' + extra + '></label>'; }
   function opts(list, cur, labelKey) { return list.map(function (o) { return '<option value="' + esc(o.id) + '"' + (o.id === cur ? ' selected' : '') + '>' + esc((o.icon ? o.icon + ' ' : '') + o[labelKey || 'label']) + '</option>'; }).join(''); }
-  function openDialog(title, body, ok) { $('#dlg-title').textContent = title; $('#dlg-body').innerHTML = body; $('#dlg-err').textContent = ''; onOk = ok;
+  function openDialog(title, body, ok) { $('#dlg-title').textContent = title; $('#dlg-body').innerHTML = body; $('#dlg-err').textContent = ''; onOk = ok; $('#dlg-del').hidden = true; delTrip = null;
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); var f = $('#dlg-body input, #dlg-body select'); if (f) f.focus(); }
   function formData() { var o = {}; Array.prototype.forEach.call($('#dlg-form').elements, function (el) { if (el.name) o[el.name] = el.value.trim(); }); return o; }
   $('#dlg-form').addEventListener('submit', function (e) {
@@ -205,6 +205,11 @@
     var err = onOk ? onOk(formData()) : null; if (err) { e.preventDefault(); $('#dlg-err').textContent = err; return; }
     save(); render(); });
   dlg.addEventListener('close', function () { onOk = null; });
+  // Logan 2026-12-11 09:38Z: "add button to delete trip". Nothing is ever deleted: the trip moves to Archived (Profile) and Restore brings it back with its journeys and plans, which keep their link to it.
+  var delTrip = null;
+  $('#dlg-del').addEventListener('click', function () { var t = delTrip; if (!t || db.trips.indexOf(t) < 0) return;
+    if (!confirm('Delete "' + (t.name || 'this trip') + '"? It moves to Archived on your profile, where Restore brings it back.')) return;
+    db.trips.splice(db.trips.indexOf(t), 1); stash(db, 'trips', t); if (openTrip === t.id) openTrip = null; delTrip = null; onOk = null; save(); render(); dlg.close(); });
 
   var MAX_DEST = 50, MAX_INVITES = 50, EMAIL = /^[^\s@<>()"',;]{1,64}@[^\s@<>()"',;]+\.[a-z]{2,}$/i;
   function tripRoute(t) { return [t.origin || ''].concat(t.stops || [], t.destination ? [t.destination] : []).filter(Boolean); }
@@ -285,6 +290,8 @@
         if (stops.length + (d.destination ? 1 : 0) > MAX_DEST) return 'A trip can have up to ' + MAX_DEST + ' destinations.';
         delete d.stop; d.stops = stops; d.invites = invites;
         if (isNew) { d.id = t.id; d.currency = t.currency; var early = find('trips', t.id); if (early) Object.assign(early, d); else db.trips.push(d); openTrip = d.id; } else Object.assign(t, d); });
+    if (!isNew) { delTrip = t; $('#dlg-del').hidden = false; }
+    if (!isNew) { delTrip = t; $('#dlg-del').hidden = false; }
     var box = $('#stops'), count = $('#stop-count');
     function recount() { var n = box.children.length + 1; $('#stops-field').hidden = n < 2; $('#add-stop').disabled = n >= MAX_DEST; count.textContent = n > 1 ? n + ' of ' + MAX_DEST + ' destinations' : ''; }
     $('#add-stop').addEventListener('click', function () { if (box.children.length + 1 >= MAX_DEST) return; box.insertAdjacentHTML('beforeend', stopRow('')); recount(); box.lastChild.querySelector('input').focus(); });
@@ -415,7 +422,9 @@
   function itemDialog(it, tripId, cat) { var isNew = !it; var trip = db.trips.filter(function (x) { return x.id === tripId; })[0] || {};
     it = it || { category: cat || 'hotel', name: '', place: '', date: trip.start || '', endDate: '', cost: '', currency: trip.currency || 'USD', rating: '', notes: '', tripId: tripId };
     openDialog(isNew ? 'Add to ' + (trip.name || 'trip') : 'Edit item',
-      '<div class="two">' + field('category', 'Kind', 'select', opts(CATS, it.category, 'one')) + field('name', 'Name', 'text', it.name, 'required maxlength="80" placeholder="e.g. Hotel Granvia, Fushimi Inari"') + '</div>' +
+      '<div class="field">Kind<input type="hidden" name="category" value="' + esc(it.category) + '"><div class="cats kind-pick" role="radiogroup" aria-label="Kind">' +
+        CATS.map(function (k) { return '<button type="button" role="radio" data-kind-pick="' + k.id + '" aria-checked="' + (it.category === k.id) + '" aria-pressed="' + (it.category === k.id) + '">' + k.icon + ' ' + esc(k.label) + '</button>'; }).join('') + '</div></div>' +
+      field('name', 'Name', 'text', it.name, 'required maxlength="80" placeholder="e.g. Hotel Granvia, Fushimi Inari"') +
       '<div class="two" id="sub-row"><label class="field">Sub-category<select name="sub"><option value="">Auto: ' + esc((subOf(Object.assign({}, it, { sub: '' })) || { label: 'Misc' }).label) + '</option>' + opts(subs(), it.sub || '') + '</select></label>' +
       '<p class="small">Breakfast, lunch, dinner, drinks, a night out or your own. Your own list: Edit sub-categories in the trip log.</p></div>' +
       field('place', 'Where (address, area or city)', 'text', it.place, 'maxlength="120"') +
@@ -427,7 +436,9 @@
         d.currency = (d.currency || 'USD').toUpperCase(); d.tripId = it.tripId; if (!d.sub || SUB_CATS.indexOf(d.category) < 0) { delete d.sub; delete it.sub; }
         if (isNew) { d.id = uid(); db.items.push(d); } else Object.assign(it, d); });
     var cat = $('#dlg-body [name="category"]'), row = $('#sub-row'), show = function () { row.hidden = SUB_CATS.indexOf(cat.value) < 0; };
-    cat.addEventListener('change', show); show(); }
+    $('#dlg-body .kind-pick').addEventListener('click', function (e) { var b = e.target.closest('[data-kind-pick]'); if (!b) return; cat.value = b.dataset.kindPick;
+      Array.prototype.forEach.call(this.children, function (k) { var on = k === b; k.setAttribute('aria-pressed', on); k.setAttribute('aria-checked', on); }); show(); });
+    show(); $('#dlg-body [name="name"]').focus(); }
 
   // nothing is ever deleted: a removed record moves to db.archive (flat: the record plus archivedFrom and archivedAt) and Restore puts it back
   function stash(d, list, obj, at) { if (!obj) return; var c = JSON.parse(JSON.stringify(obj)); c.archivedFrom = list; c.archivedAt = at || new Date().toISOString(); d.archive = d.archive || []; d.archive.push(c); }
@@ -492,8 +503,7 @@
       '<div class="totals"><span>Total <b>' + esc(moneyList(c.all, true)) + '</b></span>' + CATS.filter(function (k) { return c.by[k.id]; }).map(function (k) { return '<span>' + k.icon + ' ' + esc(k.label) + ' <b>' + esc(moneyList(c.by[k.id], true)) + '</b></span>'; }).join('') + '</div>' +
       (Object.keys(c.subs).length ? '<div class="totals subs" aria-label="Spend by sub-category">' + subTotals(c.subs, null, true) + '</div>' : '') +
       '<div class="sub"><div class="detail-head"><h3>Trip log</h3><button class="btn small" id="add-item">Add</button></div>' +
-      '<div class="cats" role="group" aria-label="Filter by kind"><button data-cat="all" aria-pressed="' + (catFilter === 'all') + '">All</button>' +
-      CATS.map(function (k) { return '<button data-cat="' + k.id + '" aria-pressed="' + (catFilter === k.id) + '">' + k.icon + ' ' + esc(k.label) + '</button>'; }).join('') + '</div>' +
+      // Logan 2026-12-11 09:40Z: the kind chips are hidden here and pick the kind when planning an activity (Add)
       (items.length ? logGroups(items, c) : '<div class="empty">Nothing here yet. Add hotels, transportation, activities, day trips, restaurants, food, drinks, bars, landmarks or other expenses.</div>') + '</div>';
     det.innerHTML = html; icons(det);
     window.TravelerAi.tripHooks.forEach(function (f) { try { f(t, det); } catch (e) { } });
@@ -869,7 +879,7 @@
     else if (b.hasAttribute('data-subs-edit')) subsDialog();
     else if (b.id === 'add-leg') legDialog(null, openTrip);
     else if (b.id === 'new-leg') legDialog(null, '');
-    else if (b.id === 'add-item') itemDialog(null, openTrip, catFilter === 'all' ? 'hotel' : catFilter);
+    else if (b.id === 'add-item') itemDialog(null, openTrip, 'activity');
     else if (b.dataset.cat) { catFilter = b.dataset.cat; renderTrips(); }
     else if (b.dataset.mapLeg) { if (window.TravelerAi.playLeg) window.TravelerAi.playLeg(b.dataset.mapLeg); }
     else if (b.dataset.editLeg) legDialog(find('legs', b.dataset.editLeg), null);
