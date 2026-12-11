@@ -213,7 +213,7 @@
 :where(html[data-theme="dark"]) .profile-chip:hover, :where(html[data-theme="dark"]) .profile-chip:focus-visible { border-color: var(--accent, #be6fd1); }
 :where(html[data-theme="dark"]) .pill.current { background: var(--accent, #be6fd1); color: #2c2029; }
 :where(html[data-theme="dark"]) .acct-form input[type=email], :where(html[data-theme="dark"]) .acct-form input[type=password] { border: 1px solid var(--rule); }
-:where(html[data-theme="dark"]) .acct-msg.bad { color: #e36059; }
+:where(html[data-theme="dark"]) .acct-msg.bad { color: var(--warn); }
 :where(html[data-theme="dark"]) .acct-table th, :where(html[data-theme="dark"]) .acct-table td { border-top: 1px solid var(--rule); }
 :where(html[data-theme="dark"]) .acct-table th { color: var(--fg-2); }
 :where(html[data-theme="dark"]) .phase-head { border: 1px solid var(--rule); background: var(--bg-2); }
@@ -340,6 +340,8 @@
 :where(html[data-theme="dark"]) .tm-here { color: #dbd2e2; }
 :where(html[data-theme="dark"]) .tm-here span { color: #a79dad; }
 :where(html[data-theme="dark"]) .tm-toast { background: var(--accent); color: #2c2029; }
+:where(html[data-theme="dark"]) .btn.ghost.danger { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+:where(html[data-theme="dark"]) .btn.ghost.danger:hover { background: color-mix(in srgb, var(--warn) 8%, transparent); }
 /* traveler.css */
 :where(html[data-theme="dark"]) .tp-units button { color: var(--fg-2); }
 :where(html[data-theme="dark"]) .tp-units button[aria-pressed="true"] { background: var(--fg); color: #2c2029; }

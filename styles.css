@@ -465,7 +465,7 @@ fieldset.receipt legend { font-weight: 700; font-size: 14px; padding: 0 6px; } f
 .acct-dlg.wide { width: min(860px, 96vw); } .acct-dlg::backdrop { background: rgba(13,27,46,.45); }
 .acct-dlg h3 { font: 600 1.35rem var(--display); margin: 0 0 6px; } .acct-dlg .tm-x { position: absolute; right: 12px; top: 10px; }
 .acct-form { display: grid; gap: 10px; margin-top: 10px; } .acct-form input[type=email], .acct-form input[type=password] { font: inherit; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; }
-.acct-ok { display: flex; gap: 8px; align-items: flex-start; } .acct-msg { min-height: 1.2em; margin: 0; } .acct-msg.bad { color: #b3261e; }
+.acct-ok { display: flex; gap: 8px; align-items: flex-start; } .acct-msg { min-height: 1.2em; margin: 0; } .acct-msg.bad { color: var(--warn); }
 .acct-alt { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 0; } .acct-acts { display: flex; gap: 8px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
 .acct-report h4 { margin: 18px 0 6px; font-size: 1rem; } .acct-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .acct-table th, .acct-table td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--rule); } .acct-table th { font-weight: 700; color: var(--fg-2); }
@@ -689,3 +689,5 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .tm-toast.on { opacity: 1; transform: translate(-50%, 0); }
 .tb-packed { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; white-space: nowrap; align-self: center; } .k-packing:has(.tb-packed input:checked) .title { text-decoration: line-through; opacity: .6; }
 .pack-wx { margin: 12px 0; } .pack-wx .checks li { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.dlg-actions #dlg-del { margin-right: auto; } .btn.ghost.danger { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, transparent); } .btn.ghost.danger:hover { background: color-mix(in srgb, var(--warn) 8%, transparent); }
+.kind-pick { margin-top: 6px; } .kind-pick button { font-size: 14px; }
