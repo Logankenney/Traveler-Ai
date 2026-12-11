@@ -4,7 +4,7 @@
 -- it is) and writes that identification back with ta_dish_ident(): a new revision each time, never fewer fields. The
 -- traveller reads it on their dish with ta_dish_ident_status() and can answer it in their own words ("no cilantro, it was
 -- mint", "yes, that's the dish") with ta_dish_comment(). The back end collects the comments with ta_dish_comments_take()
--- and marks each guessed part confirmed, corrected or rejected from them; a comment it cannot place becomes a question, and
+-- and marks each identified part confirmed, corrected or rejected from them; a comment it cannot place becomes a question, and
 -- nothing is marked confirmed without the traveller's words. At most 20 comments a dish and 2000 characters each. Nothing
 -- is ever deleted, and no row takes card or ID numbers or carbon figures (the same guard as the dish).
 
