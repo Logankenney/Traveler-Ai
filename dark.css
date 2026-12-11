@@ -342,6 +342,7 @@
 :where(html[data-theme="dark"]) .tm-toast { background: var(--accent); color: #2c2029; }
 :where(html[data-theme="dark"]) .btn.ghost.danger { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
 :where(html[data-theme="dark"]) .btn.ghost.danger:hover { background: color-mix(in srgb, var(--warn) 8%, transparent); }
+:where(html[data-theme="dark"]) .trip-card:hover { border-color: var(--accent); }
 /* traveler.css */
 :where(html[data-theme="dark"]) .tp-units button { color: var(--fg-2); }
 :where(html[data-theme="dark"]) .tp-units button[aria-pressed="true"] { background: var(--fg); color: #2c2029; }
