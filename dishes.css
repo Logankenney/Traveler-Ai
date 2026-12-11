@@ -1,0 +1,10 @@
+/* Tag a dish (dishes.js): the trip's Dishes block and its dialog */
+.dish-box { margin-top: 1rem; }
+.dish-two { display: grid; grid-template-columns: 1fr 6rem; gap: .5rem; }
+.dish-preview { display: block; max-width: 100%; max-height: 220px; margin: .25rem 0 .5rem; border-radius: 8px; object-fit: cover; }
+.pill.dish-ok { background: #e3f4e8; color: #1d6b38; }
+.pill.dish-wait { background: #fff4d6; color: #7a5a00; }
+.pill.dish-none { background: #eef1f5; color: #4a5668; }
+.dish-recipe { margin-top: .4rem; }
+.dish-recipe summary { cursor: pointer; font-weight: 600; }
+.dish-recipe ul, .dish-recipe ol { margin: .3rem 0 .3rem 1.2rem; padding: 0; }
