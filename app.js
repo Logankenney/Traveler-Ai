@@ -477,10 +477,10 @@
       var n = db.items.filter(function (i) { return i.tripId === t.id && i.plan !== 'idea' && !i.archived; }).length, nl = db.legs.filter(function (l) { return l.tripId === t.id; }).length;
       var when = t.start ? fmtDate(t.start) + (t.end ? ' to ' + fmtDate(t.end) : '') : 'dates not set';
       if (st === 'upcoming' && t.start) when += ' · in ' + daysBetween(today(), t.start) + ' days';
-      return '<div class="row"><span class="ico" aria-hidden="true">🧳</span><button class="open" data-open="' + esc(t.id) + '"><span class="title">' + esc(t.name) + '</span><span class="pill ' + st + '">' + STATUS[st] + '</span>' + newTag(t) + '<br>' +
+      // Logan 2026-12-11 09:48Z: no Page / Open buttons; a click anywhere on the card opens the trip
+      return '<div class="row trip-card" data-open-card="' + esc(t.id) + '"><span class="ico" aria-hidden="true">🧳</span><button class="open" data-open="' + esc(t.id) + '"><span class="title">' + esc(t.name) + '</span><span class="pill ' + st + '">' + STATUS[st] + '</span>' + newTag(t) + '<br>' +
         '<span class="meta">' + esc(tripRoute(t).join(' → ')) + (tripRoute(t).length ? ' · ' : '') + esc(when) + ' · ' + nl + ' journeys · ' + n + ' items · ' + esc(moneyList(c.all, true)) + '</span></button>' +
-        (st === 'past' ? pastJourneys(t) : '') +
-        '<span class="acts"><a class="btn small ghost" href="#trip/' + encodeURIComponent(t.id) + '">Page</a><button class="btn small ghost" data-open="' + esc(t.id) + '">Open</button></span></div>'; }).join('');
+        (st === 'past' ? pastJourneys(t) : '') + '</div>'; }).join('');
   }
 
   // Logan 2026-12-09 09:20Z: a past trip's journeys, under it in Past trips
@@ -866,6 +866,8 @@
 
   function find(list, id) { return db[list].filter(function (x) { return x.id === id; })[0]; }
   document.addEventListener('click', function (e) {
+    var card = e.target.closest('[data-open-card]');
+    if (card && !e.target.closest('button, a, summary, details, input, select, label')) { openTrip = card.dataset.openCard; catFilter = 'all'; renderTrips(); window.scrollTo({ top: $('#app').offsetTop - 60 }); return; }
     var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.open) { openTrip = b.dataset.open; catFilter = 'all'; renderTrips(); window.scrollTo({ top: $('#app').offsetTop - 60 }); }
     else if (b.id === 'back') { openTrip = null; renderTrips(); }
@@ -898,6 +900,8 @@
   var tabs = Array.prototype.slice.call(document.querySelectorAll('#app [role="tab"]'));
   function selectTab(tab) { tabs.forEach(function (t) { var on = t === tab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; $('#' + t.getAttribute('aria-controls')).hidden = !on; });
     if (window.TravelerAi.onTab) window.TravelerAi.onTab(tab.id); }
+  // Logan 2026-12-11 09:47Z: "when i click on the trips tab, it should go back to the trips travel log page"
+  document.addEventListener('click', function (e) { var a = e.target.closest('a[href="#app/trips"], #tab-trips'); if (!a || !openTrip) return; openTrip = null; catFilter = 'all'; renderTrips(); });
   tabs.forEach(function (t, i) { t.addEventListener('click', function () { selectTab(t); });
     t.addEventListener('keydown', function (e) { var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { var n = tabs[(i + d + tabs.length) % tabs.length]; n.focus(); selectTab(n); } }); });
 

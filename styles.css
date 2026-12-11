@@ -691,3 +691,4 @@ html.ta-demo #map .tm-stage { margin: 0; }
 .pack-wx { margin: 12px 0; } .pack-wx .checks li { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 .dlg-actions #dlg-del { margin-right: auto; } .btn.ghost.danger { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, transparent); } .btn.ghost.danger:hover { background: color-mix(in srgb, var(--warn) 8%, transparent); }
 .kind-pick { margin-top: 6px; } .kind-pick button { font-size: 14px; }
+.trip-card { cursor: pointer; } .trip-card:hover { border-color: var(--accent); }
