@@ -1,4 +1,4 @@
-<!-- Published copy of a private control copy. Do not edit it here: change the control copy and publish it again. SHA-256 of the text below this line: d3fe9044290a40584c82f4708a857db239d48289619d04bd83590a701062e700 -->
+<!-- Published copy of a private control copy. Do not edit it here: change the control copy and publish it again. SHA-256 of the text below this line: 6db0b7b730f38e858dcc8369dcf699af09286da3f8376f1ee2fce4b27eb28d26 -->
 # Traveler Ai
 
 The working notes for a Claude session in this public repository. The site is built in a private source repository and copied here, so a change is made there first and arrives in a pull request.
@@ -41,6 +41,7 @@ Each feature is its own file that hooks into `app.js` through `window.TravelerAi
 | places.js, michelin.js, michelin-data.js, michelin-live.js, insights.js | Places, interim Michelin rows (michelin-live.js reads the newest published pack on every visit), Travel Log insights |
 | eats.js, places/ | The Travel Map's "Places to eat" layer and the Daily Itinerary's meal suggestions, read from `places/index.json` and `places/<city>.json`: the public city files Map Ai writes (Overture Maps and other open sources, with their attribution; `docs/map-ai/OVERTURE.md`) |
 | traveler.js, traveler.css, passport.js | Traveler Profile, Friends, Settings, Passport |
+| rewardsync.js | Rewards kept up to date on Rewards & bookings accounts: Link AwardWallet, Sync now, Unlink, and Fill from an email (read in the browser, never kept); each program row says where its numbers came from |
 | papers.js | Travel papers on the Passport's holder page (passport, TSA PreCheck, Global Entry, other clearances, visas): for the traveller alone, dates only and never a number, kept in the profile's own record, with renewal reminders in Reminders |
 | account.js, account-config.js, cloudsync.js, auth.html, pwcheck.js | Sign-in and cloud sync of the active profile; pwcheck.js turns down a new password found on the leaked-password list |
 | calsync.js, calendar-config.js | Google and Outlook two-way calendar sync, Apple by .ics |

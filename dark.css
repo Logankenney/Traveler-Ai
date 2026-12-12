@@ -400,6 +400,7 @@
 :where(html[data-theme="dark"]) .tp-papers { background: #2c2029; }
 :where(html[data-theme="dark"]) .tp-since { color: var(--fg-2); }
 :where(html[data-theme="dark"]) .tp-jd summary { color: var(--accent); }
+:where(html[data-theme="dark"]) .tp-rsync { border: 1px solid var(--line, #311e2c); }
 /* spots.css */
 :where(html[data-theme="dark"]) .sp-stats span { color: var(--fg-2); }
 :where(html[data-theme="dark"]) .sp-rate5 label { color: #423a4a; }

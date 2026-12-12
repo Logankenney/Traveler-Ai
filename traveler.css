@@ -180,3 +180,6 @@ button.pp-badge { cursor: pointer; transition: transform .15s ease; } button.pp-
 .tp-jd { margin: 4px 0 6px; } .tp-jd summary { cursor: pointer; color: var(--accent); } .tp-jd .tp-journeys { margin-top: 4px; }
 .row > .trip-jd { grid-row: 2; grid-column: 2 / -1; margin: 0; }
 .tp-einv { margin-top: 8px; }
+.tp-rsync { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .75rem; margin: .5rem 0 1rem; padding: .6rem .8rem; border: 1px solid var(--line, #dfe6ee); border-radius: 12px; }
+.tp-rsync p { margin: 0; flex: 1 1 18rem; }
+.tp-rsync .acts { display: flex; flex-wrap: wrap; gap: .4rem; }
