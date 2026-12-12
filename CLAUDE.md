@@ -1,4 +1,4 @@
-<!-- Published copy of a private control copy. Do not edit it here: change the control copy and publish it again. SHA-256 of the text below this line: 161e102acf6d6ee094bb0119a152d8a724c79ffbfd4226c76ccf1c44601d32b7 -->
+<!-- Published copy of a private control copy. Do not edit it here: change the control copy and publish it again. SHA-256 of the text below this line: d3fe9044290a40584c82f4708a857db239d48289619d04bd83590a701062e700 -->
 # Traveler Ai
 
 The working notes for a Claude session in this public repository. The site is built in a private source repository and copied here, so a change is made there first and arrives in a pull request.
@@ -35,12 +35,14 @@ Each feature is its own file that hooks into `app.js` through `window.TravelerAi
 | maptools.js | Travel Map demo (sample log, signed out every visit, signed in once a profile), add a city stop, hotel or activity from the map, stays layer |
 | planner.js, trip.js, tripdetail.js, journey.js, group.js | Plan a Trip, trip detail and breakdown, journey page, group trips, votes and splits |
 | spots.js, spots.css | Daily Itinerary, was Plan the days (`#plan/<trip>`, a day calendar with open slots, journeys and stays): spots by category, ideas and votes the proposer asks for, Arrange my days, bookings, Rova's suggestions (`TravelerAi.spotSources`) |
+| dishes.js, dishes.css | Tag a dish on a trip (photo, menu text, restaurant, city and two-letter country, never the exact spot); signed in, saving sends it to the Recipe Book through the Supabase mailbox `ta_dish_tags` and the private `dishes` bucket, and the recipe comes back once Logan saved it; what the Recipe Book identified (the dish, what is in the photo, the ingredients, each with how sure it is) shows with each part's state, and the traveller's comments confirm or correct it; the Restaurant box lists Map Ai's places for the trip's city and a pick links the dish to that place |
 | weather.js | Each day's weather on the Daily Itinerary: Open-Meteo forecast up to 15 days, then the typical weather (last 3 years); for everyone, only the trip's city and dates sent |
 | receipts.js, scan.js, smartimport.js, docs.js | Receipts, boarding pass scan (zxing, tesseract), smart import, trip documents |
 | places.js, michelin.js, michelin-data.js, michelin-live.js, insights.js | Places, interim Michelin rows (michelin-live.js reads the newest published pack on every visit), Travel Log insights |
+| eats.js, places/ | The Travel Map's "Places to eat" layer and the Daily Itinerary's meal suggestions, read from `places/index.json` and `places/<city>.json`: the public city files Map Ai writes (Overture Maps and other open sources, with their attribution; `docs/map-ai/OVERTURE.md`) |
 | traveler.js, traveler.css, passport.js | Traveler Profile, Friends, Settings, Passport |
 | papers.js | Travel papers on the Passport's holder page (passport, TSA PreCheck, Global Entry, other clearances, visas): for the traveller alone, dates only and never a number, kept in the profile's own record, with renewal reminders in Reminders |
-| account.js, account-config.js, cloudsync.js, auth.html | Sign-in and cloud sync of the active profile |
+| account.js, account-config.js, cloudsync.js, auth.html, pwcheck.js | Sign-in and cloud sync of the active profile; pwcheck.js turns down a new password found on the leaked-password list |
 | calsync.js, calendar-config.js | Google and Outlook two-way calendar sync, Apple by .ics |
 | social.js | Instagram post cards from a trip breakdown (route map, numbers, photo; 1080 x 1350), caption and alt text, download and copy for everyone, the owner's queue for @thetraveler.ai |
 | home.js, showcase.js, demo.js, consent.js | Home page, sample map, demo mode (`window.TA_DEMO`), cookie consent |
