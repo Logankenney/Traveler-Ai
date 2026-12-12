@@ -21,6 +21,7 @@ create table public.ta_dish_tags (
   local_id     text not null check (local_id ~ '^[a-z0-9]{6,40}$'),
   dish         text not null check (length(dish) between 1 and 120),
   restaurant   text not null default '' check (length(restaurant) <= 120),
+  map_place    text not null default '' check (map_place ~ '^([A-Za-z0-9:_.-]{1,40})?$'),   -- the Map Ai place picked for the restaurant
   city         text not null default '' check (length(city) <= 80),
   country      text not null default '' check (country ~ '^([A-Z]{2})?$'),
   cuisine      text not null default '' check (length(cuisine) <= 60),
@@ -70,7 +71,8 @@ create policy "dishes: travellers read their folder" on storage.objects for sele
 -- the traveller's two calls -----------------------------------------------------------------------------------------
 create or replace function public.ta_dish_send(p_profile text, p_local_id text, p_dish text, p_restaurant text default '',
   p_city text default '', p_country text default '', p_cuisine text default '', p_menu_text text default '',
-  p_description text default '', p_photo_note text default '', p_photo text default '', p_tagged date default null)
+  p_description text default '', p_photo_note text default '', p_photo text default '', p_tagged date default null,
+  p_map_place text default '')
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid(); prof uuid; new_id uuid;
 begin
@@ -79,6 +81,9 @@ begin
   if prof is null then raise exception 'No such profile' using errcode = '22023'; end if;
   if coalesce(btrim(p_country), '') !~ '^([A-Za-z]{2})?$' then
     raise exception 'The country is its two-letter code, like IT or JP' using errcode = '22023';
+  end if;
+  if coalesce(p_map_place, '') !~ '^([A-Za-z0-9:_.-]{1,40})?$' then
+    raise exception 'That is not a Map Ai place' using errcode = '22023';
   end if;
   if coalesce(p_photo, '') <> '' and split_part(p_photo, '/', 1) <> me::text then
     raise exception 'That picture is not yours' using errcode = '42501';
@@ -89,11 +94,11 @@ begin
     raise exception 'The Recipe Book has taken 30 dishes from you today; send more tomorrow' using errcode = '54000';
   end if;
   insert into public.ta_dish_tags (owner, profile, local_id, dish, restaurant, city, country, cuisine, menu_text, description,
-                                   photo_note, photo, tagged)
+                                   photo_note, photo, tagged, map_place)
   values (me, prof, p_local_id, left(btrim(p_dish), 120), left(btrim(coalesce(p_restaurant, '')), 120), left(btrim(coalesce(p_city, '')), 80),
           upper(left(btrim(coalesce(p_country, '')), 2)), left(btrim(coalesce(p_cuisine, '')), 60), left(coalesce(p_menu_text, ''), 2000),
           left(coalesce(p_description, ''), 2000), left(coalesce(p_photo_note, ''), 1000), coalesce(p_photo, ''),
-          coalesce(p_tagged, current_date))
+          coalesce(p_tagged, current_date), coalesce(p_map_place, ''))
   returning id into new_id;
   return new_id;
 end $$;
@@ -108,13 +113,13 @@ $$;
 -- the back end's three calls (service key only) -----------------------------------------------------------------------
 create or replace function public.ta_dish_take(n int default 10)
 returns table (id uuid, profile uuid, dish text, restaurant text, city text, country text, cuisine text, menu_text text,
-               description text, photo_note text, photo text, tagged date)
+               description text, photo_note text, photo text, tagged date, map_place text)
 language sql security definer set search_path = '' as $$
   update public.ta_dish_tags d set status = 'taken', taken = now()
   where d.id in (select w.id from public.ta_dish_tags w
                  where w.status = 'queued' or (w.status = 'taken' and w.taken < now() - interval '10 minutes')
                  order by w.sent limit least(greatest(n, 1), 50) for update skip locked)
-  returning d.id, d.profile, d.dish, d.restaurant, d.city, d.country, d.cuisine, d.menu_text, d.description, d.photo_note, d.photo, d.tagged;
+  returning d.id, d.profile, d.dish, d.restaurant, d.city, d.country, d.cuisine, d.menu_text, d.description, d.photo_note, d.photo, d.tagged, d.map_place;
 $$;
 
 create or replace function public.ta_dish_filed(p_id uuid, p_tag_id text, p_ok boolean default true)
@@ -134,7 +139,7 @@ begin
   return found;
 end $$;
 
-revoke all on function public.ta_dish_send(text, text, text, text, text, text, text, text, text, text, text, date), public.ta_dish_status(uuid[]) from public, anon;
-grant execute on function public.ta_dish_send(text, text, text, text, text, text, text, text, text, text, text, date), public.ta_dish_status(uuid[]) to authenticated;
+revoke all on function public.ta_dish_send(text, text, text, text, text, text, text, text, text, text, text, date, text), public.ta_dish_status(uuid[]) from public, anon;
+grant execute on function public.ta_dish_send(text, text, text, text, text, text, text, text, text, text, text, date, text), public.ta_dish_status(uuid[]) to authenticated;
 revoke all on function public.ta_dish_take(int), public.ta_dish_filed(uuid, text, boolean), public.ta_dish_recipe(uuid, text, jsonb) from public, anon, authenticated;
 grant execute on function public.ta_dish_take(int), public.ta_dish_filed(uuid, text, boolean), public.ta_dish_recipe(uuid, text, jsonb) to service_role;
