@@ -46,7 +46,7 @@
     ['Vacation rentals', '🏡', ['Airbnb', 'Vrbo (One Key)', 'Expedia One Key', 'Hotels.com One Key', 'Booking.com Genius', 'Marriott Homes & Villas', 'Plum Guide', 'Evolve', 'Sonder']],
     ['Car rental', '🚗', ['Hertz Gold Plus Rewards', 'National Emerald Club', 'Enterprise Plus', 'Avis Preferred', 'Budget Fastbreak', 'Sixt Advantage', 'Alamo Insiders', 'Turo']],
     ['Cruises', '🛳️', ['Royal Caribbean Crown & Anchor', 'Carnival VIFP', 'Norwegian Latitudes', 'Celebrity Captain’s Club', 'Princess Captain’s Circle', 'MSC Voyagers Club', 'Disney Castaway Club', 'Viking']],
-    ['Security Programs', '🛡️', ['Priority Pass', 'CLEAR', 'TSA PreCheck', 'Global Entry', 'NEXUS', 'SENTRI', 'Mobile Passport Control', 'APEC Business Travel Card']]],
+    ['Security Programs', '🛡️', ['Priority Pass', 'CLEAR', 'TSA PreCheck', 'Global Entry', 'NEXUS', 'SENTRI', 'Mobile Passport Control', 'APEC Business Travel Card']], ['Other', '🎟', []]],
     CARD = ['Card points', '💳', ['Chase Ultimate Rewards', 'Amex Membership Rewards', 'Capital One Miles', 'Citi ThankYou', 'Bilt Rewards', 'Wells Fargo Rewards',
       'Discover Cashback Bonus', 'Bank of America Travel Rewards', 'U.S. Bank Altitude', 'Barclays Arrival', 'Brex Rewards', 'Amazon Prime Rewards']],
     ATABS = [['rewards', 'Rewards', '🎟'], ['cards', 'Card points', '💳'], ['booking', 'Booking accounts', '🧳']],
@@ -96,7 +96,7 @@
   function acctRow(r) { var url = r.kind === 'booking' ? siteUrl(r.name) : '';
     return '<div class="row tp-acct' + (r.archived ? ' is-arch' : '') + '"><div><span class="title">' + esc(r.name) + '</span>' + (r.tier ? ' <span class="pill current">' + esc(r.tier) + '</span>' : '') +
       '<br><span class="meta">' + [r.kind === 'booking' ? esc(r.cat || '') : '', r.bal ? (+r.bal).toLocaleString() + ' ' + esc(r.unit || 'points') : '', r.exp ? (soon(r.exp) ? '<b class="tp-warn">expires ' : 'expires ') + esc(X().fmtDate(r.exp)) + (soon(r.exp) ? '</b>' : '') : '',
-        r.member ? '•••• ' + esc(String(r.member).slice(-4)) : '', r.kind === 'reward' && r.username ? esc(r.username) : '', r.hasSecret ? 'password kept' : '', r.note ? esc(r.note) : ''].filter(Boolean).join(' · ') + '</span></div><span class="acts">' +
+        r.member ? '•••• ' + esc(String(r.member).slice(-4)) : '', r.kind === 'reward' && r.username ? esc(r.username) : '', r.hasSecret ? 'password kept' : '', TA.rewardSync ? TA.rewardSync.tag(r) : '', r.note ? esc(r.note) : ''].filter(Boolean).join(' · ') + '</span></div><span class="acts">' +
       (url ? '<a class="btn small ghost" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Open ↗</a>' : '') +
       '<button type="button" class="btn small ghost" data-tp="acct-edit" data-id="' + esc(r.id) + '">Edit</button><button type="button" class="btn small ghost" data-tp="acct-arch" data-id="' + esc(r.id) + '">' + (r.archived ? 'Restore' : 'Archive') + '</button></span></div>'; }
   function accountsHtml() { var L = rList(), on = L.filter(function (r) { return !r.archived; }), arch = L.length - on.length, shown = function (r) { return rArch || !r.archived; },
@@ -108,11 +108,11 @@
         '<div class="tp-quick">' + t[2].filter(function (n) { return !on.some(function (r) { return r.kind === 'reward' && r.name === n; }); }).map(function (n) { return '<button type="button" class="tp-chip" data-tp="acct-quick" data-k="reward" data-c="' + esc(t[0]) + '" data-n="' + esc(n) + '">+ ' + esc(n) + '</button>'; }).join('') +
         '<button type="button" class="tp-chip" data-tp="acct-add" data-k="reward" data-c="' + esc(t[0]) + '">+ Another</button></div>'; };
     return '<h2 id="traveler-h">Rewards &amp; bookings accounts</h2>' +
-      '<p class="small">Your rewards programs and the sites you book on, for this travel profile. ' + (cloud.ready() ? 'Kept with your account, so they follow you to any device. Never on your card, never shown to friends.' : 'Kept on this device. Sign in and they are kept with your account.') + ' No card numbers.</p>' +
+      '<p class="small">Your rewards programs and the sites you book on, for this travel profile. ' + (cloud.ready() ? 'Kept with your account, so they follow you to any device. Never on your card, never shown to friends.' : 'Kept on this device. Sign in and they are kept with your account.') + ' No card numbers.</p>' + (TA.rewardSync ? TA.rewardSync.bar() : '') +
       '<div class="map-stats">' + tile(rw.length, 'rewards programs') + tile(pts.toLocaleString(), 'points and miles') + tile(bk.length, 'booking accounts') + (exp ? tile(exp, 'expiring within 90 days') : '') + '</div>' +
       '<div class="tp-atabs" role="tablist" aria-label="Accounts">' + ATABS.map(function (x) { var n = x[0] === 'booking' ? bk.length : rw.filter(function (r) { return (r.cat === CARD[0]) === (x[0] === 'cards'); }).length;
         return '<button type="button" role="tab" data-tp="acct-atab" data-c="' + x[0] + '" aria-selected="' + (x[0] === aTab) + '"><span aria-hidden="true">' + x[2] + '</span> ' + x[1] + (n ? ' <small>' + n + '</small>' : '') + '</button>'; }).join('') + '</div>' +
-      '<div role="tabpanel">' + (aTab === 'rewards' ? '<div class="tp-rtabs" role="tablist" aria-label="Kinds of rewards">' + RTABS.map(function (x) { var n = rw.filter(function (r) { return r.cat === x[0]; }).length;
+      '<div role="tabpanel">' + (aTab === 'rewards' ? '<div class="tp-rtabs" role="tablist" aria-label="Kinds of rewards">' + RTABS.filter(function (x) { return x[0] !== 'Other' || L.some(function (r) { return r.kind === 'reward' && r.cat === 'Other'; }); }).map(function (x) { var n = rw.filter(function (r) { return r.cat === x[0]; }).length;
         return '<button type="button" role="tab" data-tp="acct-tab" data-c="' + esc(x[0]) + '" aria-selected="' + (x[0] === tab[0]) + '"><span aria-hidden="true">' + x[1] + '</span> ' + esc(x[0]) + (n ? ' <small>' + n + '</small>' : '') + '</button>'; }).join('') + '</div>' + progs(tab)
       : aTab === 'cards' ? '<p class="small">Points from your credit and charge cards, by program. Only the program, balance and expiry: never a card number.</p>' + progs(CARD)
       : (L.some(function (r) { return r.kind === 'booking' && shown(r); }) ? '<div class="list">' + L.filter(function (r) { return r.kind === 'booking' && shown(r); }).map(acctRow).join('') + '</div>' : '<p class="empty">None yet. Add the sites you book on.</p>') +
@@ -147,7 +147,13 @@
           return rPush([rec], m2).then(function () { if (sx) rSave(); }); }).catch(function (e) { if (cloud.ready() && !/Could not find the function/.test(e.message)) alertNote('Saved on this device, but not yet in your account: ' + e.message); });
         if (kind === 'reward') { if (rec.cat === CARD[0]) aTab = 'cards'; else { aTab = 'rewards'; rTab = rec.cat || rTab; } } else aTab = 'booking'; setTimeout(rSave, 0); return null; });
     var b = document.getElementById('dlg-ok'); if (b) b.textContent = 'Save'; }
-  TA.rewards = { list: function () { return rList().filter(function (r) { return !r.archived; }).map(function (r) { return { kind: r.kind, name: r.name, cat: r.cat, tier: r.tier, bal: r.bal, unit: r.unit, exp: r.exp, member: r.member ? '•••• ' + String(r.member).slice(-4) : '' }; }); } };
+  function rUpsert(o) { var nm = clean(o.name, 60); if (!nm) return null; var L = rList(), r = L.filter(function (q) { return q.kind === 'reward' && !q.archived && q.name.toLowerCase() === nm.toLowerCase(); })[0];
+    var cat = ''; RTABS.concat([CARD]).forEach(function (t) { if (!cat && t[2].indexOf(nm) >= 0) cat = t[0]; });
+    if (!r) { r = { id: 'rw-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: 'reward', name: nm, cat: cat || 'Other', member: '', username: '', tier: '', bal: '', unit: 'points', exp: '', note: '', added: rNow() }; L.push(r); }
+    if (o.bal != null && o.bal !== '') r.bal = Math.round(+o.bal); if (o.unit) r.unit = clean(o.unit, 10); if (o.tier) r.tier = clean(o.tier, 30); if (o.member) r.member = clean(o.member, 60); if (o.exp) r.exp = o.exp;
+    r.at = rNow(); r.by = pid(); rSave(); rPush([r]).catch(function () { }); return r; }
+  TA.rewards = { catalog: function () { return RTABS.concat([CARD]).map(function (t) { return [t[0], t[2].slice()]; }); }, upsert: rUpsert, cardLike: luhn,
+    refresh: function () { rPull(true); }, list: function () { return rList().filter(function (r) { return !r.archived; }).map(function (r) { return { kind: r.kind, name: r.name, cat: r.cat, tier: r.tier, bal: r.bal, unit: r.unit, exp: r.exp, member: r.member ? '•••• ' + String(r.member).slice(-4) : '' }; }); } };
 
   // ---- units: miles by default (the site's unit setting when it has one, else this page's own) ---------------------
   function units() { var U = TA.units; if (U && U.get) return U.get() === 'km' ? 'km' : 'mi'; try { return localStorage.getItem(UKEY) === 'km' ? 'km' : 'mi'; } catch (e) { return 'mi'; } }
@@ -552,6 +558,7 @@
     else if (a === 'acct-edit') { var re = rList().filter(function (r) { return r.id === b.dataset.id; })[0]; if (re) acctDialog(re.kind, re); }
     else if (a === 'acct-arch') { var ra = rList().filter(function (r) { return r.id === b.dataset.id; })[0]; if (ra) { ra.archived = !ra.archived; ra.at = rNow(); ra.by = pid(); rSave(); rPush([ra]).catch(function () { }); } }
     else if (a === 'acct-show') { rArch = !rArch; draw(); }
+    else if (/^rs-/.test(a) && TA.rewardSync) TA.rewardSync.act(a);
     else if (a === 'archived') { if (X().archiveDialog) X().archiveDialog(); }
     else if (a === 'export') { var x = document.getElementById('export-open'); if (x) x.click(); }
     else if (a === 'units') setUnits(b.dataset.u);
