@@ -241,11 +241,11 @@
 .bk-cancelled .title { text-decoration: line-through; color: var(--fg-2); }
 .bk-down { color: #15803d; } .bk-up { color: #b91c1c; }
 /* Price check: every site side by side */
-dialog:has(.bk-cmp) { width: min(780px, 94vw); }
+dialog:has(.bk-cmp) { width: min(860px, 94vw); }
 .bk-again { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 4px 0 8px; } .bk-again input { width: auto; margin: 0; }
 .bk-cmp-head { margin: 4px 0 10px; font-size: 14px; }
 .bk-cmp { display: flex; flex-direction: column; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; margin-bottom: 12px; }
-.bk-cmp-r { display: grid; grid-template-columns: minmax(120px, 1.3fr) minmax(110px, 1.1fr) minmax(120px, 1.3fr) 96px 104px; gap: 10px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--rule); font-size: 14px; }
+.bk-cmp-r { display: grid; grid-template-columns: minmax(120px, 1.3fr) minmax(110px, 1.1fr) minmax(110px, 1.1fr) 168px 104px; gap: 10px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--rule); font-size: 14px; }
 .bk-cmp-r:first-child { border-top: 0; }
 .bk-cmp-h { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; opacity: .7; padding-top: 6px; padding-bottom: 6px; }
 .bk-cmp-r small { opacity: .7; }
@@ -255,6 +255,7 @@ dialog:has(.bk-cmp) { width: min(780px, 94vw); }
 .bk-low { font-size: 11px; background: #dcfce7; color: #166534; }
 .bk-same { opacity: .7; }
 .bk-cmp-read { margin: -4px 0 10px; }
+.bk-pin { display: flex; gap: 4px; } .bk-pin input { flex: 1; min-width: 0; } .bk-cmp-r .bk-cur { width: 72px; flex: none; padding: 5px 4px; }
 .bk-stack { display: inline-flex; flex-direction: column; vertical-align: top; line-height: 1.3; } .bk-orig { display: block; font-size: 12px; font-weight: 400; color: var(--fg-2); opacity: .8; line-height: 1.3; }
 .bk-cmp-r .bk-again input { width: auto; } .bk-cmp-r .bk-again { margin: 0; }
 .bk-live { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; } .bk-live-list { flex-basis: 100%; margin: 4px 0 0; }
