@@ -520,6 +520,7 @@
 :where(html[data-theme="dark"]) .bk-cmp-r { border-top: 1px solid var(--rule); }
 :where(html[data-theme="dark"]) .bk-cmp-low { background: #12241a; }
 :where(html[data-theme="dark"]) .bk-low { background: #182e1f; color: #91e7b2; }
+:where(html[data-theme="dark"]) .bk-orig { color: var(--fg-2); }
 :where(html[data-theme="dark"]) .bk-noref { color: var(--warn, #f47a48); }
 :where(html[data-theme="dark"]) .bk-t th, :where(html[data-theme="dark"]) .bk-t td { border-bottom: 1px solid var(--rule); }
 :where(html[data-theme="dark"]) .bk-pop { background: var(--go-soft); border: 1px solid var(--rule); }

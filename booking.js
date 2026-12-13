@@ -62,12 +62,16 @@
     var paid = r.st === 'cancelled' ? cents(b.fee) : b.paid === 'now' ? price : b.paid === 'part' ? cents(b.deposit) : null;
     if (r.st === 'cancelled') { plan = null; price = paid; }
     return { cur: cur, plan: plan, price: r.st === 'held' ? null : price, held: r.st === 'held' ? price : null, paid: paid, day: b.rateDay || (b.at || '').slice(0, 10) || x.today(), n: n }; }
-  function conv(n, cur, day) { if (n == null) return null; var f = F(); if (!f) return n; var to = f.cur(); if (cur === to) return n; var v = f.conv(n, cur, day); return v; }
-  function shown(n) { var f = F(); return f ? f.shown(n) : '$' + n.toFixed(2); }
-  function priceText(r) { var x = X(), a = amt(r), v = a.price != null ? a.price : a.held != null ? a.held : a.plan; if (v == null) return r.st === 'cancelled' ? 'Cancelled at no cost' : '';
-    var f = F(), to = f ? f.cur() : 'USD', own = x.money(v, a.cur), lbl = r.st === 'cancelled' ? 'cancellation fee ' : a.price != null ? '' : a.held != null ? 'held at ' : 'planned ';
-    if (a.cur === to || !f) return lbl + own; var rt = f.rate(a.cur, a.day), c = conv(v, a.cur, a.day);
-    return lbl + own + ' (' + (c == null ? to + ' pending' : shown(c) + ' at 1 ' + a.cur + ' = ' + (Math.round(rt * 10000) / 10000) + ' ' + to + ' on ' + x.fmtDate(a.day)) + ')'; }
+  // Prices always show in US dollars (Logan 2026-12-13 06:49Z), at the exchange rate of the day nearest the price's own
+  // date, with the original price in lighter, smaller type below it.
+  function conv(n, cur, day) { if (n == null) return null; var f = F(); if (!f || !f.inUsd) return cur === 'USD' ? n : null; return cur === 'USD' ? n : f.inUsd(n, cur, day); }
+  function shown(n) { var f = F(); return f && f.dollarsUsd ? f.dollarsUsd(n) : '$' + n.toFixed(2); }
+  function rateNote(c, day) { var f = F(), rt = f ? f.rate(c, day, 'USD') : null; return rt ? ' · 1 ' + c + ' = ' + (Math.round(rt * 10000) / 10000) + ' USD on ' + X().fmtDate(F().day(day)) : ''; }
+  function dual(n, c, day, pre, note) { var x = X(), e = x.esc; c = String(c || 'USD').toUpperCase(); if (n == null) return ''; var u = conv(n, c, day);
+    if (c === 'USD') return '<span class="bk-stack"><span class="bk-usd">' + e(pre || '') + e(shown(n)) + '</span></span>';
+    return '<span class="bk-stack"><span class="bk-usd">' + e(pre || '') + e(u == null ? x.money(n, c) : shown(u)) + '</span><span class="bk-orig">' + e(u == null ? 'US dollars once the rate loads' : x.money(n, c) + (note ? rateNote(c, day) : '')) + '</span></span>'; }
+  function priceText(r) { var a = amt(r), v = a.price != null ? a.price : a.held != null ? a.held : a.plan; if (v == null) return r.st === 'cancelled' ? 'Cancelled at no cost' : '';
+    return dual(v, a.cur, a.day, r.st === 'cancelled' ? 'cancellation fee ' : a.price != null ? '' : a.held != null ? 'held at ' : 'planned ', true); }
   function rollup(t, list) { var tot = { plan: 0, booked: 0, held: 0, paid: 0, wait: 0 }, day = {}, who = {};
     list.forEach(function (r) { if (!r.rec) return; var a = amt(r), add = function (k, v) { var c = conv(v, a.cur, a.day); if (v == null) return 0; if (c == null) { tot.wait++; return 0; } tot[k] += c; return c; };
       var p = add('plan', a.plan != null ? a.plan : a.price), b = add('booked', a.price); add('held', a.held); add('paid', a.paid);
@@ -106,14 +110,14 @@
   // price checks: each price the traveller saw, kept on the record (newest last), never more than 20
   function prices(rec) { return Array.isArray(rec.bookPrices) ? rec.bookPrices.filter(function (p) { return p && cents(p.p) != null; }) : []; }
   // the row shows the lowest of each site's newest price (or the last one seen when only one site was checked)
-  function trend(r) { var x = X(), ps = r.rec ? prices(r.rec) : []; if (!ps.length) return ''; var a = amt(r), per = {};
+  function trend(r) { var x = X(), e = x.esc, ps = r.rec ? prices(r.rec) : []; if (!ps.length) return ''; var a = amt(r), per = {}, usd = function (p) { return conv(cents(p.p), (p.c || a.cur).toUpperCase(), String(p.at).slice(0, 10)); };
     ps.forEach(function (p) { per[(p.s || '').toLowerCase()] = p; }); var keys = Object.keys(per), last = ps[ps.length - 1];
-    if (keys.length > 1) keys.forEach(function (k) { var p = per[k], v = conv(cents(p.p), (p.c || a.cur).toUpperCase(), String(p.at).slice(0, 10)), b = conv(cents(last.p), (last.c || a.cur).toUpperCase(), String(last.at).slice(0, 10)); if (v != null && b != null && v < b) last = p; });
-    var ref = a.price != null ? a.price : keys.length < 2 && ps.length > 1 ? cents(ps[ps.length - 2].p) : a.plan;
-    var s = (keys.length > 1 ? 'Lowest seen ' : 'Last seen ') + x.money(cents(last.p), last.c || a.cur) + (last.s ? ' on ' + last.s : '') + ' (' + x.fmtDate(String(last.at).slice(0, 10)) + ')';
-    if (ref != null && (last.c || a.cur) === a.cur) { var d = Math.round((cents(last.p) - ref) * 100) / 100;
-      if (d) s += ' <b class="bk-' + (d < 0 ? 'down' : 'up') + '">' + (d < 0 ? '▼ ' : '▲ ') + x.esc(x.money(Math.abs(d), a.cur)) + (a.price != null ? ' vs what you paid' : keys.length < 2 && ps.length > 1 ? ' since the check before' : ' vs planned') + '</b>';
-      if (d < 0 && a.price != null && bk(r.rec).cancelBy && bk(r.rec).cancelBy >= x.today()) s += ' · cheaper now and free cancellation runs to ' + x.esc(x.fmtDate(bk(r.rec).cancelBy)) + ': rebook to save'; }
+    if (keys.length > 1) keys.forEach(function (k) { var v = usd(per[k]), b = usd(last); if (v != null && b != null && v < b) last = per[k]; });
+    var prev = keys.length < 2 && ps.length > 1 ? ps[ps.length - 2] : null, ref = a.price != null ? conv(a.price, a.cur, a.day) : prev ? usd(prev) : conv(a.plan, a.cur, a.day), lc = (last.c || a.cur).toUpperCase(), lu = usd(last);
+    var s = (keys.length > 1 ? 'Lowest seen ' : 'Last seen ') + (lu == null ? '<b>' + e(x.money(cents(last.p), lc)) + '</b>' : '<span class="bk-stack"><b class="bk-usd">' + e(shown(lu)) + '</b>' + (lc !== 'USD' ? '<span class="bk-orig">' + e(x.money(cents(last.p), lc)) + '</span>' : '') + '</span>') + (last.s ? ' on ' + e(last.s) : '') + ' (' + e(x.fmtDate(String(last.at).slice(0, 10))) + ')';
+    if (ref != null && lu != null) { var d = Math.round((lu - ref) * 100) / 100;
+      if (d) s += ' <b class="bk-' + (d < 0 ? 'down' : 'up') + '">' + (d < 0 ? '▼ ' : '▲ ') + e(shown(Math.abs(d))) + (a.price != null ? ' vs what you paid' : prev ? ' since the check before' : ' vs planned') + '</b>';
+      if (d < 0 && a.price != null && bk(r.rec).cancelBy && bk(r.rec).cancelBy >= x.today()) s += ' · cheaper now and free cancellation runs to ' + e(x.fmtDate(bk(r.rec).cancelBy)) + ': rebook to save'; }
     return s; }
 
   // deadlines in the calendar: book by, free cancellation ends, hold ends
@@ -144,7 +148,7 @@
       '<div class="sp-stats bk-money"><div><b>' + e(shown(ro.tot.plan)) + '</b><span>planned</span></div><div><b>' + e(shown(ro.tot.booked)) + '</b><span>booked</span></div>' +
       (ro.tot.held ? '<div><b>' + e(shown(ro.tot.held)) + '</b><span>on hold</span></div>' : '') + '<div><b>' + e(shown(ro.tot.paid)) + '</b><span>paid</span></div><div><b>' + e(shown(Math.max(0, Math.round((ro.tot.booked - ro.tot.paid) * 100) / 100))) + '</b><span>still to pay</span></div>' +
       (ppl.length > 1 ? '<div><b>' + e(shown(Math.round(ro.tot.booked / ppl.length * 100) / 100)) + '</b><span>each, split ' + ppl.length + ' ways</span></div>' : '') + '</div>' +
-      (ro.tot.wait ? '<p class="small">' + ro.tot.wait + ' price' + (ro.tot.wait === 1 ? ' is' : 's are') + ' waiting for an exchange rate (' + e(f ? f.cur() : 'USD') + ' pending).</p>' : '') +
+      (ro.tot.wait ? '<p class="small">' + ro.tot.wait + ' price' + (ro.tot.wait === 1 ? ' is' : 's are') + ' waiting for an exchange rate (US dollars pending).</p>' : '') +
       (alerts.length ? '<div class="bk-alerts" role="status">' + alerts.map(function (r) { var b = bk(r.rec || {});
         return '<p>⚠ ' + e(r.late ? 'Book ' + r.name + (r.by < today ? ': was due ' + x.fmtDate(r.by) : ' today') : r.holdSoon ? 'Hold on ' + r.name + ' ends ' + x.fmtDate(b.heldUntil) : 'Free cancellation on ' + r.name + ' ends ' + x.fmtDate(b.cancelBy)) + '</p>'; }).join('') + '</div>' : '');
     var body = popBar(t) + (list.length ? '<div class="list bk-list">' + list.map(function (r) { return row(t, r, ppl); }).join('') + '</div>' : '<p class="empty">Nothing to book yet. Add journeys, stays and spots in Day by day.</p>');
@@ -166,7 +170,7 @@
     var noRef = DONE[r.st] && !ref;
     return '<div class="row sp-book bk-row bk-' + (r.st || 'none') + (r.late || r.cancelSoon || r.holdSoon ? ' late' : '') + '" data-bk-row="' + e(r.id) + '" data-bk-kind="' + r.kind + '"><span class="ico">' + r.icon + '</span><div class="bk-main">' +
       '<span class="title">' + e(r.name) + '</span> <span class="pill bk-pill">' + e(LABEL[r.st] || 'To book') + '</span><br><span class="meta">' + e(meta.join(' · ')) + '</span>' +
-      (pt ? '<br><span class="meta bk-price">' + e(pt) + '</span>' : '') + (tr ? '<br><span class="meta bk-trend">' + tr + '</span>' : '') +
+      (pt ? '<br><span class="meta bk-price">' + (/^<span/.test(pt) ? pt : e(pt)) + '</span>' : '') + (tr ? '<br><span class="meta bk-trend">' + tr + '</span>' : '') +
       (noRef ? '<br><span class="meta bk-noref">Add the confirmation number so it is in the plan.</span>' : '') + (r.why && r.open ? '<br><span class="meta">' + e(r.why) + '</span>' : '') + '</div>' +
       acts(t, r, b) + '</div>'; }
   // one clear next step per row; everything else under More
@@ -284,7 +288,7 @@
     b.deposit = f.deposit === '' ? '' : cents(f.deposit); b.cancelBy = /^\d{4}-\d{2}-\d{2}$/.test(f.cancelBy) ? f.cancelBy : ''; b.heldUntil = st === 'held' && /^\d{4}-\d{2}-\d{2}$/.test(f.heldUntil) ? f.heldUntil : '';
     b.fee = st === 'cancelled' && f.fee !== '' ? cents(f.fee) : ''; if (f.who != null) b.who = String(f.who).slice(0, 40);
     if (price != null) { if (b.price !== price || b.cur !== c) { b.at = now; b.rateDay = day; } b.price = price; b.cur = c;
-      if (fx && fx.cur() !== c) { var rt = fx.rate(c, day); if (rt) { b.rate = Math.round(rt * 1e6) / 1e6; b.rateTo = fx.cur(); } } }
+      if (fx && c !== 'USD') { var rt = fx.rate(c, day, 'USD'); if (rt) { b.rate = Math.round(rt * 1e6) / 1e6; b.rateTo = 'USD'; } } }
     b.by = TA.profiles ? TA.profiles.active() : 'me'; b.updated = now; if (!b.first) b.first = now;
     rec.book = b; rec.reserve = st;
     if (r.kind === 'leg' && ref) rec.ref = ref;
@@ -308,20 +312,20 @@
   function priceDialog(t, r) { var x = X(), e = x.esc, a = amt(r), rec = r.rec, ps = rec ? prices(rec) : [], L = links(t, r, true), last = {};
     ps.forEach(function (p) { if (p.s) last[p.s.toLowerCase()] = p; });
     ps.forEach(function (p) { if (p.s && !L.some(function (l) { return l[0].toLowerCase() === p.s.toLowerCase(); })) L.push([p.s, '']); });
-    var ref = a.price != null ? a.price : a.plan, refWord = a.price != null ? 'you paid' : 'planned', inUsd = function (p) { return conv(cents(p.p), (p.c || a.cur).toUpperCase(), String(p.at).slice(0, 10)); };
+    var refN = a.price != null ? a.price : a.plan, ref = conv(refN, a.cur, a.day), refWord = a.price != null ? 'you paid' : 'planned', inUsd = function (p) { return conv(cents(p.p), (p.c || a.cur).toUpperCase(), String(p.at).slice(0, 10)); };
     var low = null; L.forEach(function (l) { var p = last[l[0].toLowerCase()], v = p ? inUsd(p) : null; if (v != null && (!low || v < low.v)) low = { v: v, p: p, s: l[0] }; });
-    var diff = function (p) { if (ref == null || (p.c || a.cur).toUpperCase() !== a.cur) return ''; var d = Math.round((cents(p.p) - ref) * 100) / 100; if (!d) return '<span class="bk-same">same as ' + refWord + '</span>';
-      return '<b class="bk-' + (d < 0 ? 'down' : 'up') + '">' + (d < 0 ? '▼ ' : '▲ ') + e(x.money(Math.abs(d), a.cur)) + '</b> <span>vs ' + refWord + '</span>'; };
+    var diff = function (p) { var u = inUsd(p); if (ref == null || u == null) return ''; var d = Math.round((u - ref) * 100) / 100; if (!d) return '<span class="bk-same">same as ' + refWord + '</span>';
+      return '<b class="bk-' + (d < 0 ? 'down' : 'up') + '">' + (d < 0 ? '▼ ' : '▲ ') + e(shown(Math.abs(d))) + '</b> <span>vs ' + refWord + '</span>'; };
     cmp = { t: t.id, id: r.id, L: L };
-    var head = ref != null ? 'You ' + (a.price != null ? 'paid ' : 'planned ') + '<b>' + e(x.money(ref, a.cur)) + '</b>' : 'No price planned yet';
-    if (low) head += ' · Lowest seen <b>' + e(x.money(cents(low.p.p), low.p.c || a.cur)) + '</b> on ' + e(low.s) + (ref != null && (low.p.c || a.cur) === a.cur && cents(low.p.p) < ref ? ', ' + e(x.money(Math.round((ref - cents(low.p.p)) * 100) / 100, a.cur)) + ' under' : '');
+    var head = refN != null ? 'You ' + (a.price != null ? 'paid ' : 'planned ') + '<b>' + dual(refN, a.cur, a.day) + '</b>' : 'No price planned yet';
+    if (low) head += ' · Lowest seen <b>' + dual(cents(low.p.p), low.p.c || a.cur, String(low.p.at).slice(0, 10)) + '</b>' + ' on ' + e(low.s) + (ref != null && low.v < ref ? ', ' + e(shown(Math.round((ref - low.v) * 100) / 100)) + ' under' : '');
     var body = '<p class="hint">' + (rec ? 'Check now opens a site; press it again once the price shows and it is read from a screen grab, or type it. ' : '') + 'Traveler Ai keeps what you saw and marks the lowest. Nothing is fetched from the sites.</p>' +
       '<p class="bk-cmp-head">' + head + '</p>' +
       (rec && liveKind(r) ? '<div class="bk-live" data-bk-live><button type="button" class="btn small" data-bk-live-go>Live prices</button> <span class="small" data-bk-live-say>From Traveler Ai\'s price partners' + (TA.bookreceipts && TA.bookreceipts.signedIn() ? '' : ', once you are signed in') + '.</span><div class="bk-cmp bk-live-list" data-bk-live-list hidden></div></div>' : '') +
       '<div class="bk-cmp" role="table" aria-label="Prices on each site"><div class="bk-cmp-r bk-cmp-h" role="row"><span role="columnheader">Site</span><span role="columnheader">Last seen</span><span role="columnheader">Difference</span>' + '<span role="columnheader">' + (rec ? 'Price now' : '') + '</span>' + '<span role="columnheader"></span></div>' +
       L.map(function (l, i) { var p = last[l[0].toLowerCase()], best = low && low.s === l[0];
         return '<div class="bk-cmp-r' + (best ? ' bk-cmp-low' : '') + '" role="row" data-bk-cmp="' + e(l[0]) + '"><span role="cell"><b>' + e(l[0]) + '</b>' + (best ? ' <span class="pill bk-low">Lowest</span>' : '') + '</span>' +
-          '<span role="cell">' + (p ? e(x.money(cents(p.p), p.c || a.cur)) + ' <small>' + e(x.fmtDate(String(p.at).slice(0, 10))) + '</small>' : '<small>not checked</small>') + '</span>' +
+          '<span role="cell">' + (p ? dual(cents(p.p), p.c || a.cur, String(p.at).slice(0, 10)) + '<span class="bk-orig">' + e(x.fmtDate(String(p.at).slice(0, 10))) + '</span>' : '<small>not checked</small>') + '</span>' +
           '<span role="cell">' + (p ? diff(p) : '') + '</span>' +
           '<span role="cell">' + (rec ? '<input name="p' + i + '" inputmode="decimal" placeholder="0.00" aria-label="Price on ' + e(l[0]) + '">' : '') + '</span>' +
           '<span role="cell">' + (l[1] ? '<a class="btn small ghost" href="' + e(l[1]) + '" target="_blank" rel="noopener noreferrer" data-bk-cmp-open="' + i + '">' + (rec ? 'Check now' : 'Open ↗') + '</a>' : '') + '</span></div>'; }).join('') +
@@ -356,7 +360,7 @@
       if (!ps.length) { tell(d.why || 'No live prices for these dates.'); return; }
       tell('Live now, ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '. Keep the ones you want, then Save.');
       list.hidden = false; list.innerHTML = ps.map(function (p, i) { var nm = String(p.seller || 'Partner').slice(0, 30) + ' (' + String(p.source || 'live').slice(0, 12) + ')';
-        return '<div class="bk-cmp-r" role="row"><span role="cell"><b>' + e(p.seller || 'Partner') + '</b> <small>' + e(p.note || '') + '</small></span><span role="cell">' + e(x.money(cents(p.p), p.c)) + '</span><span role="cell"><small>via ' + e(p.source || 'partner') + '</small></span>' +
+        return '<div class="bk-cmp-r" role="row"><span role="cell"><b>' + e(p.seller || 'Partner') + '</b> <small>' + e(p.note || '') + '</small></span><span role="cell">' + dual(cents(p.p), p.c, x.today()) + '</span><span role="cell"><small>via ' + e(p.source || 'partner') + '</small></span>' +
           '<span role="cell"><label class="bk-again"><input type="checkbox" data-bk-live-keep="' + i + '"> Keep</label></span><span role="cell"><input type="hidden" name="ls' + i + '" value="' + e(nm) + '"><input type="hidden" name="lc' + i + '" value="' + e(p.c) + '"><input type="hidden" name="lp' + i + '" value="" data-bk-live-p="' + e(String(cents(p.p))) + '"></span></div>'; }).join(''); },
       function (er) { tell((er && er.message) || 'The price partners did not answer. Try again in a minute.'); }).then(function () { el.disabled = false; }); }, true);
   document.addEventListener('change', function (ev) { var el = ev.target; if (!el || !el.hasAttribute || !el.hasAttribute('data-bk-live-keep')) return;
@@ -379,7 +383,7 @@
       return B.textOf(g.blob, 'price.png').then(function (text) { var cur = (document.querySelector('#dlg-body [name="c"]') || {}).value || amt(r).cur, got = text ? priceIn(text, cur.toUpperCase()) : null;
         if (!got) return say('No price found in the screen grab. Type the price ' + l[0] + ' shows.');
         box.value = got.p.toFixed(2); var cb = document.querySelector('#dlg-body [name="c"]'); if (cb && got.c && /^[A-Z]{3}$/.test(got.c)) cb.value = got.c;
-        el.textContent = 'Check again'; el.removeAttribute('data-bk-cmp-ready'); say('Read ' + x.money(got.p, got.c || cur) + ' from ' + l[0] + '. Check it, then Save.'); }); },
+        el.textContent = 'Check again'; el.removeAttribute('data-bk-cmp-ready'); var gc = (got.c || cur).toUpperCase(), gu = conv(got.p, gc, x.today()); say('Read ' + x.money(got.p, gc) + (gc !== 'USD' && gu != null ? ' (' + shown(gu) + ')' : '') + ' from ' + l[0] + '. Check it, then Save.'); }); },
       function (e) { say((e && e.message) || 'The screen grab was cancelled.'); }); }, true);
 
   function refresh() { if (TA.spots && TA.spots.show && cur) TA.spots.show(cur); if (pop && !pop.closed) { var el = document.querySelector('[data-bk-row="' + pop.id + '"]'); if (el) el.classList.add('bk-active'); } }
