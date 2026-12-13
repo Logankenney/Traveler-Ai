@@ -82,11 +82,17 @@
         v.onloadedmetadata = function () { v.play().then(function () { setTimeout(function () { var c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
           c.getContext('2d').drawImage(v, 0, 0); stop(); c.toBlob(function (b) { b ? ok({ blob: b, doc: '', how: 'browser' }) : no(new Error('The screen grab could not be read.')); }, 'image/png'); }, 350); }, function (e) { stop(); no(e); }); }; }); }); }
 
+  // the Windows app hands a kept receipt to the owner's receipts program, which files it for review
+  function send(b, meta) { var h = hook(); if (!h || !h.receipts || !b || !b.rcpt) return Promise.resolve(false);
+    return get(b).then(function (blob) { if (!blob) return false; return new Promise(function (ok) { var fr = new FileReader();
+      fr.onload = function () { h.receipts(Object.assign({}, meta || {}, { rcpt: b.rcpt, type: blob.type, data: fr.result }), function (err) { ok(!err); }); };
+      fr.onerror = function () { ok(false); }; fr.readAsDataURL(blob); }); }, function () { return false; }); }
+
   // the newest receipt the Windows app finds in Downloads since the booking window opened
   function downloads(since) { var h = hook(); if (!h || !h.downloads) return Promise.resolve([]);
     return new Promise(function (ok) { h.downloads(since, function (list) { ok(Array.isArray(list) ? list : []); }); }); }
   function download(name, since) { var h = hook(); if (!h || !h.download) return Promise.resolve(null);
     return new Promise(function (ok) { h.download(name, since, function (r) { ok(r && r.data ? dataBlob(r.data) : null); }); }); }
 
-  TA.bookreceipts = { keep: keep, get: get, view: view, grab: grab, textOf: textOf, luhnIn: luhnIn, downloads: downloads, download: download, dataBlob: dataBlob, signedIn: signedIn };
+  TA.bookreceipts = { keep: keep, get: get, send: send, view: view, grab: grab, textOf: textOf, luhnIn: luhnIn, downloads: downloads, download: download, dataBlob: dataBlob, signedIn: signedIn };
 })();

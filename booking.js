@@ -147,7 +147,7 @@
     if (b.cancelBy && (r.st === 'held' || DONE[r.st])) meta.push('free cancellation to ' + x.fmtDate(b.cancelBy));
     if (b.heldUntil && r.st === 'held') meta.push('held until ' + x.fmtDate(b.heldUntil));
     if (b.paid) meta.push(PAID.filter(function (p) { return p[0] === b.paid; })[0][1]);
-    if (b.rcpt) meta.push((b.rcptKind === 'grab' ? 'screen grab' : 'receipt') + ' attached');
+    if (b.rcpt) meta.push((b.rcptKind === 'grab' ? 'screen grab' : 'receipt') + ' attached' + (b.rcptSent ? ', sent to Receipts for review' : ''));
     var pt = r.rec ? priceText(r) : '', tr = r.rec ? trend(r) : '', who = b.who ? ppl.filter(function (p) { return p.who === b.who; })[0] : null;
     if (who && ppl.length > 1) meta.push((DONE[r.st] ? 'booked by ' : 'booking: ') + who.name);
     var noRef = DONE[r.st] && !ref;
@@ -261,7 +261,8 @@
     if (b.heldUntil) remind(t, r, 'hold', b.heldUntil, 'Hold ends: ' + r.name);
     rec.updated = now; log(t, r, st);
     if (pend && pend.t === t.id && pend.id === r.id && TA.bookreceipts) { var p = pend; pend = null;
-      TA.bookreceipts.keep({ blob: p.blob, name: p.name, kind: p.kind, doc: p.doc, text: p.text, rec: rec.id, trip: t.id }).then(function (k) { rec.book = Object.assign({}, bk(rec), k); X().save(); log(t, r, 'receipt'); refresh(); },
+      TA.bookreceipts.keep({ blob: p.blob, name: p.name, kind: p.kind, doc: p.doc, text: p.text, rec: rec.id, trip: t.id }).then(function (k) { rec.book = Object.assign({}, bk(rec), k); X().save(); log(t, r, 'receipt'); refresh();
+        var c = bk(rec); TA.bookreceipts.send(c, { booking: r.name, trip: t.name, site: c.site, ref: c.ref, price: c.price, cur: c.cur, date: r.date || '', kind: r.kind }).then(function (ok) { if (ok) { rec.book = Object.assign({}, bk(rec), { rcptSent: 'yes' }); X().save(); refresh(); } }); },
         function (err) { X().say && X().say((err && err.message) || 'The receipt was not kept.'); }); }
     if (pop && pop.trip === t.id && pop.id === r.id && pop.closed) pop = null;
     return null; }
