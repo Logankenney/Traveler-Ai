@@ -223,5 +223,5 @@
     document.getElementById('dlg-ok').textContent = 'Add to trips'; }
 
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-receipts]'); if (b) addDialog(b.dataset.receipts || ''); });
-  TA.receipts = { read: read, assign: assign, details: details, match: match, pdfText: pdfText, eml: eml, open: addDialog };
+  TA.receipts = { fileText: fileText, read: read, assign: assign, details: details, match: match, pdfText: pdfText, eml: eml, open: addDialog };
 })();

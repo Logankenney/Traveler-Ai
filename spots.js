@@ -36,7 +36,7 @@
       .map(function (s, k) { return { s: s, k: k }; }).sort(function (a, b) { return a.s[2] < b.s[2] ? -1 : a.s[2] > b.s[2] ? 1 : a.k - b.k; }).map(function (q) { return q.s; });
     SLOTS.length = 0; list.forEach(function (s) { SLOTS.push(s); }); Object.keys(SLOT).forEach(function (k) { delete SLOT[k]; });
     SLOTS.forEach(function (s, k) { SLOT[s[0]] = { label: s[1], time: s[2], cap: s[3], rank: k, own: !!s[4] }; }); }
-  var RESERVE = [['', 'No booking'], ['needed', 'Book it'], ['requested', 'Requested'], ['confirmed', 'Booked'], ['walkin', 'Walk in']];
+  var RESERVE = [['', 'No booking'], ['needed', 'Book it'], ['held', 'Held'], ['requested', 'Requested'], ['booked', 'Booked'], ['confirmed', 'Confirmed'], ['walkin', 'Walk in'], ['cancelled', 'Cancelled']], RDONE = { booked: 1, confirmed: 1 }, ROPEN = { needed: 1, held: 1, requested: 1 };
   var SELLS_OUT = /louvre|vatican|sistine|sagrada|alhambra|uffizi|anne frank|last supper|cenacolo|teamlab|ghibli|colosseum|acropolis|eiffel|burj khalifa|edge|top of the rock|neuschwanstein|borghese|hamilton|broadway|opera|ballet|kaiseki|omakase|tasting menu/;
 
   function typeOf(i) { if (i.spot && BY[i.spot]) return BY[i.spot]; var x = X(), s = x.subOf ? x.subOf(i) : null, n = (i.name + ' ' + (i.notes || '')).toLowerCase();
@@ -130,9 +130,9 @@
     if (ty && ty.id === 'clubs') return { reserve: '', days: 2, why: 'Guest list or tickets on busy nights' };
     return null; }
   function bookings(t) { var x = X(), today = x.today();
-    return spotsOf(t).filter(function (i) { return i.plan !== 'idea' && (i.reserve === 'needed' || i.reserve === 'requested' || i.reserve === 'confirmed'); }).map(function (i) {
+    return spotsOf(t).filter(function (i) { return i.plan !== 'idea' && (ROPEN[i.reserve] || RDONE[i.reserve] || i.reserve === 'cancelled'); }).map(function (i) {
       var by = i.reserveBy || (i.date ? addDays(i.date, -((suggestBooking(i) || {}).days || 3)) : '');
-      return { i: i, by: by, late: i.reserve === 'needed' && by && by <= today, open: i.reserve !== 'confirmed' }; })
+      return { i: i, by: by, late: i.reserve === 'needed' && by && by <= today, open: !!ROPEN[i.reserve] }; })
       .sort(function (a, b) { return (a.open ? 0 : 1) - (b.open ? 0 : 1) || ((a.by || '9') < (b.by || '9') ? -1 : 1); }); }
   function remind(t, i, by) { var x = X(); if (!by) return false;
     if (x.db.reminders.some(function (r) { return r.spotId === i.id && !r.done; })) return false;
@@ -228,7 +228,7 @@
       group('To book', o.book.map(function (f) { return '<li><span class="sp-todo-d">' + e(day(f.date)) + '</span><span>' + e(f.text) + '</span></li>'; })) +
       group('To fix', o.fix.map(function (f) { return '<li><span class="sp-todo-d">' + e(day(f.date)) + '</span>' + (f.slot && SLOT[f.slot] ? go(f.date, f.slot, f.text) : '<span>' + e(f.text) + '</span>') + '</li>'; })) +
       (o.count ? '' : '<p class="small">Nothing open.</p>') + '</div>'; }
-  function head(t, p) { var x = X(), e = x.esc, all = spotsOf(t), ideas = all.filter(function (i) { return i.plan === 'idea'; }).length, bk = bookings(t).filter(function (b) { return b.open; }).length, nv = all.filter(function (i) { return i.voteAsk; }).length + stayItems(t).filter(function (i) { return i.plan === 'idea' && i.voteAsk; }).length;
+  function head(t, p) { var x = X(), e = x.esc, all = spotsOf(t), ideas = all.filter(function (i) { return i.plan === 'idea'; }).length, bk = TA.bookdesk ? TA.bookdesk.open(t) : bookings(t).filter(function (b) { return b.open; }).length, nv = all.filter(function (i) { return i.voteAsk; }).length + stayItems(t).filter(function (i) { return i.plan === 'idea' && i.voteAsk; }).length;
     var st = x.tripStatus(t), gaps = p.flags.filter(function (f) { return f.kind === 'gap'; }).length, td = todo(t, p);
     return '<div class="tb-head"><div><h2 id="sp-h">' + e(t.name) + ': Daily Itinerary</h2><p class="small">' + e([x.tripRoute(t).join(' → '), t.start ? x.fmtDate(t.start) + (t.end ? ' to ' + x.fmtDate(t.end) : '') : 'dates not set'].filter(Boolean).join(' · ')) +
       (st === 'upcoming' && t.start ? ' · in ' + x.daysBetween(x.today(), t.start) + ' days' : '') + '</p></div><div class="tb-acts"><a class="btn small ghost" href="#trip/' + encodeURIComponent(t.id) + '">Trip breakdown</a><button class="btn small ghost" data-sp-copy>Copy day plan</button></div></div>' +
@@ -335,7 +335,7 @@
         '<td><ul class="sp-tips">' + stayTips(t, d, i, km, fh).map(function (q) { return '<li>' + e(q) + '</li>'; }).join('') + '</ul></td>' +
         '<td>' + (isSug ? '<button type="button" class="btn small" data-sp-staysug="' + n + '" data-pick="1">Choose</button> <button type="button" class="btn small ghost" data-sp-staysug="' + n + '">Add as option</button>'
           : idea ? '<button type="button" class="btn small" data-sp-staychoose>Choose</button> <button type="button" class="link small" data-sp-archive title="Set aside (kept, never deleted)">Set aside</button>'
-            : (i.reserve === 'confirmed' ? '<span class="pill">Booked</span>' : i.reserve === 'requested' ? '<span class="pill">Rova is booking</span>' : free ? '' : '<button type="button" class="btn small ghost" data-sp-rbook>Have Rova book</button>') +
+            : (RDONE[i.reserve] ? '<span class="pill">Booked</span>' : i.reserve === 'requested' ? '<span class="pill">Rova is booking</span>' : free ? '' : '<button type="button" class="btn small ghost" data-sp-rbook>Have Rova book</button>') +
               ' <button type="button" class="link small" data-sp-stayunpick>Back to options</button>') + '</td></tr>'; };
     var legend = members(t).map(function (m) { return '<span class="sp-key"><span class="sp-dot" style="--c:' + colorOf(t, m.who) + '"></span> ' + e(first(m)) + '</span>'; }).join(' ');
     setTimeout(function () { mapUpdate(t, d, 'stay', STAY, opts, sug, null, null); }, 0);
@@ -630,7 +630,7 @@
         '<td class="sp-hrs">' + hoursCell(i, e) + '</td>' +
         '<td><div class="sp-bk">' + (isSug ? '<button type="button" class="btn small ghost" data-sp-psug="' + n + '">Add to Trip</button>'
           : (mine(i) ? '<button type="button" class="btn small sp-added" data-sp-unadd aria-pressed="true" title="Press again to take it off the options (kept, never deleted)">Added to Trip</button>' : '<span class="btn small sp-added" role="status">Added to Trip</span>') + (i.plan === 'idea' ? '<button type="button" class="btn small ghost" data-sp-choose>Choose</button>' : '') +
-            (i.reserve === 'confirmed' ? '<span class="pill">Booked</span>' : i.reserve === 'requested' ? '<span class="pill">Rova is booking</span>' : i.plan !== 'idea' ? '<button type="button" class="btn small ghost" data-sp-rbook>Have Rova book</button>' : '')) + (EATS.test(ty.id) ? '<a class="small sp-ot" href="' + e(otUrl(t, i, d, s, hp)) + '" target="_blank" rel="noopener noreferrer">OpenTable</a>' : '') + '</div></td></tr>'; };
+            (RDONE[i.reserve] ? '<span class="pill">Booked</span>' : i.reserve === 'requested' ? '<span class="pill">Rova is booking</span>' : i.plan !== 'idea' ? '<button type="button" class="btn small ghost" data-sp-rbook>Have Rova book</button>' : '')) + (EATS.test(ty.id) ? '<a class="small sp-ot" href="' + e(otUrl(t, i, d, s, hp)) + '" target="_blank" rel="noopener noreferrer">OpenTable</a>' : '') + '</div></td></tr>'; };
     var mem = members(t), legend = mem.map(function (m) { return '<span class="sp-key"><span class="sp-dot" style="--c:' + colorOf(t, m.who) + '"></span> ' + e(first(m)) + '</span>'; }).join(' ');
     setTimeout(function () { mapUpdate(t, d, s, ty, opts, sug, hotel, hp); }, 0);
     return '<section class="sp-pend sp-fill" data-sp-fill aria-label="Fill this part of the day"><div class="sp-fill-h"><b>Day ' + (k + 1) + ' · ' + e(dayDate(d)) + ' · ' + e(SLOT[s].label) + ' (' + ampm(SLOT[s].time) + ')</b>' +
@@ -777,7 +777,7 @@
     var here = n > 0 && goEnds(d, n).a ? goEnds(d, n) : null, on = m > 0 ? goEnds(d, m) : null;
     if (!here && !on) return '';
     return '<div class="sp-gos" data-sp-gostrip><b class="small">Travel</b>' + (here ? '<label class="small">Getting here from ' + e(here.a.name) + ' ' + goSelect(t, d, n) + '</label>' : '') + (on ? '<label class="small">Going on to ' + e(on.b.name) + ' ' + goSelect(t, d, m) + '</label>' : '') + '</div>'; }
-  function bookView(t) { var x = X(), e = x.esc, b = bookings(t);
+  function bookView(t) { if (TA.bookdesk) return TA.bookdesk.view(t); var x = X(), e = x.esc, b = bookings(t);
     var hint = spotsOf(t).filter(function (i) { var s = suggestBooking(i); return i.plan !== 'idea' && !i.reserve && s && s.reserve; });
     return '<p class="small">Rova never books, pays or sends anything: each spot\'s own link does the booking. Mark it booked here and the plan knows.</p>' +
       (b.length ? '<div class="list">' + b.map(function (o) { var i = o.i;

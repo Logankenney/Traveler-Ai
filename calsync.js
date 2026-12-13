@@ -22,6 +22,7 @@
     x.db.trips.forEach(function (t) { if (t.start) ev.push({ uid: 'trip-' + t.id, title: '🧭 ' + (t.name || 'Trip'), date: t.start, end: TA.plan.addDays(t.end && t.end >= t.start ? t.end : t.start, 1), where: t.destination || '', note: 'Trip' + ((t.stops || []).length ? ' via ' + t.stops.join(', ') : '') });
       ev = ev.concat(TA.plan.tripEvents(t)); });
     if (TA.docs) ev = ev.concat(TA.docs.events(null));
+    if (TA.bookdesk) ev = ev.concat(TA.bookdesk.events(null));
     var seen = {}; return ev.filter(function (e) { if (!e.date || !/^\d{4}-\d{2}-\d{2}$/.test(e.date) || seen[e.uid]) return false; seen[e.uid] = 1; return true; }); }
   function note(e) { return (e.note ? e.note + '\n\n' : '') + 'Added by Traveler Ai. Change it in Traveler Ai: edits here are replaced on the next sync.'; }
   function hash(o) { var s = JSON.stringify(o), h = 5381; for (var i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
