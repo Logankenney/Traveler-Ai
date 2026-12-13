@@ -196,3 +196,25 @@
 .sp-stay .sp-opts .sp-tag { margin: 2px 0; }
 @media (max-width: 760px) { .sp-stay .sp-map { flex: none; min-height: 240px; } }
 .sp-cost { white-space: nowrap; font-weight: 600; letter-spacing: .02em; } .sp-cost select { font: inherit; font-size: 13px; padding: 3px 6px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; }
+/* Booking desk (booking.js) */
+.bk-prog { height: 10px; border-radius: 6px; background: var(--rule); overflow: hidden; margin: 10px 0 4px; }
+.bk-prog span { display: block; height: 100%; background: #2563eb; border-radius: 6px; transition: width .3s; }
+.bk-progt { margin: 0 0 8px; font-size: 14px; }
+.bk-money b { font-size: 1.25rem; }
+.bk-alerts { border-left: 4px solid var(--warn, #c2410c); background: rgba(194, 65, 12, .07); padding: 6px 12px; border-radius: 6px; margin: 10px 0; }
+.bk-alerts p { margin: 4px 0; font-size: 14px; }
+.bk-row { align-items: flex-start; }
+.bk-main { flex: 1; min-width: 0; }
+.bk-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; max-width: 48%; }
+.bk-acts select { max-width: 140px; }
+.bk-pill { font-size: 12px; background: #e2eefa; color: #0b3d91; }
+.bk-booked .bk-pill, .bk-confirmed .bk-pill { background: #dcfce7; color: #166534; }
+.bk-held .bk-pill, .bk-requested .bk-pill { background: #fef3c7; color: #92400e; }
+.bk-cancelled .bk-pill { background: #f1f1f1; color: #6b7280; }
+.bk-cancelled .title { text-decoration: line-through; color: var(--fg-2); }
+.bk-down { color: #15803d; } .bk-up { color: #b91c1c; }
+.bk-noref { color: var(--warn, #c2410c); }
+.bk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 12px; }
+.bk-t { border-collapse: collapse; width: 100%; max-width: 520px; font-size: 14px; } .bk-t th, .bk-t td { text-align: left; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--rule); }
+.bk-days { margin: 14px 0; } .bk-days summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 700px) { .bk-row { flex-wrap: wrap; } .bk-acts { max-width: 100%; justify-content: flex-start; } }

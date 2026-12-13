@@ -1,0 +1,253 @@
+(function () {
+  'use strict';
+  // Booking desk: the Daily Itinerary's Bookings view. Every journey, night and spot that needs booking in one list, each
+  // with its status, confirmation, price (with the exchange rate on the day it was booked), deadlines, price checks and
+  // who is booking it. Traveler Ai never books or pays: the links open each site with the trip's details filled in.
+  var TA = window.TravelerAi;
+  if (!TA || !TA.ext) return;
+  function X() { return TA.ext(); }
+  function F() { return window.TravelerAiFx || null; }
+  var DEMO = !!window.TA_DEMO;
+
+  var ST = [['', 'Not needed'], ['needed', 'To book'], ['held', 'Held'], ['requested', 'Rova is booking'], ['booked', 'Booked'], ['confirmed', 'Confirmed'], ['walkin', 'Walk in'], ['cancelled', 'Cancelled']];
+  var LABEL = {}; ST.forEach(function (s) { LABEL[s[0]] = s[1]; });
+  var OPEN = { needed: 1, held: 1, requested: 1 }, DONE = { booked: 1, confirmed: 1 };
+  var AHEAD = { flight: [60, 'Fares are usually lowest 1 to 3 months ahead'], train: [30, 'Advance train fares open weeks ahead and sell out'], boat: [21, 'Ferries with cars or cabins fill up'],
+    car: [21, 'Rental cars cost more close to the date'], stay: [30, 'The best rooms go first'] };
+  var BOOKABLE = { flight: 1, train: 1, boat: 1, car: 1 };
+  var NAMES = { 'booking.com': 'Booking.com', 'hotels.com': 'Hotels.com', vrbo: 'Vrbo', getyourguide: 'GetYourGuide', opentable: 'OpenTable', jetblue: 'JetBlue', easyjet: 'easyJet', ihg: 'IHG', klm: 'KLM' };
+  var PAID = [['', 'Not paid yet'], ['now', 'Paid in full'], ['part', 'Deposit paid'], ['there', 'Pay there']];
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function addDays(d, n) { var t = new Date(d + 'T12:00:00'); t.setDate(t.getDate() + n); return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); }
+  function tripOf(id) { return X().db.trips.filter(function (t) { return t.id === id; })[0] || null; }
+  function bk(r) { return r.book && typeof r.book === 'object' ? r.book : {}; }
+  function cents(v) { var n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null; }
+  function luhn(s) { var d = String(s).replace(/\D/g, ''); if (d.length < 13 || d.length > 19) return false; var sum = 0;
+    for (var i = 0; i < d.length; i++) { var v = +d[d.length - 1 - i]; if (i % 2) { v *= 2; if (v > 9) v -= 9; } sum += v; } return sum % 10 === 0; }
+  function people(t) { var G = TA.group; return G && G.travellers ? G.travellers(t) : [{ who: TA.profiles ? TA.profiles.active() : 'me', name: 'Me', me: true }]; }
+  function party(t) { var n = people(t).filter(function (p) { return p.me || p.invite === 'joined' || p.invite === 'accepted'; }).length; return Math.max(1, +t.party || n || 1); }
+
+  // the trip's rows: journeys, stays, nights with no stay, and spots that need a booking
+  function status(r, kind) { if (typeof r.reserve === 'string' && (r.reserve in LABEL)) return r.reserve;
+    if (bk(r).ref || r.ref) return 'confirmed';
+    if (r.costKind === 'booked' || r.costKind === 'paid') return 'booked';
+    var d = r.depart || r.date || ''; if (d && d < X().today()) return kind === 'leg' && !BOOKABLE[r.mode] ? '' : 'booked';
+    if (kind === 'leg') return BOOKABLE[r.mode] ? 'needed' : '';
+    return kind === 'stay' ? 'needed' : ''; }
+  function rows(t) { var x = X(), out = [], S = TA.spots, today = x.today();
+    x.db.legs.filter(function (l) { return l.tripId === t.id && !l.archived; }).forEach(function (l) { var m = x.modeOf(l.mode);
+      out.push({ kind: 'leg', id: l.id, rec: l, icon: m.icon, name: m.label + ' ' + l.from + ' → ' + l.to, date: l.depart || '', time: l.departTime || '', ahead: AHEAD[l.mode] }); });
+    x.db.items.filter(function (i) { return i.tripId === t.id && i.category === 'hotel' && !i.archived && i.plan !== 'idea'; }).forEach(function (i) {
+      out.push({ kind: 'stay', id: i.id, rec: i, icon: '🛏', name: i.name, date: i.date || '', end: i.endDate || '', ahead: AHEAD.stay }); });
+    if (S) S.bookings(t).forEach(function (b) { var i = b.i;
+      out.push({ kind: 'spot', id: i.id, rec: i, icon: S.typeOf(i).icon, name: i.name, date: i.date || '', time: i.slot && S.SLOTS.filter(function (s) { return s[0] === i.slot; }).map(function (s) { return s[2]; })[0] || '', by: b.by, why: (S.suggestBooking(i) || {}).why }); });
+    nights(t).forEach(function (g) { out.push({ kind: 'night', id: 'n' + g.from, icon: '🌙', name: 'No stay yet: ' + (g.n === 1 ? 'night of ' + x.fmtDate(g.from) : g.n + ' nights from ' + x.fmtDate(g.from)) + (g.where ? ' in ' + g.where : ''), date: g.from, end: addDays(g.from, g.n), where: g.where, ahead: AHEAD.stay, st: 'needed' }); });
+    out.forEach(function (r) { if (r.rec) r.st = status(r.rec, r.kind); var b = r.rec ? bk(r.rec) : {};
+      if (!r.by) r.by = (r.rec && r.rec.reserveBy) || (r.date && r.ahead ? addDays(r.date, -r.ahead[0]) : '');
+      if (r.by && r.date && r.by < today && r.date >= today && !(r.rec && r.rec.reserveBy)) r.by = today;
+      r.open = !!OPEN[r.st]; r.late = r.open && r.by && r.by <= today && (!r.date || r.date >= today);
+      r.cancelSoon = (r.st === 'held' || DONE[r.st]) && b.cancelBy && b.cancelBy >= today && x.daysBetween(today, b.cancelBy) <= 3;
+      r.holdSoon = r.st === 'held' && b.heldUntil && b.heldUntil >= today && x.daysBetween(today, b.heldUntil) <= 2; });
+    var rank = function (r) { return r.late || r.cancelSoon || r.holdSoon ? 0 : r.open ? 1 : DONE[r.st] ? 2 : 3; };
+    return out.filter(function (r) { return r.st !== '' || r.kind === 'leg' && BOOKABLE[r.rec.mode]; })
+      .sort(function (a, b) { var k = rank(a) - rank(b); if (k) return k; var p = (a.open ? a.by : a.date) || '9', q = (b.open ? b.by : b.date) || '9'; return p < q ? -1 : p > q ? 1 : 0; }); }
+  function nights(t) { var P = TA.plan && TA.plan.days ? TA.plan.days(t) : null, out = [], cur = null, today = X().today(); if (!P || !t.start || !t.end) return out;
+    P.forEach(function (d, k) { var open = k < P.length - 1 && !d.stay && d.date >= today;
+      if (open && cur && cur.where === (d.where || '')) cur.n++; else if (open) { cur = { from: d.date, n: 1, where: d.where || t.destination || '' }; out.push(cur); } else cur = null; }); return out; }
+
+  // money: everything shown in the traveller's currency, each booking at the rate of the day it was booked
+  function amt(r) { var x = X(), rec = r.rec || {}, b = bk(rec), cur = (rec.currency || '').toUpperCase() || 'USD', n = cents(rec.cost);
+    var plan = cents(b.plan != null ? b.plan : DONE[r.st] || r.st === 'cancelled' ? '' : rec.cost), price = DONE[r.st] || r.st === 'held' ? cents(b.price != null ? b.price : rec.cost) : null;
+    var paid = r.st === 'cancelled' ? cents(b.fee) : b.paid === 'now' ? price : b.paid === 'part' ? cents(b.deposit) : null;
+    if (r.st === 'cancelled') { plan = null; price = paid; }
+    return { cur: cur, plan: plan, price: r.st === 'held' ? null : price, held: r.st === 'held' ? price : null, paid: paid, day: b.rateDay || (b.at || '').slice(0, 10) || x.today(), n: n }; }
+  function conv(n, cur, day) { if (n == null) return null; var f = F(); if (!f) return n; var to = f.cur(); if (cur === to) return n; var v = f.conv(n, cur, day); return v; }
+  function shown(n) { var f = F(); return f ? f.shown(n) : '$' + n.toFixed(2); }
+  function priceText(r) { var x = X(), a = amt(r), v = a.price != null ? a.price : a.held != null ? a.held : a.plan; if (v == null) return r.st === 'cancelled' ? 'Cancelled at no cost' : '';
+    var f = F(), to = f ? f.cur() : 'USD', own = x.money(v, a.cur), lbl = r.st === 'cancelled' ? 'cancellation fee ' : a.price != null ? '' : a.held != null ? 'held at ' : 'planned ';
+    if (a.cur === to || !f) return lbl + own; var rt = f.rate(a.cur, a.day), c = conv(v, a.cur, a.day);
+    return lbl + own + ' (' + (c == null ? to + ' pending' : shown(c) + ' at 1 ' + a.cur + ' = ' + (Math.round(rt * 10000) / 10000) + ' ' + to + ' on ' + x.fmtDate(a.day)) + ')'; }
+  function rollup(t, list) { var tot = { plan: 0, booked: 0, held: 0, paid: 0, wait: 0 }, day = {}, who = {};
+    list.forEach(function (r) { if (!r.rec) return; var a = amt(r), add = function (k, v) { var c = conv(v, a.cur, a.day); if (v == null) return 0; if (c == null) { tot.wait++; return 0; } tot[k] += c; return c; };
+      var p = add('plan', a.plan != null ? a.plan : a.price), b = add('booked', a.price); add('held', a.held); add('paid', a.paid);
+      var d = r.date || 'no day'; day[d] = day[d] || { plan: 0, booked: 0 }; day[d].plan += p; day[d].booked += b;
+      var w = bk(r.rec).who; if (w && b) who[w] = (who[w] || 0) + b; });
+    Object.keys(tot).forEach(function (k) { tot[k] = Math.round(tot[k] * 100) / 100; }); return { tot: tot, day: day, who: who }; }
+
+  // booking links: the place's own site first, then searches with the trip's dates, times and party filled in
+  function q(s) { return encodeURIComponent(String(s || '').trim()); }
+  function links(t, r) { var x = X(), rec = r.rec || {}, n = party(t), out = [], end = r.end || (r.date ? addDays(r.date, 1) : ''), city = r.where || rec.place || t.destination || '';
+    if (rec.url && /^https:\/\//.test(rec.url)) out.push(['Their site', rec.url]);
+    if (r.kind === 'leg') { var m = rec.mode;
+      if (m === 'flight') { out.push(['Google Flights', 'https://www.google.com/travel/flights?q=' + q('Flights from ' + rec.from + ' to ' + rec.to + ' on ' + r.date + ' ' + n + ' adult' + (n > 1 ? 's' : ''))]);
+        out.push(['Skyscanner', 'https://www.skyscanner.com/transport/flights-from/' + q(rec.from) + '/?adults=' + n]); }
+      else if (m === 'car') out.push(['Kayak cars', 'https://www.kayak.com/cars/' + q(rec.from) + '/' + r.date + '/' + (t.end || r.date)]);
+      if (m !== 'flight') out.push(['Rome2Rio', 'https://www.rome2rio.com/map/' + q(rec.from) + '/' + q(rec.to)]); }
+    else if (r.kind === 'stay' || r.kind === 'night') { var nm = r.kind === 'stay' ? rec.name + ' ' + city : city;
+      out.push(['Booking.com', 'https://www.booking.com/searchresults.html?ss=' + q(nm) + '&checkin=' + r.date + '&checkout=' + end + '&group_adults=' + n + '&no_rooms=1']);
+      out.push(['Airbnb', 'https://www.airbnb.com/s/' + q(city) + '/homes?checkin=' + r.date + '&checkout=' + end + '&adults=' + n]);
+      out.push(['Google Hotels', 'https://www.google.com/travel/search?q=' + q(nm + ' ' + r.date + ' to ' + end)]); }
+    else { var ty = TA.spots ? TA.spots.typeOf(rec) : null, eat = ty && ty.lane === 'eat';
+      if (eat) out.push(['OpenTable', 'https://www.opentable.com/s?term=' + q(rec.name + ' ' + city) + (r.date ? '&dateTime=' + q(r.date + 'T' + (r.time || '19:30')) : '') + '&covers=' + n]);
+      else out.push(['GetYourGuide', 'https://www.getyourguide.com/s/?q=' + q(rec.name + ' ' + city) + (r.date ? '&date_from=' + r.date + '&date_to=' + r.date : '')]);
+      out.push(['Google Maps', 'https://www.google.com/maps/search/?api=1&query=' + q(rec.name + ' ' + city)]); }
+    return out.slice(0, 3); }
+
+  // price checks: each price the traveller saw, kept on the record (newest last), never more than 20
+  function prices(rec) { return Array.isArray(rec.bookPrices) ? rec.bookPrices.filter(function (p) { return p && cents(p.p) != null; }) : []; }
+  function trend(r) { var x = X(), ps = r.rec ? prices(r.rec) : []; if (!ps.length) return ''; var last = ps[ps.length - 1], a = amt(r), ref = a.price != null ? a.price : ps.length > 1 ? cents(ps[ps.length - 2].p) : null;
+    var s = 'Last seen ' + x.money(cents(last.p), last.c || a.cur) + (last.s ? ' on ' + last.s : '') + ' (' + x.fmtDate(String(last.at).slice(0, 10)) + ')';
+    if (ref != null && (last.c || a.cur) === a.cur) { var d = Math.round((cents(last.p) - ref) * 100) / 100;
+      if (d) s += ' <b class="bk-' + (d < 0 ? 'down' : 'up') + '">' + (d < 0 ? '▼ ' : '▲ ') + x.esc(x.money(Math.abs(d), a.cur)) + (a.price != null ? ' vs what you paid' : ' since the check before') + '</b>';
+      if (d < 0 && a.price != null && bk(r.rec).cancelBy && bk(r.rec).cancelBy >= x.today()) s += ' · cheaper now and free cancellation runs to ' + x.esc(x.fmtDate(bk(r.rec).cancelBy)) + ': rebook to save'; }
+    return s; }
+
+  // deadlines in the calendar: book by, free cancellation ends, hold ends
+  function events(t) { var x = X(), out = []; (t ? [t] : x.db.trips.filter(function (q) { return x.tripStatus(q) !== 'past'; })).forEach(function (tr) {
+    rows(tr).forEach(function (r) { var b = r.rec ? bk(r.rec) : {};
+      if (r.open && r.by) out.push({ uid: 'bk-by-' + r.id, title: '🧾 Book by today: ' + r.name, date: r.by, where: '', note: (r.ahead ? r.ahead[1] + '. ' : '') + 'Trip: ' + tr.name });
+      if (b.cancelBy && (r.st === 'held' || DONE[r.st])) out.push({ uid: 'bk-cx-' + r.id, title: '⏳ Free cancellation ends: ' + r.name, date: b.cancelBy, where: '', note: 'Trip: ' + tr.name });
+      if (b.heldUntil && r.st === 'held') out.push({ uid: 'bk-hold-' + r.id, title: '⏳ Hold ends: ' + r.name, date: b.heldUntil, where: '', note: 'Trip: ' + tr.name }); }); }); return out; }
+  function remind(t, r, kind, date, title) { var x = X(); if (!date) return false;
+    if (x.db.reminders.some(function (m) { return m.spotId === r.id && m.kind === kind && !m.done && m.date === date; })) return false;
+    x.db.reminders.forEach(function (m) { if (m.spotId === r.id && m.kind === kind && !m.done) m.done = true; });
+    x.db.reminders.push({ id: x.uid(), kind: kind, title: title, date: date, tripId: t.id, spotId: r.id, notes: '', done: false }); return true; }
+  function closeReminders(r) { X().db.reminders.forEach(function (m) { if (m.spotId === r.id && m.kind === 'booking' && !m.done) m.done = true; }); }
+
+  function log(t, r, st) { if (DEMO) return; var ev = { trip: t.id, booking: st || r.st, kind: r.kind };
+    try { var h = window.TA_HOOK; if (h && h.event) h.event('booking', ev); } catch (e) { }
+    try { window.dispatchEvent(new CustomEvent('ta:booking', { detail: ev })); } catch (e) { } }
+
+  // the view
+  var cur = null;
+  function view(t) { var x = X(), e = x.esc, list = rows(t), today = x.today(), want = list.filter(function (r) { return r.st !== 'walkin' && r.st !== 'cancelled' && r.st !== ''; }),
+    done = want.filter(function (r) { return DONE[r.st]; }).length, pct = want.length ? Math.round(done / want.length * 100) : 100, ro = rollup(t, list), ppl = people(t), f = F();
+    cur = t.id;
+    var alerts = list.filter(function (r) { return r.late || r.cancelSoon || r.holdSoon; });
+    var head = '<div class="bk-desk" data-bk-trip="' + e(t.id) + '"><p class="small">Rova never books, pays or sends anything: each link opens the site with your dates and party filled in, and you book there. Mark it here and the plan, costs, reminders and calendar all follow.</p>' +
+      '<div class="bk-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="Booked"><span style="width:' + pct + '%"></span></div>' +
+      '<p class="bk-progt"><b>' + done + ' of ' + want.length + ' booked</b>' + (want.length - done ? ' · ' + (want.length - done) + ' still to book' : want.length ? ' · everything is booked' : '') + '</p>' +
+      '<div class="sp-stats bk-money"><div><b>' + e(shown(ro.tot.plan)) + '</b><span>planned</span></div><div><b>' + e(shown(ro.tot.booked)) + '</b><span>booked</span></div>' +
+      (ro.tot.held ? '<div><b>' + e(shown(ro.tot.held)) + '</b><span>on hold</span></div>' : '') + '<div><b>' + e(shown(ro.tot.paid)) + '</b><span>paid</span></div><div><b>' + e(shown(Math.max(0, Math.round((ro.tot.booked - ro.tot.paid) * 100) / 100))) + '</b><span>still to pay</span></div>' +
+      (ppl.length > 1 ? '<div><b>' + e(shown(Math.round(ro.tot.booked / ppl.length * 100) / 100)) + '</b><span>each, split ' + ppl.length + ' ways</span></div>' : '') + '</div>' +
+      (ro.tot.wait ? '<p class="small">' + ro.tot.wait + ' price' + (ro.tot.wait === 1 ? ' is' : 's are') + ' waiting for an exchange rate (' + e(f ? f.cur() : 'USD') + ' pending).</p>' : '') +
+      (alerts.length ? '<div class="bk-alerts" role="status">' + alerts.map(function (r) { var b = bk(r.rec || {});
+        return '<p>⚠ ' + e(r.late ? 'Book ' + r.name + (r.by < today ? ': was due ' + x.fmtDate(r.by) : ' today') : r.holdSoon ? 'Hold on ' + r.name + ' ends ' + x.fmtDate(b.heldUntil) : 'Free cancellation on ' + r.name + ' ends ' + x.fmtDate(b.cancelBy)) + '</p>'; }).join('') + '</div>' : '');
+    var body = list.length ? '<div class="list bk-list">' + list.map(function (r) { return row(t, r, ppl); }).join('') + '</div>' : '<p class="empty">Nothing to book yet. Add journeys, stays and spots in Day by day.</p>';
+    var days = Object.keys(ro.day).filter(function (d) { return ro.day[d].plan || ro.day[d].booked; }).sort();
+    var cost = days.length ? '<details class="bk-days"><summary>Costs by day</summary><table class="bk-t"><thead><tr><th>Day</th><th>Planned</th><th>Booked</th></tr></thead><tbody>' + days.map(function (d) {
+      return '<tr><td>' + e(d === 'no day' ? 'No day yet' : x.fmtDate(d)) + '</td><td>' + e(shown(Math.round(ro.day[d].plan * 100) / 100)) + '</td><td>' + e(shown(Math.round(ro.day[d].booked * 100) / 100)) + '</td></tr>'; }).join('') + '</tbody></table></details>' : '';
+    return head + body + cost + group(t, list, ppl, ro) + hints(t) + '</div>'; }
+  function row(t, r, ppl) { var x = X(), e = x.esc, b = r.rec ? bk(r.rec) : {}, meta = [], ref = b.ref || (r.rec && r.rec.ref) || '';
+    meta.push(r.date ? x.fmtDate(r.date) + (r.end && r.kind !== 'leg' ? ' to ' + x.fmtDate(r.end) : '') + (r.time && TA.spots ? ', ' + TA.spots.ampm(r.time) : '') : 'no day yet');
+    if (r.open && r.by) meta.push((r.late ? 'book now' : 'book by ' + x.fmtDate(r.by)));
+    if (ref) meta.push('Confirmation ' + ref);
+    if (b.site) meta.push('on ' + b.site);
+    if (b.cancelBy && (r.st === 'held' || DONE[r.st])) meta.push('free cancellation to ' + x.fmtDate(b.cancelBy));
+    if (b.heldUntil && r.st === 'held') meta.push('held until ' + x.fmtDate(b.heldUntil));
+    if (b.paid) meta.push(PAID.filter(function (p) { return p[0] === b.paid; })[0][1]);
+    var pt = r.rec ? priceText(r) : '', tr = r.rec ? trend(r) : '', who = b.who ? ppl.filter(function (p) { return p.who === b.who; })[0] : null;
+    if (who && ppl.length > 1) meta.push((DONE[r.st] ? 'booked by ' : 'booking: ') + who.name);
+    var noRef = DONE[r.st] && !ref;
+    return '<div class="row sp-book bk-row bk-' + (r.st || 'none') + (r.late || r.cancelSoon || r.holdSoon ? ' late' : '') + '" data-bk-row="' + e(r.id) + '" data-bk-kind="' + r.kind + '"><span class="ico">' + r.icon + '</span><div class="bk-main">' +
+      '<span class="title">' + e(r.name) + '</span> <span class="pill bk-pill">' + e(LABEL[r.st] || 'To book') + '</span><br><span class="meta">' + e(meta.join(' · ')) + '</span>' +
+      (pt ? '<br><span class="meta bk-price">' + e(pt) + '</span>' : '') + (tr ? '<br><span class="meta bk-trend">' + tr + '</span>' : '') +
+      (noRef ? '<br><span class="meta bk-noref">Add the confirmation number so it is in the plan.</span>' : '') + (r.why && r.open ? '<br><span class="meta">' + e(r.why) + '</span>' : '') + '</div>' +
+      '<span class="acts bk-acts">' + (r.rec ? '<select data-bk-status aria-label="Booking status for ' + e(r.name) + '">' + ST.map(function (s) { return '<option value="' + s[0] + '"' + (r.st === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select>' : '') +
+      links(t, r).map(function (l, k) { return '<a class="btn small' + (k ? ' ghost' : '') + '" href="' + e(l[1]) + '" target="_blank" rel="noopener noreferrer" data-bk-link>' + e(l[0]) + '</a>'; }).join('') +
+      (r.rec ? '<button type="button" class="btn small' + (r.open ? '' : ' ghost') + '" data-bk-mark>' + (DONE[r.st] ? 'Edit booking' : 'Mark booked') + '</button><button type="button" class="btn small ghost" data-bk-price>Price check</button>' : '') +
+      (r.open && r.by ? '<button type="button" class="btn small ghost" data-bk-remind>Remind me</button>' : '') + '</span></div>'; }
+  function group(t, list, ppl, ro) { if (ppl.length < 2) return ''; var x = X(), e = x.esc;
+    var by = {}; list.forEach(function (r) { var w = r.rec ? bk(r.rec).who || '' : ''; (by[w] = by[w] || []).push(r); });
+    return '<h4>Who is booking what</h4><div class="list bk-group">' + ppl.concat([{ who: '', name: 'Nobody yet' }]).map(function (p) { var mine = by[p.who] || []; if (!mine.length && !p.who) return '';
+      var open = mine.filter(function (r) { return r.open; }).length, noref = mine.filter(function (r) { return DONE[r.st] && !(bk(r.rec).ref || r.rec.ref); }).length;
+      return '<div class="row"><span class="ico">' + (p.who ? '👤' : '❔') + '</span><div><span class="title">' + e(p.name) + '</span><br><span class="meta">' + e([mine.length + ' booking' + (mine.length === 1 ? '' : 's'), open ? open + ' still to book' : '', noref ? noref + ' without a confirmation number' : '', ro.who[p.who] ? shown(Math.round(ro.who[p.who] * 100) / 100) + ' booked' : ''].filter(Boolean).join(' · ')) + '</span></div></div>'; }).join('') + '</div>' +
+      '<p class="small">Pick who books each one in Mark booked. Costs split as set on the trip breakdown.</p>'; }
+  function hints(t) { var S = TA.spots; if (!S) return ''; var x = X(), e = x.esc;
+    var h = X().db.items.filter(function (i) { if (i.tripId !== t.id || i.archived || i.plan === 'idea' || i.reserve || !S.typeOf(i)) return false; var s = S.suggestBooking(i); return s && s.reserve; });
+    return h.length ? '<h4>Worth booking</h4><div class="list">' + h.map(function (i) { return '<div class="row" data-sp-row="' + e(i.id) + '"><span class="ico">' + S.typeOf(i).icon + '</span><div><span class="title">' + e(i.name) + '</span><br><span class="meta">' + e(S.suggestBooking(i).why) + '</span></div><span class="acts"><button type="button" class="btn small" data-sp-needs>Needs booking</button></span></div>'; }).join('') + '</div>' : ''; }
+
+  // the Mark booked form
+  function rowOf(t, id) { return rows(t).filter(function (r) { return r.id === id; })[0] || null; }
+  function mark(t, r) { var x = X(), e = x.esc, rec = r.rec, b = bk(rec), ppl = people(t), a = amt(r), st = DONE[r.st] || r.st === 'held' || r.st === 'cancelled' ? r.st : 'booked';
+    var opt = function (list, v) { return list.map(function (o) { return '<option value="' + e(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + e(o[1]) + '</option>'; }).join(''); };
+    x.openDialog((DONE[r.st] ? 'Edit booking: ' : 'Mark booked: ') + r.name,
+      '<p class="hint">Paste the confirmation email or choose its PDF or a photo of it, and the number and price fill in. Nothing here books or pays.</p>' +
+      '<label class="field">Paste the confirmation (optional)<textarea name="paste" rows="3" data-bk-paste placeholder="Your booking is confirmed. Confirmation number: ABC123 … Total: €420.00"></textarea></label>' +
+      '<label class="field">Or read it from a file<input type="file" data-bk-file accept="image/*,.pdf,.eml,.txt,.html"></label><p class="small" data-bk-read aria-live="polite"></p>' +
+      '<div class="bk-grid">' + x.field('status', 'Status', 'select', opt(ST.filter(function (s) { return s[0] !== 'requested'; }), st)) +
+      x.field('ref', 'Confirmation number', 'text', b.ref || rec.ref || '', 'maxlength="24" autocomplete="off" data-bk-ref') +
+      x.field('site', 'Booked on', 'text', b.site || '', 'maxlength="40" placeholder="Booking.com, the airline…"') +
+      x.field('price', 'Price', 'text', a.price != null ? a.price : a.held != null ? a.held : '', 'inputmode="decimal" placeholder="0.00" data-bk-amt') +
+      x.field('cur', 'Currency', 'text', a.cur, 'maxlength="3" pattern="[A-Za-z]{3}" data-bk-cur') +
+      x.field('paid', 'Paid', 'select', opt(PAID, b.paid || '')) + x.field('deposit', 'Deposit paid (if any)', 'text', b.deposit || '', 'inputmode="decimal"') +
+      x.field('cancelBy', 'Free cancellation until', 'date', b.cancelBy || '') + x.field('heldUntil', 'Held until (for a hold)', 'date', b.heldUntil || '') +
+      x.field('fee', 'Cancellation fee (if cancelled)', 'text', b.fee || '', 'inputmode="decimal"') +
+      (ppl.length > 1 ? x.field('who', 'Booked by', 'select', opt([['', 'Nobody yet']].concat(ppl.map(function (p) { return [p.who, p.name + (p.me ? ' (me)' : '')]; })), b.who || '')) : '') + '</div>' +
+      '<p class="small">The price is kept in its own currency and shown in yours at the rate of the day you save it. No card numbers: a number that looks like a payment card is refused.</p>',
+      function (f) { return save(t, r, f); });
+    var body = document.getElementById('dlg-body'); if (!body) return;
+    var fill = function (text) { var R = TA.receipts, Sm = TA.smart, got = [], set = function (n, v) { var el = body.querySelector('[name="' + n + '"]'); if (el && v && !el.value) { el.value = v; got.push(n); } };
+      var rr = R && R.read ? R.read(text, { currency: a.cur }) : null; if (rr) { set('ref', rr.confirmation); set('price', rr.total); set('cur', rr.currency); }
+      if (Sm) { set('ref', Sm.bookingRef(text)); var m = Sm.money(text); if (m) { set('price', m.cost); set('cur', m.currency); } }
+      var site = String(text).match(/\b(booking\.com|airbnb|expedia|hotels\.com|vrbo|agoda|trainline|opentable|resy|getyourguide|viator|tock|amtrak|eurostar|renfe|trenitalia|sncf|delta|united|american airlines|british airways|lufthansa|air france|klm|iberia|tap|ryanair|easyjet|jetblue|southwest|hertz|avis|sixt|enterprise|marriott|hilton|hyatt|ihg|accor)\b/i);
+      if (site) { var sl = site[1].toLowerCase(); set('site', NAMES[sl] || (sl.length <= 4 ? sl.toUpperCase() : sl.replace(/\b\w/g, function (c) { return c.toUpperCase(); }))); }
+      var out = body.querySelector('[data-bk-read]'); if (out) out.textContent = got.length ? 'Filled in: ' + got.map(function (n) { return { ref: 'confirmation number', price: 'price', cur: 'currency', site: 'booked on' }[n]; }).join(', ') + '. Check them before saving.' : 'Nothing to fill in found. Type the details below.'; };
+    var pa = body.querySelector('[data-bk-paste]'); if (pa) pa.addEventListener('change', function () { if (pa.value.trim()) fill(pa.value.slice(0, 60000)); });
+    var fi = body.querySelector('[data-bk-file]'); if (fi) fi.addEventListener('change', function () { var file = fi.files && fi.files[0], R = TA.receipts, out = body.querySelector('[data-bk-read]'); if (!file) return;
+      if (!R || !R.fileText) { if (out) out.textContent = 'The file reader is not on this page. Paste the text instead.'; return; }
+      if (out) out.textContent = 'Reading ' + file.name + '…';
+      R.fileText(file).then(function (res) { if (res && res.text) fill(res.text); else if (out) out.textContent = (res && res.note) || 'Could not read that file.'; }, function () { if (out) out.textContent = 'Could not read that file.'; }); }); }
+  function save(t, r, f) { var x = X(), rec = r.rec, b = Object.assign({}, bk(rec)), st = f.status in LABEL ? f.status : 'booked', ref = String(f.ref || '').trim().toUpperCase();
+    if (luhn(ref) || [f.price, f.deposit, f.fee, f.site].some(function (v) { return luhn(v); })) return 'That looks like a payment card number. Traveler Ai never keeps card numbers.';
+    if (ref && !/^[A-Z0-9][A-Z0-9 -]{1,23}$/.test(ref)) return 'A confirmation number is letters and digits only.';
+    var price = f.price === '' ? null : cents(f.price), c = String(f.cur || '').toUpperCase() || (t.currency || 'USD').toUpperCase();
+    if (f.price !== '' && price == null) return 'The price is a number, like 420 or 420.50.';
+    if (!/^[A-Z]{3}$/.test(c)) return 'The currency is a three-letter code, like USD or EUR.';
+    if (f.cancelBy && r.date && f.cancelBy > r.date) return 'Free cancellation ends after the date itself. Check the date.';
+    if (b.plan == null && rec.cost && !DONE[r.st]) b.plan = cents(rec.cost);
+    var now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), day = x.today(), fx = F();
+    b.ref = ref; b.site = String(f.site || '').trim().slice(0, 40); b.paid = PAID.some(function (p) { return p[0] === f.paid; }) ? f.paid : '';
+    b.deposit = f.deposit === '' ? '' : cents(f.deposit); b.cancelBy = /^\d{4}-\d{2}-\d{2}$/.test(f.cancelBy) ? f.cancelBy : ''; b.heldUntil = st === 'held' && /^\d{4}-\d{2}-\d{2}$/.test(f.heldUntil) ? f.heldUntil : '';
+    b.fee = st === 'cancelled' && f.fee !== '' ? cents(f.fee) : ''; if (f.who != null) b.who = String(f.who).slice(0, 40);
+    if (price != null) { if (b.price !== price || b.cur !== c) { b.at = now; b.rateDay = day; } b.price = price; b.cur = c;
+      if (fx && fx.cur() !== c) { var rt = fx.rate(c, day); if (rt) { b.rate = Math.round(rt * 1e6) / 1e6; b.rateTo = fx.cur(); } } }
+    b.by = TA.profiles ? TA.profiles.active() : 'me'; b.updated = now; if (!b.first) b.first = now;
+    rec.book = b; rec.reserve = st;
+    if (r.kind === 'leg' && ref) rec.ref = ref;
+    if (st === 'cancelled') { rec.cost = b.fee === '' || b.fee == null ? '' : String(b.fee); rec.currency = c; rec.costKind = rec.cost ? 'paid' : ''; }
+    else if (price != null) { rec.cost = String(price); rec.currency = c; rec.costKind = b.paid === 'now' ? 'paid' : 'booked'; }
+    if (DONE[st] || st === 'cancelled') closeReminders(r);
+    if (b.cancelBy && (st === 'held' || DONE[st]) && b.cancelBy >= day) remind(t, r, 'cancel', b.cancelBy, 'Free cancellation ends: ' + r.name);
+    if (b.heldUntil) remind(t, r, 'hold', b.heldUntil, 'Hold ends: ' + r.name);
+    rec.updated = now; log(t, r, st); return null; }
+  function priceDialog(t, r) { var x = X(), a = amt(r);
+    x.openDialog('Price check: ' + r.name, '<p class="hint">Saw a price for this? Keep it here and Traveler Ai shows whether it went up or down. Prices are not looked up for you.</p>' +
+      '<div class="bk-grid">' + x.field('p', 'Price seen', 'text', '', 'inputmode="decimal" placeholder="0.00"') + x.field('c', 'Currency', 'text', a.cur, 'maxlength="3"') + x.field('s', 'Where', 'text', '', 'maxlength="40" placeholder="Google Flights, Booking.com…"') + '</div>' +
+      '<label class="field"><span><input type="checkbox" name="again" value="1" checked> Remind me to check again in a week</span></label>',
+      function (f) { var p = cents(f.p), c = String(f.c || '').toUpperCase(); if (p == null || !p) return 'Type the price you saw, like 420.';
+        if (!/^[A-Z]{3}$/.test(c)) return 'The currency is a three-letter code, like USD or EUR.'; if (luhn(f.s)) return 'That looks like a payment card number. Traveler Ai never keeps card numbers.';
+        var list = prices(r.rec); list.push({ at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), p: p, c: c, s: String(f.s || '').trim().slice(0, 40) });
+        r.rec.bookPrices = list.slice(-20);
+        var again = document.querySelector('#dlg-body [name="again"]'); if (again && again.checked) remind(t, r, 'price', addDays(x.today(), 7), 'Check the price again: ' + r.name);
+        log(t, r, 'price'); return null; }); }
+
+  function refresh() { if (TA.spots && TA.spots.show && cur) TA.spots.show(cur); }
+  document.addEventListener('click', function (ev) { var el = ev.target.closest && ev.target.closest('[data-bk-mark], [data-bk-price], [data-bk-remind]'); if (!el) return;
+    var desk = el.closest('.bk-desk'), t = desk && tripOf(desk.getAttribute('data-bk-trip')), rw = el.closest('[data-bk-row]'); if (!t || !rw) return;
+    var r = rowOf(t, rw.getAttribute('data-bk-row')); if (!r) return; ev.preventDefault(); ev.stopPropagation();
+    if (el.hasAttribute('data-bk-mark') && r.rec) return mark(t, r);
+    if (el.hasAttribute('data-bk-price') && r.rec) return priceDialog(t, r);
+    if (el.hasAttribute('data-bk-remind')) { var x = X(); if (remind(t, r, 'booking', r.by, 'Book: ' + r.name)) { x.save(); refresh(); } el.textContent = 'Reminder set'; el.disabled = true; } }, true);
+  document.addEventListener('change', function (ev) { var el = ev.target; if (!el || !el.hasAttribute || !el.hasAttribute('data-bk-status')) return;
+    var desk = el.closest('.bk-desk'), t = desk && tripOf(desk.getAttribute('data-bk-trip')), rw = el.closest('[data-bk-row]'), r = t && rw ? rowOf(t, rw.getAttribute('data-bk-row')) : null; if (!r || !r.rec) return;
+    ev.stopPropagation(); var x = X(), v = el.value;
+    if ((DONE[v] || v === 'held' || v === 'cancelled') && !DONE[r.st]) { mark(t, r); var s = document.querySelector('#dlg-body [name="status"]'); if (s) s.value = v; return; }
+    r.rec.reserve = v; r.rec.updated = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+    if (v === 'needed' && !r.rec.reserveBy && r.by) r.rec.reserveBy = r.by; if (DONE[v] || v === 'cancelled' || v === 'walkin' || v === '') closeReminders(r);
+    log(t, r, v); x.save(); x.render(); refresh(); }, true);
+
+  TA.bookdesk = { STATUS: ST, rows: rows, view: view, links: links, rollup: rollup, events: events, status: status, mark: function (tid, id) { var t = tripOf(tid), r = t && rowOf(t, id); if (r && r.rec) mark(t, r); },
+    open: function (t) { return rows(t).filter(function (r) { return r.open; }).length; }, luhn: luhn };
+})();
