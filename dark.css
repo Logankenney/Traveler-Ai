@@ -509,6 +509,11 @@
 :where(html[data-theme="dark"]) .bk-up { color: #e65757; }
 :where(html[data-theme="dark"]) .bk-noref { color: var(--warn, #f47a48); }
 :where(html[data-theme="dark"]) .bk-t th, :where(html[data-theme="dark"]) .bk-t td { border-bottom: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .bk-pop { background: var(--go-soft); border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .bk-pop.done { background: var(--share-soft); }
+:where(html[data-theme="dark"]) .bk-rcpt { border: 1px dashed var(--rule); }
+:where(html[data-theme="dark"]) .bk-rcpt-thumb { border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .bk-rcpt-view { border: 1px solid var(--rule); }
 /* the theme's own: the header's ground, and the drawn journey icons (navy on paper) lifted to read on night */
 :where(html[data-theme="dark"]) .site-header { background: rgba(21,16,25,.82); }
 :where(html[data-theme="dark"]) canvas.mi { filter: brightness(2.1) saturate(.85); }
