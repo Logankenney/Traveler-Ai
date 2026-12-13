@@ -125,7 +125,7 @@
     done = want.filter(function (r) { return DONE[r.st]; }).length, pct = want.length ? Math.round(done / want.length * 100) : 100, ro = rollup(t, list), ppl = people(t), f = F();
     cur = t.id;
     var alerts = list.filter(function (r) { return r.late || r.cancelSoon || r.holdSoon; });
-    var head = '<div class="bk-desk" data-bk-trip="' + e(t.id) + '"><p class="small">Rova never books, pays or sends anything: each link opens the site with your dates and party filled in, and you book there. Mark it here and the plan, costs, reminders and calendar all follow.</p>' +
+    var head = '<div class="bk-desk" data-bk-trip="' + e(t.id) + '"><p class="small">Book on each site in a pop-up with your dates and party filled in, then mark it here: costs, reminders and the calendar follow. Rova never books, pays or sends anything.</p>' +
       '<div class="bk-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" aria-label="Booked"><span style="width:' + pct + '%"></span></div>' +
       '<p class="bk-progt"><b>' + done + ' of ' + want.length + ' booked</b>' + (want.length - done ? ' · ' + (want.length - done) + ' still to book' : want.length ? ' · everything is booked' : '') + '</p>' +
       '<div class="sp-stats bk-money"><div><b>' + e(shown(ro.tot.plan)) + '</b><span>planned</span></div><div><b>' + e(shown(ro.tot.booked)) + '</b><span>booked</span></div>' +
@@ -155,15 +155,23 @@
       '<span class="title">' + e(r.name) + '</span> <span class="pill bk-pill">' + e(LABEL[r.st] || 'To book') + '</span><br><span class="meta">' + e(meta.join(' · ')) + '</span>' +
       (pt ? '<br><span class="meta bk-price">' + e(pt) + '</span>' : '') + (tr ? '<br><span class="meta bk-trend">' + tr + '</span>' : '') +
       (noRef ? '<br><span class="meta bk-noref">Add the confirmation number so it is in the plan.</span>' : '') + (r.why && r.open ? '<br><span class="meta">' + e(r.why) + '</span>' : '') + '</div>' +
-      '<span class="acts bk-acts">' + (r.rec ? '<select data-bk-status aria-label="Booking status for ' + e(r.name) + '">' + ST.map(function (s) { return '<option value="' + s[0] + '"' + (r.st === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select>' : '') +
-      links(t, r).map(function (l, k) { return '<a class="btn small' + (k ? ' ghost' : '') + '" href="' + e(l[1]) + '" target="_blank" rel="noopener noreferrer" data-bk-link>' + e(l[0]) + '</a>'; }).join('') +
-      (b.rcpt ? '<button type="button" class="btn small ghost" data-bk-receipt>🧾 Receipt</button>' : '') + (r.rec ? '<button type="button" class="btn small' + (r.open ? '' : ' ghost') + '" data-bk-mark>' + (DONE[r.st] ? 'Edit booking' : 'Mark booked') + '</button><button type="button" class="btn small ghost" data-bk-price>Price check</button>' : '') +
-      (r.open && r.by ? '<button type="button" class="btn small ghost" data-bk-remind>Remind me</button>' : '') + '</span></div>'; }
+      acts(t, r, b) + '</div>'; }
+  // one clear next step per row; everything else under More
+  function acts(t, r, b) { var e = X().esc, L = links(t, r), done = DONE[r.st] || r.st === 'held', out = [], more = [];
+    var a = function (l, cls, lead) { return '<a class="btn small' + cls + '" href="' + e(l[1]) + '" target="_blank" rel="noopener noreferrer" data-bk-link data-bk-site="' + e(l[0]) + '">' + (lead || '') + e(l[0]) + ' ↗</a>'; };
+    if (r.open && L.length) out.push(a(L[0], '', 'Book on '));
+    if (b.rcpt) out.push('<button type="button" class="btn small' + (out.length ? ' ghost' : '') + '" data-bk-receipt>🧾 Receipt</button>');
+    if (r.rec) out.push('<button type="button" class="btn small' + (out.length || r.st === 'cancelled' || r.st === 'walkin' ? ' ghost' : '') + '" data-bk-mark>' + (done || r.st === 'cancelled' ? 'Edit booking' : 'Mark booked') + '</button>');
+    if (r.rec) more.push('<label class="bk-more-st">Status <select data-bk-status aria-label="Booking status for ' + e(r.name) + '">' + ST.map(function (s) { return '<option value="' + s[0] + '"' + (r.st === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select></label>');
+    (r.open ? L.slice(1) : L).forEach(function (l) { more.push(a(l, ' ghost')); });
+    if (r.rec) more.push('<button type="button" class="btn small ghost" data-bk-price>Price check</button>');
+    if (r.open && r.by) more.push('<button type="button" class="btn small ghost" data-bk-remind>Remind me</button>');
+    return '<span class="acts bk-acts">' + out.join('') + (more.length ? '<details class="bk-more"><summary class="btn small ghost" aria-label="More for ' + e(r.name) + '">More</summary><div class="bk-more-pop">' + more.join('') + '</div></details>' : '') + '</span>'; }
   function group(t, list, ppl, ro) { if (ppl.length < 2) return ''; var x = X(), e = x.esc;
     var by = {}; list.forEach(function (r) { var w = r.rec ? bk(r.rec).who || '' : ''; (by[w] = by[w] || []).push(r); });
-    return '<h4>Who is booking what</h4><div class="list bk-group">' + ppl.concat([{ who: '', name: 'Nobody yet' }]).map(function (p) { var mine = by[p.who] || []; if (!mine.length && !p.who) return '';
+    return '<h4>Who is booking what</h4><div class="bk-group bk-who-list">' + ppl.concat([{ who: '', name: 'Nobody yet' }]).map(function (p) { var mine = by[p.who] || []; if (!mine.length && !p.who) return '';
       var open = mine.filter(function (r) { return r.open; }).length, noref = mine.filter(function (r) { return DONE[r.st] && !(bk(r.rec).ref || r.rec.ref); }).length;
-      return '<div class="row"><span class="ico">' + (p.who ? '👤' : '❔') + '</span><div><span class="title">' + e(p.name) + '</span><br><span class="meta">' + e([mine.length + ' booking' + (mine.length === 1 ? '' : 's'), open ? open + ' still to book' : '', noref ? noref + ' without a confirmation number' : '', ro.who[p.who] ? shown(Math.round(ro.who[p.who] * 100) / 100) + ' booked' : ''].filter(Boolean).join(' · ')) + '</span></div></div>'; }).join('') + '</div>' +
+      return '<div class="bk-who"><b>' + e(p.name) + '</b><span>' + e([mine.length + ' booking' + (mine.length === 1 ? '' : 's'), open ? open + ' still to book' : '', noref ? noref + ' without a confirmation number' : '', ro.who[p.who] ? shown(Math.round(ro.who[p.who] * 100) / 100) + ' booked' : ''].filter(Boolean).join(' · ')) + '</span></div>'; }).join('') + '</div>' +
       '<p class="small">Pick who books each one in Mark booked. Costs split as set on the trip breakdown.</p>'; }
   function hints(t) { var S = TA.spots; if (!S) return ''; var x = X(), e = x.esc;
     var h = X().db.items.filter(function (i) { if (i.tripId !== t.id || i.archived || i.plan === 'idea' || i.reserve || !S.typeOf(i)) return false; var s = S.suggestBooking(i); return s && s.reserve; });
@@ -172,37 +180,49 @@
   // the Mark booked form
   function rowOf(t, id) { return rows(t).filter(function (r) { return r.id === id; })[0] || null; }
   function mark(t, r) { var x = X(), e = x.esc, rec = r.rec, b = bk(rec), ppl = people(t), a = amt(r), st = DONE[r.st] || r.st === 'held' || r.st === 'cancelled' ? r.st : 'booked';
+    var when = function (sts, html) { return html.replace('<label class="field"', '<label class="field" data-bk-show="' + sts + '"'); };
     var opt = function (list, v) { return list.map(function (o) { return '<option value="' + e(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + e(o[1]) + '</option>'; }).join(''); };
     x.openDialog((DONE[r.st] ? 'Edit booking: ' : 'Mark booked: ') + r.name,
-      '<p class="hint">Paste the confirmation email or choose its PDF or a photo of it, and the number and price fill in. Nothing here books or pays.</p>' +
-      '<label class="field">Paste the confirmation (optional)<textarea name="paste" rows="3" data-bk-paste placeholder="Your booking is confirmed. Confirmation number: ABC123 … Total: €420.00"></textarea></label>' +
-      '<div class="bk-rcpt"><b>Receipt</b> <span class="small">(kept with this booking' + (TA.bookreceipts && TA.bookreceipts.signedIn() ? ', on this device and with your account' : ', on this device') + ')</span>' +
-      '<div class="bk-rcpt-acts"><button type="button" class="btn small" data-bk-grab>📸 Screen grab the booking</button><label class="btn small ghost bk-file">Add the receipt file<input type="file" data-bk-file accept="image/png,image/jpeg,.pdf,.eml,.txt,.html"></label>' +
-      (b.rcpt ? '<button type="button" class="btn small ghost" data-bk-rcview>See the one kept</button>' : '') + '</div><div class="bk-rcpt-pend" data-bk-pend></div></div><p class="small" data-bk-read aria-live="polite"></p>' +
+      '<div class="bk-drop" data-bk-drop><div class="bk-drop-head"><b>Confirmation and receipt</b><span class="bk-rcpt-acts"><button type="button" class="btn small" data-bk-grab>📸 Screen grab</button>' +
+      '<label class="btn small ghost bk-file">Choose file<input type="file" data-bk-file accept="image/png,image/jpeg,.pdf,.eml,.txt,.html"></label>' + (b.rcpt ? '<button type="button" class="btn small ghost" data-bk-rcview>See the one kept</button>' : '') + '</span></div>' +
+      '<textarea name="paste" rows="3" data-bk-paste aria-label="Paste the confirmation" placeholder="Paste the confirmation email or a screenshot here, or drop its PDF or picture. The number and price fill in."></textarea>' +
+      '<div class="bk-rcpt-pend" data-bk-pend></div><p class="small" data-bk-read aria-live="polite">' + e('The receipt is kept with this booking' + (TA.bookreceipts && TA.bookreceipts.signedIn() ? ', on this device and with your account.' : ', on this device.')) + '</p></div>' +
       '<div class="bk-grid">' + x.field('status', 'Status', 'select', opt(ST.filter(function (s) { return s[0] !== 'requested'; }), st)) +
       x.field('ref', 'Confirmation number', 'text', b.ref || rec.ref || '', 'maxlength="24" autocomplete="off" data-bk-ref') +
-      x.field('site', 'Booked on', 'text', b.site || '', 'maxlength="40" placeholder="Booking.com, the airline…"') +
       x.field('price', 'Price', 'text', a.price != null ? a.price : a.held != null ? a.held : '', 'inputmode="decimal" placeholder="0.00" data-bk-amt') +
       x.field('cur', 'Currency', 'text', a.cur, 'maxlength="3" pattern="[A-Za-z]{3}" data-bk-cur') +
-      x.field('paid', 'Paid', 'select', opt(PAID, b.paid || '')) + x.field('deposit', 'Deposit paid (if any)', 'text', b.deposit || '', 'inputmode="decimal"') +
-      x.field('cancelBy', 'Free cancellation until', 'date', b.cancelBy || '') + x.field('heldUntil', 'Held until (for a hold)', 'date', b.heldUntil || '') +
-      x.field('fee', 'Cancellation fee (if cancelled)', 'text', b.fee || '', 'inputmode="decimal"') +
+      x.field('paid', 'Paid', 'select', opt(PAID, b.paid || '')) +
+      x.field('site', 'Booked on', 'text', b.site || (pop && pop.id === r.id && pop.own ? pop.site : ''), 'maxlength="40" placeholder="Booking.com, the airline…"') +
+      when('held booked confirmed walkin', x.field('cancelBy', 'Free cancellation until', 'date', b.cancelBy || '')) + when('held', x.field('heldUntil', 'Held until', 'date', b.heldUntil || '')) +
+      when('cancelled', x.field('fee', 'Cancellation fee', 'text', b.fee || '', 'inputmode="decimal"')) +
       (ppl.length > 1 ? x.field('who', 'Booked by', 'select', opt([['', 'Nobody yet']].concat(ppl.map(function (p) { return [p.who, p.name + (p.me ? ' (me)' : '')]; })), b.who || '')) : '') + '</div>' +
-      '<p class="small">The price is kept in its own currency and shown in yours at the rate of the day you save it. No card numbers: a number that looks like a payment card is refused.</p>',
+      '<details class="bk-moref"' + (b.deposit ? ' open' : '') + '><summary>Deposit (optional)</summary><div class="bk-grid">' + x.field('deposit', 'Deposit paid (if any)', 'text', b.deposit || '', 'inputmode="decimal"') + '</div></details>' +
+      '<p class="small">The price is kept in its own currency and shown in yours at the rate of the day you save it. No card numbers: a number that looks like a payment card is refused. Nothing here books or pays.</p>',
       function (f) { return save(t, r, f); });
     var body = document.getElementById('dlg-body'); if (!body) return;
+    var stSel = body.querySelector('[name="status"]'), showFor = function () { var v = stSel ? stSel.value : 'booked';
+      Array.prototype.forEach.call(body.querySelectorAll('[data-bk-show]'), function (l) { l.hidden = l.getAttribute('data-bk-show').split(' ').indexOf(v) < 0; }); };
+    if (stSel) stSel.addEventListener('change', showFor); showFor();
     var fill = function (text) { var R = TA.receipts, Sm = TA.smart, got = [], set = function (n, v) { var el = body.querySelector('[name="' + n + '"]'); if (el && v && !el.value) { el.value = v; got.push(n); } };
       var rr = R && R.read ? R.read(text, { currency: a.cur }) : null; if (rr) { set('ref', rr.confirmation); set('price', rr.total); set('cur', rr.currency); }
       if (Sm) { set('ref', Sm.bookingRef(text)); var m = Sm.money(text); if (m) { set('price', m.cost); set('cur', m.currency); } }
       var site = String(text).match(/\b(booking\.com|airbnb|expedia|hotels\.com|vrbo|agoda|trainline|opentable|resy|getyourguide|viator|tock|amtrak|eurostar|renfe|trenitalia|sncf|delta|united|american airlines|british airways|lufthansa|air france|klm|iberia|tap|ryanair|easyjet|jetblue|southwest|hertz|avis|sixt|enterprise|marriott|hilton|hyatt|ihg|accor)\b/i);
       if (site) { var sl = site[1].toLowerCase(); set('site', NAMES[sl] || (sl.length <= 4 ? sl.toUpperCase() : sl.replace(/\b\w/g, function (c) { return c.toUpperCase(); }))); }
       var out = body.querySelector('[data-bk-read]'); if (out) out.textContent = got.length ? 'Filled in: ' + got.map(function (n) { return { ref: 'confirmation number', price: 'price', cur: 'currency', site: 'booked on' }[n]; }).join(', ') + '. Check them before saving.' : 'Nothing to fill in found. Type the details below.'; };
-    var pa = body.querySelector('[data-bk-paste]'); if (pa) pa.addEventListener('change', function () { if (pa.value.trim()) fill(pa.value.slice(0, 60000)); });
-    var fi = body.querySelector('[data-bk-file]'); if (fi) fi.addEventListener('change', function () { var file = fi.files && fi.files[0], R = TA.receipts, out = body.querySelector('[data-bk-read]'); if (!file) return;
-      if (!R || !R.fileText) { if (out) out.textContent = 'The file reader is not on this page. Paste the text instead.'; return; }
-      if (out) out.textContent = 'Reading ' + file.name + '…';
-      R.fileText(file).then(function (res) { if (res && res.text) fill(res.text); else if (out) out.textContent = (res && res.note) || 'Could not read that file.';
-        if (/^(image\/(png|jpeg)|application\/pdf)$/.test(file.type)) attach({ blob: file, name: file.name, kind: 'file', text: res && res.text || '' }); }, function () { if (out) out.textContent = 'Could not read that file.'; }); });
+    var pa = body.querySelector('[data-bk-paste]'), paT = null; if (pa) { pa.addEventListener('change', function () { if (pa.value.trim()) fill(pa.value.slice(0, 60000)); });
+      pa.addEventListener('input', function () { clearTimeout(paT); paT = setTimeout(function () { if (pa.value.trim().length > 12) fill(pa.value.slice(0, 60000)); }, 350); }); }
+    // a picture or PDF pasted or dropped anywhere on the form is read and kept as the receipt
+    var takeFile = function (file, how) { var R = TA.receipts, out = body.querySelector('[data-bk-read]'); if (!file) return;
+      if (!/^(image\/(png|jpeg)|application\/pdf)$/.test(file.type) && !/\.(eml|txt|html?)$/i.test(file.name || '')) { if (out) out.textContent = 'A receipt is a PDF, a PNG or JPEG picture, or a saved email.'; return; }
+      if (out) out.textContent = 'Reading ' + (file.name || 'the picture') + '…';
+      if (!R || !R.fileText) { if (/^image|pdf/.test(file.type)) attach({ blob: file, name: file.name || 'Pasted screenshot', kind: 'file', text: '' }); return; }
+      R.fileText(file).then(function (res) { if (res && res.text) fill(res.text); else if (out) out.textContent = (res && res.note) || 'Kept it. Type the number and price below.';
+        if (/^(image\/(png|jpeg)|application\/pdf)$/.test(file.type)) attach({ blob: file, name: how === 'paste' ? 'Pasted screenshot' : file.name, kind: 'file', text: res && res.text || '' }); }, function () { if (out) out.textContent = 'Could not read that file.'; }); };
+    body.addEventListener('paste', function (ev) { var it = ev.clipboardData && ev.clipboardData.files && ev.clipboardData.files[0]; if (it && /^image\//.test(it.type)) { ev.preventDefault(); takeFile(it, 'paste'); } });
+    var dz = body.querySelector('[data-bk-drop]'); if (dz) { ['dragenter', 'dragover'].forEach(function (k) { dz.addEventListener(k, function (ev) { ev.preventDefault(); dz.classList.add('over'); }); });
+      ['dragleave', 'drop'].forEach(function (k) { dz.addEventListener(k, function () { dz.classList.remove('over'); }); });
+      dz.addEventListener('drop', function (ev) { ev.preventDefault(); var f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0]; if (f) takeFile(f, 'drop'); }); }
+    var fi = body.querySelector('[data-bk-file]'); if (fi) fi.addEventListener('change', function () { takeFile(fi.files && fi.files[0], 'file'); });
     var gb = body.querySelector('[data-bk-grab]'); if (gb) gb.addEventListener('click', function () { grabFor(t, r, fill, attach); });
     var rv = body.querySelector('[data-bk-rcview]'); if (rv) rv.addEventListener('click', function () { var k = bk(rec); setTimeout(function () { TA.bookreceipts.view(k, r.name); }, 0); });
     function attach(o) { var B = TA.bookreceipts, box = body.querySelector('[data-bk-pend]'); if (!B || !box) return;
@@ -223,18 +243,18 @@
   function popOpen(t, r, url, site) { var w = null, W = 1100, H = 860;
     try { w = window.open(url, 'ta-booking', 'popup=yes,width=' + W + ',height=' + H + ',left=' + Math.max(0, Math.round((screen.availWidth - W) / 2)) + ',top=' + Math.max(0, Math.round((screen.availHeight - H) / 2))); } catch (e) { w = null; }
     if (!w) return false; try { w.opener = null; } catch (e) { }
-    pop = { w: w, trip: t.id, id: r.id, name: r.name, site: site, at: Date.now(), closed: false, files: [] }; clearInterval(popTimer);
+    pop = { w: w, trip: t.id, id: r.id, name: r.name, site: site, own: /^(Booking\.com|Airbnb|OpenTable|GetYourGuide)$/.test(site), at: Date.now(), closed: false, files: [] }; clearInterval(popTimer);
     popTimer = setInterval(function () { var c = true; try { c = !pop || !pop.w || pop.w.closed; } catch (e) { c = true; } if (!c) return; clearInterval(popTimer);
       if (!pop) return; pop.closed = true; pop.w = null; var p = pop;
       if (TA.bookreceipts) TA.bookreceipts.downloads(p.at).then(function (l) { if (pop === p) { p.files = l.slice(0, 3); refresh(); } });
-      refresh(); }, 700);
+      refresh(); setTimeout(function () { var bar = document.querySelector('.bk-pop.done'); if (bar && bar.scrollIntoView) bar.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 50); }, 700);
     log(t, r, 'opened'); refresh(); return true; }
   function popBar(t) { if (!pop || pop.trip !== t.id) return ''; var e = X().esc;
     if (!pop.closed) return '<div class="bk-pop" role="status" data-bk-pop="' + e(pop.id) + '"><span>🪟 <b>' + e(pop.site) + '</b> is open in a pop-up for ' + e(pop.name) + '. Book there, then screen grab the confirmation or download the receipt.</span>' +
       '<span class="bk-pop-acts"><button type="button" class="btn small" data-bk-popgrab>📸 Screen grab it</button><button type="button" class="btn small ghost" data-bk-popfront>Show the pop-up</button></span></div>';
     return '<div class="bk-pop done" role="status" data-bk-pop="' + e(pop.id) + '"><span>Back from <b>' + e(pop.site) + '</b>. Did you book ' + e(pop.name) + '?</span>' +
-      '<span class="bk-pop-acts"><button type="button" class="btn small" data-bk-popyes>Yes, mark it booked</button>' +
-      pop.files.map(function (f, k) { return '<button type="button" class="btn small ghost" data-bk-popfile="' + k + '">Use ' + e(f.name) + ' from Downloads</button>'; }).join('') +
+      '<span class="bk-pop-acts">' + pop.files.map(function (f, k) { return '<button type="button" class="btn small' + (k ? ' ghost' : '') + '" data-bk-popfile="' + k + '">Use ' + e(f.name) + ' from Downloads</button>'; }).join('') +
+      '<button type="button" class="btn small' + (pop.files.length ? ' ghost' : '') + '" data-bk-popyes>Yes, mark it booked</button>' +
       '<button type="button" class="btn small ghost" data-bk-popno>Not yet</button></span></div>'; }
   function popRow(t) { return pop && pop.trip === t.id ? rowOf(t, pop.id) : null; }
   function save(t, r, f) { var x = X(), rec = r.rec, b = Object.assign({}, bk(rec)), st = f.status in LABEL ? f.status : 'booked', ref = String(f.ref || '').trim().toUpperCase();
@@ -259,11 +279,12 @@
     if (DONE[st] || st === 'cancelled') closeReminders(r);
     if (b.cancelBy && (st === 'held' || DONE[st]) && b.cancelBy >= day) remind(t, r, 'cancel', b.cancelBy, 'Free cancellation ends: ' + r.name);
     if (b.heldUntil) remind(t, r, 'hold', b.heldUntil, 'Hold ends: ' + r.name);
-    rec.updated = now; log(t, r, st);
+    rec.updated = now; log(t, r, st); var withR = pend && pend.t === t.id && pend.id === r.id;
+    setTimeout(function () { toast((DONE[st] ? '✓ ' : '') + r.name + ': ' + LABEL[st] + (st === 'cancelled' ? ', kept with its fee' : '') + (withR ? ', receipt attached' : '')); }, 0);
     if (pend && pend.t === t.id && pend.id === r.id && TA.bookreceipts) { var p = pend; pend = null;
       TA.bookreceipts.keep({ blob: p.blob, name: p.name, kind: p.kind, doc: p.doc, text: p.text, rec: rec.id, trip: t.id }).then(function (k) { rec.book = Object.assign({}, bk(rec), k); X().save(); log(t, r, 'receipt'); refresh();
         var c = bk(rec); TA.bookreceipts.send(c, { booking: r.name, trip: t.name, site: c.site, ref: c.ref, price: c.price, cur: c.cur, date: r.date || '', kind: r.kind }).then(function (ok) { if (ok) { rec.book = Object.assign({}, bk(rec), { rcptSent: 'yes' }); X().save(); refresh(); } }); },
-        function (err) { X().say && X().say((err && err.message) || 'The receipt was not kept.'); }); }
+        function (err) { toast((err && err.message) || 'The receipt was not kept.'); }); }
     if (pop && pop.trip === t.id && pop.id === r.id && pop.closed) pop = null;
     return null; }
   function priceDialog(t, r) { var x = X(), a = amt(r);
@@ -277,17 +298,20 @@
         var again = document.querySelector('#dlg-body [name="again"]'); if (again && again.checked) remind(t, r, 'price', addDays(x.today(), 7), 'Check the price again: ' + r.name);
         log(t, r, 'price'); return null; }); }
 
-  function refresh() { if (TA.spots && TA.spots.show && cur) TA.spots.show(cur); }
+  function refresh() { if (TA.spots && TA.spots.show && cur) TA.spots.show(cur); if (pop && !pop.closed) { var el = document.querySelector('[data-bk-row="' + pop.id + '"]'); if (el) el.classList.add('bk-active'); } }
+  var toastT = null;
+  function toast(text) { var el = document.getElementById('bk-toast'); if (!el) { el = document.createElement('div'); el.id = 'bk-toast'; el.className = 'bk-toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
+    el.textContent = text; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('show'); }, 3200); }
   document.addEventListener('click', function (ev) { var el = ev.target.closest && ev.target.closest('[data-bk-link], [data-bk-popgrab], [data-bk-popfront], [data-bk-popyes], [data-bk-popno], [data-bk-popfile]'); if (!el) return;
     var desk = el.closest('.bk-desk'), t = desk && tripOf(desk.getAttribute('data-bk-trip')); if (!t) return;
-    if (el.hasAttribute('data-bk-link')) { var rw = el.closest('[data-bk-row]'), r = rw && rowOf(t, rw.getAttribute('data-bk-row')); if (r && popOpen(t, r, el.href, el.textContent)) ev.preventDefault(); return; }
+    if (el.hasAttribute('data-bk-link')) { var rw = el.closest('[data-bk-row]'), r = rw && rowOf(t, rw.getAttribute('data-bk-row')); if (r && popOpen(t, r, el.href, el.getAttribute('data-bk-site') || el.textContent)) ev.preventDefault(); return; }
     ev.preventDefault(); var pr = popRow(t);
     if (el.hasAttribute('data-bk-popfront')) { try { pop.w.focus(); } catch (e) { } return; }
     if (el.hasAttribute('data-bk-popno')) { pop = null; return refresh(); }
     if (!pr || !pr.rec) { pop = null; return refresh(); }
     if (el.hasAttribute('data-bk-popyes')) return mark(t, pr);
     if (el.hasAttribute('data-bk-popgrab')) return TA.bookreceipts && TA.bookreceipts.grab({ title: 'Receipt: ' + pr.name, trip: t.name }).then(function (g) {
-      return TA.bookreceipts.textOf(g.blob, 'screen-grab.png').then(function (text) { pend = { t: t.id, id: pr.id, blob: g.blob, name: 'Screen grab', kind: 'grab', doc: g.doc, text: text }; mark(t, pr); }); }, function (e) { X().say && X().say((e && e.message) || 'The screen grab was cancelled.'); });
+      return TA.bookreceipts.textOf(g.blob, 'screen-grab.png').then(function (text) { pend = { t: t.id, id: pr.id, blob: g.blob, name: 'Screen grab', kind: 'grab', doc: g.doc, text: text }; mark(t, pr); }); }, function (e) { toast((e && e.message) || 'The screen grab was cancelled.'); });
     if (el.hasAttribute('data-bk-popfile')) { var f = pop.files[+el.getAttribute('data-bk-popfile')]; if (!f) return;
       return TA.bookreceipts.download(f.name, pop.at).then(function (blob) { if (!blob) return mark(t, pr);
         return TA.bookreceipts.textOf(blob, f.name).then(function (text) { pend = { t: t.id, id: pr.id, blob: blob, name: f.name, kind: 'download', doc: '', text: text }; mark(t, pr); }); }); } }, true);
@@ -298,10 +322,14 @@
     if (el.hasAttribute('data-bk-price') && r.rec) return priceDialog(t, r);
     if (el.hasAttribute('data-bk-receipt') && r.rec && TA.bookreceipts) return TA.bookreceipts.view(bk(r.rec), r.name);
     if (el.hasAttribute('data-bk-remind')) { var x = X(); if (remind(t, r, 'booking', r.by, 'Book: ' + r.name)) { x.save(); refresh(); } el.textContent = 'Reminder set'; el.disabled = true; } }, true);
+  // one More menu open at a time; a click elsewhere, or on one of its actions, closes it
+  document.addEventListener('click', function (ev) { var inMenu = ev.target.closest && ev.target.closest('.bk-more');
+    Array.prototype.forEach.call(document.querySelectorAll('.bk-more[open]'), function (d) { if (d !== inMenu || (ev.target.closest('.bk-more-pop .btn'))) d.open = false; }); });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') Array.prototype.forEach.call(document.querySelectorAll('.bk-more[open]'), function (d) { d.open = false; }); });
   document.addEventListener('change', function (ev) { var el = ev.target; if (!el || !el.hasAttribute || !el.hasAttribute('data-bk-status')) return;
     var desk = el.closest('.bk-desk'), t = desk && tripOf(desk.getAttribute('data-bk-trip')), rw = el.closest('[data-bk-row]'), r = t && rw ? rowOf(t, rw.getAttribute('data-bk-row')) : null; if (!r || !r.rec) return;
     ev.stopPropagation(); var x = X(), v = el.value;
-    if ((DONE[v] || v === 'held' || v === 'cancelled') && !DONE[r.st]) { mark(t, r); var s = document.querySelector('#dlg-body [name="status"]'); if (s) s.value = v; return; }
+    if ((DONE[v] || v === 'held' || v === 'cancelled') && !DONE[r.st]) { mark(t, r); var s = document.querySelector('#dlg-body [name="status"]'); if (s) { s.value = v; s.dispatchEvent(new Event('change')); } return; }
     r.rec.reserve = v; r.rec.updated = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
     if (v === 'needed' && !r.rec.reserveBy && r.by) r.rec.reserveBy = r.by; if (DONE[v] || v === 'cancelled' || v === 'walkin' || v === '') closeReminders(r);
     log(t, r, v); x.save(); x.render(); refresh(); }, true);

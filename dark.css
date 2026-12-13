@@ -500,6 +500,15 @@
 :where(html[data-theme="dark"]) .bk-prog { background: var(--rule); }
 :where(html[data-theme="dark"]) .bk-prog span { background: #1554e1; }
 :where(html[data-theme="dark"]) .bk-alerts { border-left: 4px solid var(--warn, #f47a48); background: rgba(244,122,72,0.07); }
+:where(html[data-theme="dark"]) .bk-more[open] > summary { background: var(--rule); }
+:where(html[data-theme="dark"]) .bk-more-pop { background: var(--bg, #2c2029); border: 1px solid var(--fg-2); }
+:where(html[data-theme="dark"]) .bk-more-st { border-bottom: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .bk-row.bk-active { outline: 2px solid #1554e1; }
+:where(html[data-theme="dark"]) .bk-who { border: 1px solid var(--rule); background: var(--card, #2c2029); }
+:where(html[data-theme="dark"]) .bk-who span { color: var(--fg-2); }
+:where(html[data-theme="dark"]) .bk-drop { border: 1.5px dashed var(--rule); }
+:where(html[data-theme="dark"]) .bk-drop.over { border-color: #1554e1; background: rgba(21,84,225,0.06); }
+:where(html[data-theme="dark"]) .bk-toast { background: #cbd4e8; color: #2c2029; }
 :where(html[data-theme="dark"]) .bk-pill { background: #16212b; color: #689cf4; }
 :where(html[data-theme="dark"]) .bk-booked .bk-pill, :where(html[data-theme="dark"]) .bk-confirmed .bk-pill { background: #182e1f; color: #91e7b2; }
 :where(html[data-theme="dark"]) .bk-held .bk-pill, :where(html[data-theme="dark"]) .bk-requested .bk-pill { background: #39331d; color: #f09b67; }
