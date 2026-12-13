@@ -516,6 +516,10 @@
 :where(html[data-theme="dark"]) .bk-cancelled .title { color: var(--fg-2); }
 :where(html[data-theme="dark"]) .bk-down { color: #78e9a2; }
 :where(html[data-theme="dark"]) .bk-up { color: #e65757; }
+:where(html[data-theme="dark"]) .bk-cmp { border: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .bk-cmp-r { border-top: 1px solid var(--rule); }
+:where(html[data-theme="dark"]) .bk-cmp-low { background: #12241a; }
+:where(html[data-theme="dark"]) .bk-low { background: #182e1f; color: #91e7b2; }
 :where(html[data-theme="dark"]) .bk-noref { color: var(--warn, #f47a48); }
 :where(html[data-theme="dark"]) .bk-t th, :where(html[data-theme="dark"]) .bk-t td { border-bottom: 1px solid var(--rule); }
 :where(html[data-theme="dark"]) .bk-pop { background: var(--go-soft); border: 1px solid var(--rule); }

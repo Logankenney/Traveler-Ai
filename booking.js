@@ -77,29 +77,42 @@
 
   // booking links: the place's own site first, then searches with the trip's dates, times and party filled in
   function q(s) { return encodeURIComponent(String(s || '').trim()); }
-  function links(t, r) { var x = X(), rec = r.rec || {}, n = party(t), out = [], end = r.end || (r.date ? addDays(r.date, 1) : ''), city = r.where || rec.place || t.destination || '';
+  // every site to book on (prefilled where the site's address allows it); the row shows the first 3, Price check compares them all
+  function links(t, r, all) { var x = X(), rec = r.rec || {}, n = party(t), out = [], end = r.end || (r.date ? addDays(r.date, 1) : ''), city = r.where || rec.place || t.destination || '';
     if (rec.url && /^https:\/\//.test(rec.url)) out.push(['Their site', rec.url]);
     if (r.kind === 'leg') { var m = rec.mode;
       if (m === 'flight') { out.push(['Google Flights', 'https://www.google.com/travel/flights?q=' + q('Flights from ' + rec.from + ' to ' + rec.to + ' on ' + r.date + ' ' + n + ' adult' + (n > 1 ? 's' : ''))]);
-        out.push(['Skyscanner', 'https://www.skyscanner.com/transport/flights-from/' + q(rec.from) + '/?adults=' + n]); }
+        out.push(['Skyscanner', 'https://www.skyscanner.com/transport/flights-from/' + q(rec.from) + '/?adults=' + n]);
+        out.push(['Kayak', 'https://www.kayak.com/flights/' + q(rec.from) + '-' + q(rec.to) + '/' + r.date + '/' + n + 'adults']);
+        out.push(['Expedia', 'https://www.expedia.com/Flights-Search?trip=oneway&leg1=' + q('from:' + rec.from + ',to:' + rec.to + ',departure:' + r.date) + '&passengers=' + q('adults:' + n)]); }
       else if (m === 'car') out.push(['Kayak cars', 'https://www.kayak.com/cars/' + q(rec.from) + '/' + r.date + '/' + (t.end || r.date)]);
       if (m !== 'flight') out.push(['Rome2Rio', 'https://www.rome2rio.com/map/' + q(rec.from) + '/' + q(rec.to)]); }
     else if (r.kind === 'stay' || r.kind === 'night') { var nm = r.kind === 'stay' ? rec.name + ' ' + city : city;
       out.push(['Booking.com', 'https://www.booking.com/searchresults.html?ss=' + q(nm) + '&checkin=' + r.date + '&checkout=' + end + '&group_adults=' + n + '&no_rooms=1']);
       out.push(['Airbnb', 'https://www.airbnb.com/s/' + q(city) + '/homes?checkin=' + r.date + '&checkout=' + end + '&adults=' + n]);
-      out.push(['Google Hotels', 'https://www.google.com/travel/search?q=' + q(nm + ' ' + r.date + ' to ' + end)]); }
+      out.push(['Google Hotels', 'https://www.google.com/travel/search?q=' + q(nm + ' ' + r.date + ' to ' + end)]);
+      out.push(['Expedia', 'https://www.expedia.com/Hotel-Search?destination=' + q(nm) + '&startDate=' + r.date + '&endDate=' + end + '&adults=' + n]);
+      out.push(['Hotels.com', 'https://www.hotels.com/Hotel-Search?destination=' + q(nm) + '&startDate=' + r.date + '&endDate=' + end + '&adults=' + n]);
+      out.push(['Kayak', 'https://www.kayak.com/hotels/' + q(nm) + '/' + r.date + '/' + end + '/' + n + 'adults']);
+      out.push(['Vrbo', 'https://www.vrbo.com/search?destination=' + q(city) + '&startDate=' + r.date + '&endDate=' + end + '&adults=' + n]); }
     else { var ty = TA.spots ? TA.spots.typeOf(rec) : null, eat = ty && ty.lane === 'eat';
       if (eat) out.push(['OpenTable', 'https://www.opentable.com/s?term=' + q(rec.name + ' ' + city) + (r.date ? '&dateTime=' + q(r.date + 'T' + (r.time || '19:30')) : '') + '&covers=' + n]);
       else out.push(['GetYourGuide', 'https://www.getyourguide.com/s/?q=' + q(rec.name + ' ' + city) + (r.date ? '&date_from=' + r.date + '&date_to=' + r.date : '')]);
-      out.push(['Google Maps', 'https://www.google.com/maps/search/?api=1&query=' + q(rec.name + ' ' + city)]); }
-    return out.slice(0, 3); }
+      out.push(['Google Maps', 'https://www.google.com/maps/search/?api=1&query=' + q(rec.name + ' ' + city)]);
+      if (!eat) out.push(['Viator', 'https://www.viator.com/searchResults/all?text=' + q(rec.name + ' ' + city)]);
+      out.push(['Tripadvisor', 'https://www.tripadvisor.com/Search?q=' + q(rec.name + ' ' + city)]); }
+    return all ? out : out.slice(0, 3); }
 
   // price checks: each price the traveller saw, kept on the record (newest last), never more than 20
   function prices(rec) { return Array.isArray(rec.bookPrices) ? rec.bookPrices.filter(function (p) { return p && cents(p.p) != null; }) : []; }
-  function trend(r) { var x = X(), ps = r.rec ? prices(r.rec) : []; if (!ps.length) return ''; var last = ps[ps.length - 1], a = amt(r), ref = a.price != null ? a.price : ps.length > 1 ? cents(ps[ps.length - 2].p) : null;
-    var s = 'Last seen ' + x.money(cents(last.p), last.c || a.cur) + (last.s ? ' on ' + last.s : '') + ' (' + x.fmtDate(String(last.at).slice(0, 10)) + ')';
+  // the row shows the lowest of each site's newest price (or the last one seen when only one site was checked)
+  function trend(r) { var x = X(), ps = r.rec ? prices(r.rec) : []; if (!ps.length) return ''; var a = amt(r), per = {};
+    ps.forEach(function (p) { per[(p.s || '').toLowerCase()] = p; }); var keys = Object.keys(per), last = ps[ps.length - 1];
+    if (keys.length > 1) keys.forEach(function (k) { var p = per[k], v = conv(cents(p.p), (p.c || a.cur).toUpperCase(), String(p.at).slice(0, 10)), b = conv(cents(last.p), (last.c || a.cur).toUpperCase(), String(last.at).slice(0, 10)); if (v != null && b != null && v < b) last = p; });
+    var ref = a.price != null ? a.price : keys.length < 2 && ps.length > 1 ? cents(ps[ps.length - 2].p) : a.plan;
+    var s = (keys.length > 1 ? 'Lowest seen ' : 'Last seen ') + x.money(cents(last.p), last.c || a.cur) + (last.s ? ' on ' + last.s : '') + ' (' + x.fmtDate(String(last.at).slice(0, 10)) + ')';
     if (ref != null && (last.c || a.cur) === a.cur) { var d = Math.round((cents(last.p) - ref) * 100) / 100;
-      if (d) s += ' <b class="bk-' + (d < 0 ? 'down' : 'up') + '">' + (d < 0 ? '▼ ' : '▲ ') + x.esc(x.money(Math.abs(d), a.cur)) + (a.price != null ? ' vs what you paid' : ' since the check before') + '</b>';
+      if (d) s += ' <b class="bk-' + (d < 0 ? 'down' : 'up') + '">' + (d < 0 ? '▼ ' : '▲ ') + x.esc(x.money(Math.abs(d), a.cur)) + (a.price != null ? ' vs what you paid' : keys.length < 2 && ps.length > 1 ? ' since the check before' : ' vs planned') + '</b>';
       if (d < 0 && a.price != null && bk(r.rec).cancelBy && bk(r.rec).cancelBy >= x.today()) s += ' · cheaper now and free cancellation runs to ' + x.esc(x.fmtDate(bk(r.rec).cancelBy)) + ': rebook to save'; }
     return s; }
 
@@ -162,9 +175,10 @@
     if (r.open && L.length) out.push(a(L[0], '', 'Book on '));
     if (b.rcpt) out.push('<button type="button" class="btn small' + (out.length ? ' ghost' : '') + '" data-bk-receipt>🧾 Receipt</button>');
     if (r.rec) out.push('<button type="button" class="btn small' + (out.length || r.st === 'cancelled' || r.st === 'walkin' ? ' ghost' : '') + '" data-bk-mark>' + (done || r.st === 'cancelled' ? 'Edit booking' : 'Mark booked') + '</button>');
+    // Price check sits right beside the row's main (black) button
+    if (L.length) out.splice(out.length ? 1 : 0, 0, '<button type="button" class="btn small ghost bk-pc" data-bk-price aria-label="Compare prices for ' + e(r.name) + '">Price check</button>');
     if (r.rec) more.push('<label class="bk-more-st">Status <select data-bk-status aria-label="Booking status for ' + e(r.name) + '">' + ST.map(function (s) { return '<option value="' + s[0] + '"' + (r.st === s[0] ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select></label>');
     (r.open ? L.slice(1) : L).forEach(function (l) { more.push(a(l, ' ghost')); });
-    if (r.rec) more.push('<button type="button" class="btn small ghost" data-bk-price>Price check</button>');
     if (r.open && r.by) more.push('<button type="button" class="btn small ghost" data-bk-remind>Remind me</button>');
     return '<span class="acts bk-acts">' + out.join('') + (more.length ? '<details class="bk-more"><summary class="btn small ghost" aria-label="More for ' + e(r.name) + '">More</summary><div class="bk-more-pop">' + more.join('') + '</div></details>' : '') + '</span>'; }
   function group(t, list, ppl, ro) { if (ppl.length < 2) return ''; var x = X(), e = x.esc;
@@ -287,16 +301,46 @@
         function (err) { toast((err && err.message) || 'The receipt was not kept.'); }); }
     if (pop && pop.trip === t.id && pop.id === r.id && pop.closed) pop = null;
     return null; }
-  function priceDialog(t, r) { var x = X(), a = amt(r);
-    x.openDialog('Price check: ' + r.name, '<p class="hint">Saw a price for this? Keep it here and Traveler Ai shows whether it went up or down. Prices are not looked up for you.</p>' +
-      '<div class="bk-grid">' + x.field('p', 'Price seen', 'text', '', 'inputmode="decimal" placeholder="0.00"') + x.field('c', 'Currency', 'text', a.cur, 'maxlength="3"') + x.field('s', 'Where', 'text', '', 'maxlength="40" placeholder="Google Flights, Booking.com…"') + '</div>' +
-      '<label class="field"><span><input type="checkbox" name="again" value="1" checked> Remind me to check again in a week</span></label>',
-      function (f) { var p = cents(f.p), c = String(f.c || '').toUpperCase(); if (p == null || !p) return 'Type the price you saw, like 420.';
-        if (!/^[A-Z]{3}$/.test(c)) return 'The currency is a three-letter code, like USD or EUR.'; if (luhn(f.s)) return 'That looks like a payment card number. Traveler Ai never keeps card numbers.';
-        var list = prices(r.rec); list.push({ at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), p: p, c: c, s: String(f.s || '').trim().slice(0, 40) });
-        r.rec.bookPrices = list.slice(-20);
-        var again = document.querySelector('#dlg-body [name="again"]'); if (again && again.checked) remind(t, r, 'price', addDays(x.today(), 7), 'Check the price again: ' + r.name);
-        log(t, r, 'price'); return null; }); }
+  // Price check: every site for this row side by side, the last price seen on each, the lowest marked, and the
+  // difference from what was planned or paid. The traveller opens each site (in the booking pop-up) and types the
+  // price it shows; Traveler Ai never looks prices up or fetches anything.
+  var cmp = null;
+  function priceDialog(t, r) { var x = X(), e = x.esc, a = amt(r), rec = r.rec, ps = rec ? prices(rec) : [], L = links(t, r, true), last = {};
+    ps.forEach(function (p) { if (p.s) last[p.s.toLowerCase()] = p; });
+    ps.forEach(function (p) { if (p.s && !L.some(function (l) { return l[0].toLowerCase() === p.s.toLowerCase(); })) L.push([p.s, '']); });
+    var ref = a.price != null ? a.price : a.plan, refWord = a.price != null ? 'you paid' : 'planned', inUsd = function (p) { return conv(cents(p.p), (p.c || a.cur).toUpperCase(), String(p.at).slice(0, 10)); };
+    var low = null; L.forEach(function (l) { var p = last[l[0].toLowerCase()], v = p ? inUsd(p) : null; if (v != null && (!low || v < low.v)) low = { v: v, p: p, s: l[0] }; });
+    var diff = function (p) { if (ref == null || (p.c || a.cur).toUpperCase() !== a.cur) return ''; var d = Math.round((cents(p.p) - ref) * 100) / 100; if (!d) return '<span class="bk-same">same as ' + refWord + '</span>';
+      return '<b class="bk-' + (d < 0 ? 'down' : 'up') + '">' + (d < 0 ? '▼ ' : '▲ ') + e(x.money(Math.abs(d), a.cur)) + '</b> <span>vs ' + refWord + '</span>'; };
+    cmp = { t: t.id, id: r.id, L: L };
+    var head = ref != null ? 'You ' + (a.price != null ? 'paid ' : 'planned ') + '<b>' + e(x.money(ref, a.cur)) + '</b>' : 'No price planned yet';
+    if (low) head += ' · Lowest seen <b>' + e(x.money(cents(low.p.p), low.p.c || a.cur)) + '</b> on ' + e(low.s) + (ref != null && (low.p.c || a.cur) === a.cur && cents(low.p.p) < ref ? ', ' + e(x.money(Math.round((ref - cents(low.p.p)) * 100) / 100, a.cur)) + ' under' : '');
+    var body = '<p class="hint">Open each site, then type the price it shows you. Traveler Ai keeps what you saw and marks the lowest. Prices are not looked up for you.</p>' +
+      '<p class="bk-cmp-head">' + head + '</p>' +
+      '<div class="bk-cmp" role="table" aria-label="Prices on each site"><div class="bk-cmp-r bk-cmp-h" role="row"><span role="columnheader">Site</span><span role="columnheader">Last seen</span><span role="columnheader">Difference</span>' + '<span role="columnheader">' + (rec ? 'Price now' : '') + '</span>' + '<span role="columnheader"></span></div>' +
+      L.map(function (l, i) { var p = last[l[0].toLowerCase()], best = low && low.s === l[0];
+        return '<div class="bk-cmp-r' + (best ? ' bk-cmp-low' : '') + '" role="row" data-bk-cmp="' + e(l[0]) + '"><span role="cell"><b>' + e(l[0]) + '</b>' + (best ? ' <span class="pill bk-low">Lowest</span>' : '') + '</span>' +
+          '<span role="cell">' + (p ? e(x.money(cents(p.p), p.c || a.cur)) + ' <small>' + e(x.fmtDate(String(p.at).slice(0, 10))) + '</small>' : '<small>not checked</small>') + '</span>' +
+          '<span role="cell">' + (p ? diff(p) : '') + '</span>' +
+          '<span role="cell">' + (rec ? '<input name="p' + i + '" inputmode="decimal" placeholder="0.00" aria-label="Price on ' + e(l[0]) + '">' : '') + '</span>' +
+          '<span role="cell">' + (l[1] ? '<a class="btn small ghost" href="' + e(l[1]) + '" target="_blank" rel="noopener noreferrer" data-bk-cmp-open="' + i + '">Open ↗</a>' : '') + '</span></div>'; }).join('') +
+      (rec ? '<div class="bk-cmp-r bk-cmp-other" role="row"><span role="cell"><input name="so" maxlength="40" placeholder="Another site" aria-label="Another site"></span><span role="cell"></span><span role="cell"></span><span role="cell"><input name="po" inputmode="decimal" placeholder="0.00" aria-label="Price on another site"></span><span role="cell"></span></div>' : '') + '</div>' +
+      (rec ? '<div class="bk-grid">' + x.field('c', 'Currency of the prices you type', 'text', a.cur, 'maxlength="3"') + '</div><label class="bk-again"><input type="checkbox" name="again" value="1" checked> Remind me to check again in a week</label>'
+        : '<p class="small">Add this stay to the trip to keep the prices you see.</p>');
+    x.openDialog('Price check: ' + r.name, body, function (f) { if (!rec) { cmp = null; return null; }
+      var c = String(f.c || '').toUpperCase(), now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), add = [], bad = '';
+      L.forEach(function (l, i) { var v = f['p' + i]; if (!v) return; var n = cents(v); if (n == null || !n) bad = 'Type the price as a number, like 420.'; else add.push({ at: now, p: n, c: c, s: l[0].slice(0, 40) }); });
+      if (f.po) { var n = cents(f.po), so = String(f.so || '').trim().slice(0, 40); if (luhn(f.so)) return 'That looks like a payment card number. Traveler Ai never keeps card numbers.';
+        if (n == null || !n) bad = 'Type the price as a number, like 420.'; else if (!so) bad = 'Name the other site.'; else add.push({ at: now, p: n, c: c, s: so }); }
+      if (bad) return bad; if (!add.length) { cmp = null; return null; }
+      if (!/^[A-Z]{3}$/.test(c)) return 'The currency is a three-letter code, like USD or EUR.';
+      rec.bookPrices = prices(rec).concat(add).slice(-20);
+      var again = document.querySelector('#dlg-body [name="again"]'); if (again && again.checked) remind(t, r, 'price', addDays(x.today(), 7), 'Check the price again: ' + r.name);
+      log(t, r, 'price'); cmp = null; toast(r.name + ': ' + add.length + ' price' + (add.length === 1 ? '' : 's') + ' kept'); return null; }); }
+  // Open ↗ in the comparison opens that site in the booking pop-up (a plain new tab if pop-ups are blocked)
+  document.addEventListener('click', function (ev) { var el = ev.target.closest && ev.target.closest('[data-bk-cmp-open]'); if (!el || !cmp) return;
+    var t = tripOf(cmp.t), r = t && rowOf(t, cmp.id), l = cmp.L[+el.getAttribute('data-bk-cmp-open')]; if (!r || !l) return;
+    if (popOpen(t, r, l[1], l[0])) ev.preventDefault(); }, true);
 
   function refresh() { if (TA.spots && TA.spots.show && cur) TA.spots.show(cur); if (pop && !pop.closed) { var el = document.querySelector('[data-bk-row="' + pop.id + '"]'); if (el) el.classList.add('bk-active'); } }
   var toastT = null;
@@ -319,7 +363,7 @@
     var desk = el.closest('.bk-desk'), t = desk && tripOf(desk.getAttribute('data-bk-trip')), rw = el.closest('[data-bk-row]'); if (!t || !rw) return;
     var r = rowOf(t, rw.getAttribute('data-bk-row')); if (!r) return; ev.preventDefault(); ev.stopPropagation();
     if (el.hasAttribute('data-bk-mark') && r.rec) return mark(t, r);
-    if (el.hasAttribute('data-bk-price') && r.rec) return priceDialog(t, r);
+    if (el.hasAttribute('data-bk-price')) return priceDialog(t, r);
     if (el.hasAttribute('data-bk-receipt') && r.rec && TA.bookreceipts) return TA.bookreceipts.view(bk(r.rec), r.name);
     if (el.hasAttribute('data-bk-remind')) { var x = X(); if (remind(t, r, 'booking', r.by, 'Book: ' + r.name)) { x.save(); refresh(); } el.textContent = 'Reminder set'; el.disabled = true; } }, true);
   // one More menu open at a time; a click elsewhere, or on one of its actions, closes it
