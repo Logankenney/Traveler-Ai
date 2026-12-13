@@ -309,10 +309,20 @@
   // difference from what was planned or paid. The traveller opens each site (in the booking pop-up) and types the
   // price it shows; Traveler Ai never looks prices up or fetches anything.
   var cmp = null;
-  // each price box has its own currency (Logan 06:55Z), picked from the usual ones plus any the trip uses
-  var CURS = ['USD', 'EUR', 'GBP', 'CAD', 'MXN', 'JPY', 'AUD', 'CHF', 'CNY', 'INR', 'KRW', 'THB', 'SGD', 'HKD', 'NZD', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'TRY', 'BRL', 'ZAR', 'AED', 'ISK'];
-  function curPick(name, v, extra, label) { var e = X().esc, list = CURS.slice(); (extra || []).concat([v]).forEach(function (c) { c = String(c || '').toUpperCase(); if (/^[A-Z]{3}$/.test(c) && list.indexOf(c) < 0) list.push(c); });
-    return '<select name="' + name + '" class="bk-cur" aria-label="' + e(label) + '">' + list.map(function (c) { return '<option' + (c === v ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>'; }
+  // a price typed the way it is written (Logan 06:59Z): "$420", "€190", "£1,250.50", "190 EUR", "1.234,50 €", "C$300".
+  // Without a symbol or code it is in the box's own currency (that site's last one, else the booking's).
+  var SYM = [['US$', 'USD'], ['CA$', 'CAD'], ['C$', 'CAD'], ['AU$', 'AUD'], ['A$', 'AUD'], ['NZ$', 'NZD'], ['MX$', 'MXN'], ['HK$', 'HKD'], ['S$', 'SGD'], ['R$', 'BRL'],
+    ['$', 'USD'], ['€', 'EUR'], ['£', 'GBP'], ['¥', 'JPY'], ['₹', 'INR'], ['₩', 'KRW'], ['฿', 'THB'], ['₺', 'TRY'], ['₱', 'PHP'], ['₪', 'ILS'], ['zł', 'PLN'], ['Fr.', 'CHF']];
+  function typedPrice(v, def) { var s = String(v || '').trim(), c = ''; if (!s) return null; if (luhn(s)) return { card: true };
+    var code = s.match(/\b([A-Za-z]{3})\b/); if (code && /^[A-Z]{3}$/.test(code[1].toUpperCase()) && !/^(per|for|and|the)$/i.test(code[1])) { c = code[1].toUpperCase(); s = s.replace(code[0], ' '); }
+    for (var k = 0; k < SYM.length && !c; k++) if (s.indexOf(SYM[k][0]) >= 0) { c = SYM[k][1]; s = s.split(SYM[k][0]).join(' '); }
+    var n = (s.match(/\d[\d.,\s]*/) || [''])[0].replace(/\s/g, ''); if (!n) return null;
+    var dot = n.lastIndexOf('.'), com = n.lastIndexOf(',');
+    if (dot >= 0 && com >= 0) n = dot > com ? n.replace(/,/g, '') : n.replace(/\./g, '').replace(',', '.');
+    else if (com >= 0) n = /,\d{1,2}$/.test(n) && n.split(',').length === 2 ? n.replace(',', '.') : n.replace(/,/g, '');
+    else if (dot >= 0 && /\.\d{3}$/.test(n) && n.split('.').length > 2) n = n.replace(/\./g, '');
+    var p = cents(n); return p ? { p: p, c: c || String(def || 'USD').toUpperCase() } : null; }
+  function symOf(c) { var hit = SYM.filter(function (s) { return s[1] === c; })[0]; return hit ? hit[0] : c + ' '; }
   function priceDialog(t, r) { var x = X(), e = x.esc, a = amt(r), rec = r.rec, ps = rec ? prices(rec) : [], L = links(t, r, true), last = {};
     ps.forEach(function (p) { if (p.s) last[p.s.toLowerCase()] = p; });
     ps.forEach(function (p) { if (p.s && !L.some(function (l) { return l[0].toLowerCase() === p.s.toLowerCase(); })) L.push([p.s, '']); });
@@ -331,19 +341,19 @@
         return '<div class="bk-cmp-r' + (best ? ' bk-cmp-low' : '') + '" role="row" data-bk-cmp="' + e(l[0]) + '"><span role="cell"><b>' + e(l[0]) + '</b>' + (best ? ' <span class="pill bk-low">Lowest</span>' : '') + '</span>' +
           '<span role="cell">' + (p ? dual(cents(p.p), p.c || a.cur, String(p.at).slice(0, 10)) + '<span class="bk-orig">' + e(x.fmtDate(String(p.at).slice(0, 10))) + '</span>' : '<small>not checked</small>') + '</span>' +
           '<span role="cell">' + (p ? diff(p) : '') + '</span>' +
-          '<span role="cell">' + (rec ? '<span class="bk-pin"><input name="p' + i + '" inputmode="decimal" placeholder="0.00" aria-label="Price on ' + e(l[0]) + '">' + curPick('c' + i, ((p && p.c) || a.cur).toUpperCase(), [a.cur], 'Currency of the price on ' + l[0]) + '</span>' : '') + '</span>' +
+          '<span role="cell">' + (rec ? '<span class="bk-pin"><input name="p' + i + '" placeholder="' + e(symOf(((p && p.c) || a.cur).toUpperCase())) + '0.00" data-bk-def="' + e(((p && p.c) || a.cur).toUpperCase()) + '" aria-label="Price on ' + e(l[0]) + ', with its currency, like $420 or €190"><small class="bk-pin-usd" data-bk-usd aria-live="polite"></small></span>' : '') + '</span>' +
           '<span role="cell">' + (l[1] ? '<a class="btn small ghost" href="' + e(l[1]) + '" target="_blank" rel="noopener noreferrer" data-bk-cmp-open="' + i + '">' + (rec ? 'Check now' : 'Open ↗') + '</a>' : '') + '</span></div>'; }).join('') +
-      (rec ? '<div class="bk-cmp-r bk-cmp-other" role="row"><span role="cell"><input name="so" maxlength="40" placeholder="Another site" aria-label="Another site"></span><span role="cell"></span><span role="cell"></span><span role="cell"><span class="bk-pin"><input name="po" inputmode="decimal" placeholder="0.00" aria-label="Price on another site">' + curPick('co', a.cur, [], 'Currency of the price on another site') + '</span></span><span role="cell"></span></div>' : '') + '</div>' +
+      (rec ? '<div class="bk-cmp-r bk-cmp-other" role="row"><span role="cell"><input name="so" maxlength="40" placeholder="Another site" aria-label="Another site"></span><span role="cell"></span><span role="cell"></span><span role="cell"><span class="bk-pin"><input name="po" placeholder="' + e(symOf(a.cur)) + '0.00" data-bk-def="' + e(a.cur) + '" aria-label="Price on another site, with its currency"><small class="bk-pin-usd" data-bk-usd aria-live="polite"></small></span></span><span role="cell"></span></div>' : '') + '</div>' +
       (rec ? '<p class="small bk-cmp-read" data-bk-cmp-read aria-live="polite"></p>' : '') +
       (rec ? '<label class="bk-again"><input type="checkbox" name="again" value="1" checked> Remind me to check again in a week</label>'
         : '<p class="small">Add this stay to the trip to keep the prices you see.</p>');
     x.openDialog('Price check: ' + r.name, body, function (f) { if (!rec) { cmp = null; return null; }
-      var cOf = function (k) { var v = String(f[k] || a.cur).toUpperCase(); return /^[A-Z]{3}$/.test(v) ? v : a.cur; }, now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), add = [], bad = '';
-      L.forEach(function (l, i) { var v = f['p' + i]; if (!v) return; var n = cents(v); if (n == null || !n) bad = 'Type the price as a number, like 420.'; else add.push({ at: now, p: n, c: cOf('c' + i), s: l[0].slice(0, 40) }); });
+      var defOf = function (k) { var el = document.querySelector('#dlg-body [name="' + k + '"]'); return (el && el.getAttribute('data-bk-def')) || a.cur; }, BAD = 'Type the price with its currency, like $420, €190 or 190 EUR.', CARD = 'That looks like a payment card number. Traveler Ai never keeps card numbers.', now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), add = [], bad = '';
+      L.forEach(function (l, i) { var v = f['p' + i]; if (!v) return; var g = typedPrice(v, defOf('p' + i)); if (g && g.card) bad = CARD; else if (!g) bad = bad || BAD; else add.push({ at: now, p: g.p, c: g.c, s: l[0].slice(0, 40) }); });
       Object.keys(f).forEach(function (k) { var m = /^lp(\d+)$/.exec(k); if (!m || !f[k]) return; var n = cents(f[k]), lc = String(f['lc' + m[1]] || a.cur).toUpperCase(), ls = String(f['ls' + m[1]] || '').trim().slice(0, 40);
         if (n && ls && /^[A-Z]{3}$/.test(lc)) add.push({ at: now, p: n, c: lc, s: ls }); });
-      if (f.po) { var n = cents(f.po), so = String(f.so || '').trim().slice(0, 40); if (luhn(f.so)) return 'That looks like a payment card number. Traveler Ai never keeps card numbers.';
-        if (n == null || !n) bad = 'Type the price as a number, like 420.'; else if (!so) bad = 'Name the other site.'; else add.push({ at: now, p: n, c: cOf('co'), s: so }); }
+      if (f.po) { var g = typedPrice(f.po, defOf('po')), so = String(f.so || '').trim().slice(0, 40); if (luhn(f.so) || (g && g.card)) return CARD;
+        if (!g) bad = BAD; else if (!so) bad = 'Name the other site.'; else add.push({ at: now, p: g.p, c: g.c, s: so }); }
       if (bad) return bad; if (!add.length) { cmp = null; return null; }
       rec.bookPrices = prices(rec).concat(add).slice(-20);
       var again = document.querySelector('#dlg-body [name="again"]'); if (again && again.checked) remind(t, r, 'price', addDays(x.today(), 7), 'Check the price again: ' + r.name);
@@ -383,12 +393,16 @@
       if (r.rec && box) { el.setAttribute('data-bk-cmp-ready', ''); el.textContent = 'Read price'; say(l[0] + ' is open. Once its price shows, press Read price.'); } return; }
     ev.preventDefault(); var B = TA.bookreceipts; if (!B) return; say('Pick the ' + l[0] + ' window, or draw the frame around its price…');
     B.grab({ title: 'Price: ' + r.name + ' on ' + l[0], trip: t.name, purpose: 'price' }).then(function (g) { say('Reading the price…');
-      return B.textOf(g.blob, 'price.png').then(function (text) { var cb = row.querySelector('select'), cur = (cb && cb.value) || amt(r).cur, got = text ? priceIn(text, cur.toUpperCase()) : null;
+      return B.textOf(g.blob, 'price.png').then(function (text) { var cur = box.getAttribute('data-bk-def') || amt(r).cur, got = text ? priceIn(text, cur.toUpperCase()) : null;
         if (!got) return say('No price found in the screen grab. Type the price ' + l[0] + ' shows.');
-        box.value = got.p.toFixed(2); if (cb && got.c && /^[A-Z]{3}$/.test(got.c)) { if (![].some.call(cb.options, function (o) { return o.text === got.c; })) cb.insertAdjacentHTML('beforeend', '<option>' + got.c + '</option>'); cb.value = got.c; }
+        box.value = x.money(got.p, (got.c || cur).toUpperCase()); box.dispatchEvent(new Event('input', { bubbles: true }));
         el.textContent = 'Check again'; el.removeAttribute('data-bk-cmp-ready'); var gc = (got.c || cur).toUpperCase(), gu = conv(got.p, gc, x.today()); say('Read ' + x.money(got.p, gc) + (gc !== 'USD' && gu != null ? ' (' + shown(gu) + ')' : '') + ' from ' + l[0] + '. Check it, then Save.'); }); },
       function (e) { say((e && e.message) || 'The screen grab was cancelled.'); }); }, true);
 
+  // as a price is typed, the box shows what it was read as, in US dollars
+  document.addEventListener('input', function (ev) { var el = ev.target; if (!el || !el.closest || !el.closest('#dlg-body .bk-pin')) return; var out = el.parentNode.querySelector('[data-bk-usd]'); if (!out) return;
+    var g = typedPrice(el.value, el.getAttribute('data-bk-def')), u = g && !g.card ? conv(g.p, g.c, X().today()) : null;
+    out.textContent = !el.value.trim() ? '' : g && g.card ? 'No card numbers' : !g ? 'Like $420 or €190' : g.c === 'USD' ? shown(g.p) : X().money(g.p, g.c) + (u != null ? ' = ' + shown(u) : ''); });
   function refresh() { if (TA.spots && TA.spots.show && cur) TA.spots.show(cur); if (pop && !pop.closed) { var el = document.querySelector('[data-bk-row="' + pop.id + '"]'); if (el) el.classList.add('bk-active'); } }
   var toastT = null;
   function toast(text) { var el = document.getElementById('bk-toast'); if (!el) { el = document.createElement('div'); el.id = 'bk-toast'; el.className = 'bk-toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
