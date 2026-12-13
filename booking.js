@@ -315,21 +315,25 @@
     cmp = { t: t.id, id: r.id, L: L };
     var head = ref != null ? 'You ' + (a.price != null ? 'paid ' : 'planned ') + '<b>' + e(x.money(ref, a.cur)) + '</b>' : 'No price planned yet';
     if (low) head += ' · Lowest seen <b>' + e(x.money(cents(low.p.p), low.p.c || a.cur)) + '</b> on ' + e(low.s) + (ref != null && (low.p.c || a.cur) === a.cur && cents(low.p.p) < ref ? ', ' + e(x.money(Math.round((ref - cents(low.p.p)) * 100) / 100, a.cur)) + ' under' : '');
-    var body = '<p class="hint">Open each site, then type the price it shows you. Traveler Ai keeps what you saw and marks the lowest. Prices are not looked up for you.</p>' +
+    var body = '<p class="hint">' + (rec ? 'Check now opens a site; press it again once the price shows and it is read from a screen grab, or type it. ' : '') + 'Traveler Ai keeps what you saw and marks the lowest. Nothing is fetched from the sites.</p>' +
       '<p class="bk-cmp-head">' + head + '</p>' +
+      (rec && liveKind(r) ? '<div class="bk-live" data-bk-live><button type="button" class="btn small" data-bk-live-go>Live prices</button> <span class="small" data-bk-live-say>From Traveler Ai\'s price partners' + (TA.bookreceipts && TA.bookreceipts.signedIn() ? '' : ', once you are signed in') + '.</span><div class="bk-cmp bk-live-list" data-bk-live-list hidden></div></div>' : '') +
       '<div class="bk-cmp" role="table" aria-label="Prices on each site"><div class="bk-cmp-r bk-cmp-h" role="row"><span role="columnheader">Site</span><span role="columnheader">Last seen</span><span role="columnheader">Difference</span>' + '<span role="columnheader">' + (rec ? 'Price now' : '') + '</span>' + '<span role="columnheader"></span></div>' +
       L.map(function (l, i) { var p = last[l[0].toLowerCase()], best = low && low.s === l[0];
         return '<div class="bk-cmp-r' + (best ? ' bk-cmp-low' : '') + '" role="row" data-bk-cmp="' + e(l[0]) + '"><span role="cell"><b>' + e(l[0]) + '</b>' + (best ? ' <span class="pill bk-low">Lowest</span>' : '') + '</span>' +
           '<span role="cell">' + (p ? e(x.money(cents(p.p), p.c || a.cur)) + ' <small>' + e(x.fmtDate(String(p.at).slice(0, 10))) + '</small>' : '<small>not checked</small>') + '</span>' +
           '<span role="cell">' + (p ? diff(p) : '') + '</span>' +
           '<span role="cell">' + (rec ? '<input name="p' + i + '" inputmode="decimal" placeholder="0.00" aria-label="Price on ' + e(l[0]) + '">' : '') + '</span>' +
-          '<span role="cell">' + (l[1] ? '<a class="btn small ghost" href="' + e(l[1]) + '" target="_blank" rel="noopener noreferrer" data-bk-cmp-open="' + i + '">Open ↗</a>' : '') + '</span></div>'; }).join('') +
+          '<span role="cell">' + (l[1] ? '<a class="btn small ghost" href="' + e(l[1]) + '" target="_blank" rel="noopener noreferrer" data-bk-cmp-open="' + i + '">' + (rec ? 'Check now' : 'Open ↗') + '</a>' : '') + '</span></div>'; }).join('') +
       (rec ? '<div class="bk-cmp-r bk-cmp-other" role="row"><span role="cell"><input name="so" maxlength="40" placeholder="Another site" aria-label="Another site"></span><span role="cell"></span><span role="cell"></span><span role="cell"><input name="po" inputmode="decimal" placeholder="0.00" aria-label="Price on another site"></span><span role="cell"></span></div>' : '') + '</div>' +
+      (rec ? '<p class="small bk-cmp-read" data-bk-cmp-read aria-live="polite"></p>' : '') +
       (rec ? '<div class="bk-grid">' + x.field('c', 'Currency of the prices you type', 'text', a.cur, 'maxlength="3"') + '</div><label class="bk-again"><input type="checkbox" name="again" value="1" checked> Remind me to check again in a week</label>'
         : '<p class="small">Add this stay to the trip to keep the prices you see.</p>');
     x.openDialog('Price check: ' + r.name, body, function (f) { if (!rec) { cmp = null; return null; }
       var c = String(f.c || '').toUpperCase(), now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), add = [], bad = '';
       L.forEach(function (l, i) { var v = f['p' + i]; if (!v) return; var n = cents(v); if (n == null || !n) bad = 'Type the price as a number, like 420.'; else add.push({ at: now, p: n, c: c, s: l[0].slice(0, 40) }); });
+      Object.keys(f).forEach(function (k) { var m = /^lp(\d+)$/.exec(k); if (!m || !f[k]) return; var n = cents(f[k]), lc = String(f['lc' + m[1]] || c).toUpperCase(), ls = String(f['ls' + m[1]] || '').trim().slice(0, 40);
+        if (n && ls && /^[A-Z]{3}$/.test(lc)) add.push({ at: now, p: n, c: lc, s: ls }); });
       if (f.po) { var n = cents(f.po), so = String(f.so || '').trim().slice(0, 40); if (luhn(f.so)) return 'That looks like a payment card number. Traveler Ai never keeps card numbers.';
         if (n == null || !n) bad = 'Type the price as a number, like 420.'; else if (!so) bad = 'Name the other site.'; else add.push({ at: now, p: n, c: c, s: so }); }
       if (bad) return bad; if (!add.length) { cmp = null; return null; }
@@ -337,10 +341,46 @@
       rec.bookPrices = prices(rec).concat(add).slice(-20);
       var again = document.querySelector('#dlg-body [name="again"]'); if (again && again.checked) remind(t, r, 'price', addDays(x.today(), 7), 'Check the price again: ' + r.name);
       log(t, r, 'price'); cmp = null; toast(r.name + ': ' + add.length + ' price' + (add.length === 1 ? '' : 's') + ' kept'); return null; }); }
-  // Open ↗ in the comparison opens that site in the booking pop-up (a plain new tab if pop-ups are blocked)
+  // Live prices (Logan 06:37Z "Both"): the signed-in traveller asks Traveler Ai's price partners through the
+  // price-check function (flights: Duffel, stays: LiteAPI). Only places, dates and the party size are sent; each
+  // partner stays off until its key is approved. Results are offered as rows to keep; nothing is booked.
+  function liveKind(r) { var rec = r.rec || {}; return r.kind === 'leg' && rec.mode === 'flight' ? 'flight' : r.kind === 'stay' ? 'stay' : ''; }
+  document.addEventListener('click', function (ev) { var el = ev.target.closest && ev.target.closest('[data-bk-live-go]'); if (!el || !cmp) return; ev.preventDefault();
+    var x = X(), e = x.esc, t = tripOf(cmp.t), r = t && rowOf(t, cmp.id), A = TA.account, say = document.querySelector('#dlg-body [data-bk-live-say]'), list = document.querySelector('#dlg-body [data-bk-live-list]'); if (!r || !r.rec) return;
+    var tell = function (m) { if (say) say.textContent = m; }, rec = r.rec, k = liveKind(r), cur = ((document.querySelector('#dlg-body [name="c"]') || {}).value || amt(r).cur).toUpperCase();
+    if (DEMO || !A || !A.fresh || !(TA.bookreceipts && TA.bookreceipts.signedIn())) return tell('Sign in to see live prices from Traveler Ai\'s price partners.');
+    var body = { kind: k, date: r.date, end: r.end || (r.date ? addDays(r.date, 1) : ''), adults: party(t), currency: cur, from: rec.from || '', to: rec.to || '', city: r.where || rec.place || t.destination || '', country: String(t.country || '').toUpperCase().slice(0, 2), name: k === 'stay' ? rec.name || '' : '' };
+    el.disabled = true; tell('Asking the price partners…');
+    A.fresh().then(function (se) { if (!se) throw new Error('Sign in to see live prices.'); return A.call('/functions/v1/price-check', { method: 'POST', body: body }, se.token); }).then(function (d) { d = d && (d.data || d) || {};
+      var ps = Array.isArray(d.prices) ? d.prices.filter(function (p) { return p && cents(p.p) && /^[A-Z]{3}$/.test(p.c); }).slice(0, 6) : [];
+      if (!ps.length) { tell(d.why || 'No live prices for these dates.'); return; }
+      tell('Live now, ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '. Keep the ones you want, then Save.');
+      list.hidden = false; list.innerHTML = ps.map(function (p, i) { var nm = String(p.seller || 'Partner').slice(0, 30) + ' (' + String(p.source || 'live').slice(0, 12) + ')';
+        return '<div class="bk-cmp-r" role="row"><span role="cell"><b>' + e(p.seller || 'Partner') + '</b> <small>' + e(p.note || '') + '</small></span><span role="cell">' + e(x.money(cents(p.p), p.c)) + '</span><span role="cell"><small>via ' + e(p.source || 'partner') + '</small></span>' +
+          '<span role="cell"><label class="bk-again"><input type="checkbox" data-bk-live-keep="' + i + '"> Keep</label></span><span role="cell"><input type="hidden" name="ls' + i + '" value="' + e(nm) + '"><input type="hidden" name="lc' + i + '" value="' + e(p.c) + '"><input type="hidden" name="lp' + i + '" value="" data-bk-live-p="' + e(String(cents(p.p))) + '"></span></div>'; }).join(''); },
+      function (er) { tell((er && er.message) || 'The price partners did not answer. Try again in a minute.'); }).then(function () { el.disabled = false; }); }, true);
+  document.addEventListener('change', function (ev) { var el = ev.target; if (!el || !el.hasAttribute || !el.hasAttribute('data-bk-live-keep')) return;
+    var h = document.querySelector('#dlg-body [name="lp' + el.getAttribute('data-bk-live-keep') + '"]'); if (h) h.value = el.checked ? h.getAttribute('data-bk-live-p') : ''; });
+  // Check now: the first press opens that site in the booking pop-up (a plain new tab if pop-ups are blocked); the
+  // second press screen grabs it (the Windows app's Screen Grab, else the browser's window picker) and reads the price
+  // into that site's box. Nothing is fetched from the site: the price is read from what is on the traveller's screen.
+  function priceIn(text, cur) { var R = TA.receipts, Sm = TA.smart, rr = R && R.read ? R.read(text, { currency: cur }) : null;
+    if (rr && cents(rr.total)) return { p: cents(rr.total), c: (rr.currency || cur).toUpperCase() };
+    var m = Sm && Sm.money ? Sm.money(text) : null; if (m && cents(m.cost)) return { p: cents(m.cost), c: (m.currency || cur).toUpperCase() };
+    var sym = { '$': 'USD', '€': 'EUR', '£': 'GBP', '¥': 'JPY' }, g = String(text).match(/([$€£¥])\s?(\d{1,3}(?:[,.]\d{3})*(?:\.\d{2})?|\d+(?:\.\d{2})?)/);
+    return g && cents(g[2]) ? { p: cents(g[2]), c: sym[g[1]] } : null; }
   document.addEventListener('click', function (ev) { var el = ev.target.closest && ev.target.closest('[data-bk-cmp-open]'); if (!el || !cmp) return;
-    var t = tripOf(cmp.t), r = t && rowOf(t, cmp.id), l = cmp.L[+el.getAttribute('data-bk-cmp-open')]; if (!r || !l) return;
-    if (popOpen(t, r, l[1], l[0])) ev.preventDefault(); }, true);
+    var t = tripOf(cmp.t), r = t && rowOf(t, cmp.id), i = +el.getAttribute('data-bk-cmp-open'), l = cmp.L[i]; if (!r || !l) return;
+    var x = X(), row = el.closest('[data-bk-cmp]'), box = row && row.querySelector('input'), out = document.querySelector('#dlg-body [data-bk-cmp-read]'), say = function (m) { if (out) out.textContent = m; };
+    if (!r.rec || !box || !el.hasAttribute('data-bk-cmp-ready')) { if (popOpen(t, r, l[1], l[0])) ev.preventDefault();
+      if (r.rec && box) { el.setAttribute('data-bk-cmp-ready', ''); el.textContent = 'Read price'; say(l[0] + ' is open. Once its price shows, press Read price.'); } return; }
+    ev.preventDefault(); var B = TA.bookreceipts; if (!B) return; say('Pick the ' + l[0] + ' window, or draw the frame around its price…');
+    B.grab({ title: 'Price: ' + r.name + ' on ' + l[0], trip: t.name, purpose: 'price' }).then(function (g) { say('Reading the price…');
+      return B.textOf(g.blob, 'price.png').then(function (text) { var cur = (document.querySelector('#dlg-body [name="c"]') || {}).value || amt(r).cur, got = text ? priceIn(text, cur.toUpperCase()) : null;
+        if (!got) return say('No price found in the screen grab. Type the price ' + l[0] + ' shows.');
+        box.value = got.p.toFixed(2); var cb = document.querySelector('#dlg-body [name="c"]'); if (cb && got.c && /^[A-Z]{3}$/.test(got.c)) cb.value = got.c;
+        el.textContent = 'Check again'; el.removeAttribute('data-bk-cmp-ready'); say('Read ' + x.money(got.p, got.c || cur) + ' from ' + l[0] + '. Check it, then Save.'); }); },
+      function (e) { say((e && e.message) || 'The screen grab was cancelled.'); }); }, true);
 
   function refresh() { if (TA.spots && TA.spots.show && cur) TA.spots.show(cur); if (pop && !pop.closed) { var el = document.querySelector('[data-bk-row="' + pop.id + '"]'); if (el) el.classList.add('bk-active'); } }
   var toastT = null;
